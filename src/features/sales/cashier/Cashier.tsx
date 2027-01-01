@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -15,12 +15,22 @@ import LineDialog from './LineDialog';
 import OpenBills from './OpenBills';
 import { CashierProvider, useCashier, type Line, type SaleResult } from './use-cashier';
 
+/** Sama dengan `md:` di kelas keranjang. */
+const wide = window.matchMedia('(min-width: 768px)');
+
 function Till() {
   const c = useCashier();
   const [picked, setPicked] = useState<{ product: Product; line?: Line } | null>(null);
   const [sheet, setSheet] = useState(false);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<SaleResult | null>(null);
+
+  // Keranjang geser hanya untuk ponsel. Saat tablet diputar, yang masih terbuka harus ikut tertutup.
+  useEffect(() => {
+    const close = () => { if (wide.matches) setSheet(false); };
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, []);
 
   const pick = (product: Product) => {
     if (product.variants?.length) setPicked({ product });
@@ -51,7 +61,7 @@ function Till() {
           </Select>
         )}
         {c.outletId && <ShiftBar outletId={c.outletId} outletName={c.outlet?.name ?? ''} />}
-        {c.outletId && <div className="ml-auto"><OpenBills onOpened={() => setSheet(true)} /></div>}
+        {c.outletId && <div className="ml-auto"><OpenBills onOpened={() => setSheet(!wide.matches)} /></div>}
       </div>
       {!c.canSell && <p className="shrink-0 rounded-xl bg-muted p-3 text-sm text-muted-foreground">Akun ini hanya bisa melihat menu. Hak transaksi diatur admin di menu Akun.</p>}
       <div className="flex min-h-0 flex-1 gap-3">

@@ -7,21 +7,21 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TakeawayIcon } from '@/components/ui/TakeawayIcon';
+import { serviceMode } from '@/domain/service-mode';
 import { joinTable, outletTables, parseTable, selfOrderUrl, tableAreas, tableLabel, TAKEAWAY } from '@/domain/tables';
 import { dbUpdate, useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { openExternal, saveFile } from '@/lib/native';
-import { printHtmlContent, universalPrint } from '@/lib/print-helper';
+import { printHtml } from '@/lib/print-helper';
 import { cn } from '@/lib/utils';
 import { OutletPicker, SelfOrderOff } from './OutletBar';
 import { useSelfOrderOutlet } from './use-self-order-outlet';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const clean = (name: string) => name.replace(/^\s*meja\s+/i, '').replace(/\s+-\s+/g, ' ').trim().slice(0, 40);
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 /** Melubangi tengah QR supaya logo tidak menutup titik datanya. */
 const HOLE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-function QrCard({ storeName, outletName, logo, url, table }: { storeName: string; outletName: string; logo: string; url: string; table: string }) {
+function QrCard({ storeName, outletName, logo, url, table, single }: { single?: boolean; storeName: string; outletName: string; logo: string; url: string; table: string }) {
   const { area } = parseTable(table);
   return (
     <div className="flex w-[360px] flex-col items-center rounded-[28px] border border-slate-200 bg-white p-8 text-center text-slate-900">
@@ -32,7 +32,7 @@ function QrCard({ storeName, outletName, logo, url, table }: { storeName: string
         <img src={logo} alt="" crossOrigin="anonymous" className="absolute left-1/2 top-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white object-contain p-1" />
       </div>
       {table !== TAKEAWAY && <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{area}</p>}
-      <p className="mt-1 max-w-full truncate rounded-xl bg-slate-900 px-6 py-2.5 text-2xl font-black text-white">{table === TAKEAWAY ? TAKEAWAY : tableLabel(table)}</p>
+      <p className="mt-1 max-w-full truncate rounded-xl bg-slate-900 px-6 py-2.5 text-2xl font-black text-white">{single ? 'Pesan di sini' : table === TAKEAWAY ? TAKEAWAY : tableLabel(table)}</p>
       <p className="mt-4 text-sm text-slate-500">Pindai untuk melihat menu dan memesan</p>
     </div>
   );
@@ -62,7 +62,9 @@ export default function TableQr() {
   const outletId = String(outlet.id);
   const url = selfOrderUrl(store?.customerUrl, outletId, active);
   const inArea = (area: string) => tables.filter(t => parseTable(t).area === area);
-  const cardProps = { storeName: store?.storeName || 'Moora POS', outletName: outlet.name, logo: store?.logo || '/logo.png' };
+  // Tanpa nomor meja, satu QR dipakai bersama dan pesanan dipanggil dengan nomor antrian.
+  const single = serviceMode(outlet) !== 'meja';
+  const cardProps = { single, storeName: store?.storeName || 'Moora POS', outletName: outlet.name, logo: store?.logo || '/logo.png' };
 
   const save = async (next: { tables?: string[]; tableAreas?: string[] }, message: string): Promise<boolean> => {
     setBusy('save');
@@ -107,11 +109,8 @@ export default function TableQr() {
   };
 
   const shoot = (node: HTMLElement) => toPng(node, { cacheBust: true, pixelRatio: 3, backgroundColor: '#ffffff', fontEmbedCSS: '' });
-  const print = async (images: string[], title: string) => {
-    const html = `<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title><style>@page{margin:10mm}body{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6mm}img{width:85mm;break-inside:avoid}</style></head><body>${images.map(src => `<img src="${src}">`).join('')}</body></html>`;
-    // Jalur native hanya mengambil satu gambar, jadi lembar banyak meja lewat cetak umum.
-    if (images.length > 1 || !(await printHtmlContent(html, title))) await universalPrint(html, title);
-  };
+  const print = (images: string[], title: string) => printHtml(`<main>${images.map(src => `<img src="${src}">`).join('')}</main>`, title,
+    '@page{margin:10mm}main{display:flex;flex-wrap:wrap;justify-content:center;gap:6mm}img{width:85mm;break-inside:avoid}');
   const run = async (kind: 'download' | 'print', work: () => Promise<void>) => {
     setBusy(kind);
     try { await work(); } catch (e) { toast.error((e as Error)?.message || 'QR gagal diproses. Coba lagi.'); } finally { setBusy(null); }
@@ -139,11 +138,13 @@ export default function TableQr() {
     <div className="space-y-4 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <OutletPicker state={state} />
-        <Button variant="outline" className="h-11 gap-2" disabled={!tables.length || !!busy} onClick={() => void printAll()}>{busy === 'all' ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}Cetak semua meja</Button>
+        {!single && <Button variant="outline" className="h-11 gap-2" disabled={!tables.length || !!busy} onClick={() => void printAll()}>{busy === 'all' ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}Cetak semua meja</Button>}
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_420px]">
-        <div className="space-y-3">
+        {single ? (
+          <div className="space-y-2 rounded-2xl border bg-card p-5 text-sm leading-relaxed"><h2 className="text-base font-semibold">Satu QR untuk semua pelanggan</h2><p className="text-muted-foreground">Outlet ini tidak memakai nomor meja. Tempel QR di kasir, pintu, dan meja mana pun. Pelanggan memilih makan di tempat atau bawa pulang, lalu dipanggil dengan nomor antrian.</p><p className="text-muted-foreground">Ingin QR di tiap meja? Ubah cara melayani di Pengaturan, Fitur Outlet.</p></div>
+        ) : <div className="space-y-3">
           <button type="button" onClick={() => setActive(TAKEAWAY)} aria-pressed={active === TAKEAWAY}
             className={cn('flex w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left', active === TAKEAWAY && 'border-primary bg-primary/5')}>
             <TakeawayIcon className="size-6 text-primary" /><span><span className="block text-sm font-semibold">{TAKEAWAY}</span><span className="block text-xs text-muted-foreground">QR tanpa nomor meja</span></span>
@@ -187,7 +188,7 @@ export default function TableQr() {
               <Button variant="outline" className="h-11 gap-2" disabled={!newArea.trim() || !!busy} onClick={() => void addArea()}><Plus className="size-4" />Area</Button>
             </div>
           )}
-        </div>
+        </div>}
 
         <section className="space-y-4 rounded-2xl border bg-card p-4 lg:sticky lg:top-0">
           <div className="flex justify-center overflow-x-auto"><div ref={card}><QrCard {...cardProps} url={url} table={active} /></div></div>
@@ -197,7 +198,7 @@ export default function TableQr() {
             <Button variant="ghost" size="icon" className="size-10" aria-label="Buka self order" onClick={() => void openExternal(url)}><ExternalLink className="size-4" /></Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Button className="h-11 gap-2" disabled={!!busy} onClick={() => void run('download', async () => { if (await saveFile(`QR-${outlet.code || outlet.name}-${active}.png`.replace(/[^\w.-]+/g, '-'), await shoot(card.current!))) toast.success('QR disimpan.'); })}>{busy === 'download' ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}Simpan</Button>
+            <Button className="h-11 gap-2" disabled={!!busy} onClick={() => void run('download', async () => { if (await saveFile(`QR-${outlet.code || outlet.name}-${single ? 'Outlet' : active}.png`.replace(/[^\w.-]+/g, '-'), await shoot(card.current!))) toast.success('QR disimpan.'); })}>{busy === 'download' ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}Simpan</Button>
             <Button variant="outline" className="h-11 gap-2" disabled={!!busy} onClick={() => void run('print', async () => print([await shoot(card.current!)], `QR ${active}`))}>{busy === 'print' ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}Cetak</Button>
           </div>
         </section>

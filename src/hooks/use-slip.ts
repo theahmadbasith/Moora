@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import { toast } from 'sonner';
 import { saveFile, shareOrSaveFile, shareToWhatsApp } from '@/lib/native';
-import { universalPrint } from '@/lib/print-helper';
+import { printPicture } from '@/lib/print-helper';
 import { printImage, type PrinterConfig } from '@/lib/printer';
 
 /** Struk, tiket, dan laporan kertas kecil: dicetak, disimpan, atau dibagikan dari tampilan yang sama. */
@@ -27,7 +27,7 @@ export function useSlip(name: string, findPrinter: () => PrinterConfig | undefin
     ref, busy,
     print: run('cetak', async image => {
       const printer = findPrinter();
-      if (printer) { await printImage(printer, image); toast.success(`Dicetak di ${printer.name}.`); } else await universalPrint(image, name);
+      if (printer) { await printImage(printer, image); toast.success(`Dicetak di ${printer.name}.`); } else await printPicture(image, name);
     }),
     save: run('simpan', async image => { if (await saveFile(fileName, image)) toast.success('Gambar disimpan.'); }),
     share: run('bagikan', async image => { await shareOrSaveFile({ fileName, dataUrl: image, title: name, text: caption }); }),

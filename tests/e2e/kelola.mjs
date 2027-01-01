@@ -18,10 +18,10 @@ const step = async (name, work) => {
 
 await step('cara melayani dan lokasi outlet', async () => {
   await go('/admin/outlets');
-  await button('Peta').click();
+  await page.getByRole('button', { name: 'Peta', exact: true }).click();
   await page.locator('.leaflet-marker-icon').first().waitFor();
   await shot('peta-outlet');
-  await button('Daftar').click();
+  await page.getByRole('button', { name: 'Daftar', exact: true }).click();
   await button(/^Atur .*Gerobak/).click();
   await page.getByLabel('Koordinat atau tautan Google Maps').fill('https://www.google.com/maps/place/X/@-7.5,110.2,17z/data=!3d-7.481!4d110.219');
   await page.getByText('-7.481, 110.219').waitFor();
@@ -99,6 +99,31 @@ await step('stok opname', async () => {
   await page.keyboard.press('Escape');
 });
 
+await step('label barcode', async () => {
+  await go('/admin/barcode');
+  await page.getByLabel('Cari barang').fill('air mineral');
+  await page.getByRole('button', { name: /^Tambah Air Mineral/ }).first().click();
+  await page.getByLabel('Jumlah Air Mineral 600 ml').fill('12');
+  await button('Cetak 12 label').waitFor();
+  await shot('barcode');
+});
+
+await step('laporan dan Excel', async () => {
+  await go('/admin/reports');
+  await button('30 hari').click();
+  await page.getByText('Laba bersih').first().waitFor();
+  await shot('laporan');
+  await button('Cetak atau bagikan').click();
+  const file = page.waitForEvent('download');
+  await button('Simpan Excel').click();
+  assert.match((await file).suggestedFilename(), /^Laporan penjualan .*\.xlsx$/);
+  await shot('laporan-cetak');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Stok', exact: true }).click();
+  await page.getByText('Semua barang').waitFor();
+  await shot('laporan-stok');
+});
+
 await step('tampilan struk', async () => {
   await go('/admin/settings?tab=struk');
   await button('80 mm').click();
@@ -106,7 +131,7 @@ await step('tampilan struk', async () => {
   await page.getByLabel('Teks 1', { exact: true }).fill('Terima kasih, ditunggu lagi');
   await page.getByRole('region', { name: 'Pratinjau struk' }).getByText('Terima kasih, ditunggu lagi').waitFor();
   await shot('struk');
-  await button('Simpan').click();
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await until('struk', async () => JSON.stringify(await allDocs('store_settings')).includes('ditunggu lagi'));
   await page.reload();
   await page.getByRole('button', { name: '80 mm', pressed: true }).waitFor();

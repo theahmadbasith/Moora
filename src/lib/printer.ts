@@ -42,6 +42,8 @@ export const autoPrintReceipt = (): boolean => receiptPrinter()?.autoPrint === t
 export const kitchenPrinter = () =>
   readPrinters().find(p => p.role === 'Tiket Dapur' && isDirect(p));
 
+export const autoKitchenPrinter = () => { const p = kitchenPrinter(); return p?.autoPrint ? p : undefined; };
+
 /** Printer thermal untuk label harga, barcode, dan label varian. */
 export const labelPrinter = () =>
   readPrinters().find(p => (p.role === 'Label Harga & Barcode' || p.role === 'Label') && isDirect(p));

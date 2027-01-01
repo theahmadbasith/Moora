@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, PackageX } from 'lucide-react';
 import { startOfDay, subDays } from 'date-fns';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import SalesChart from '@/components/SalesChart';
+import { rp } from '@/lib/money';
 import { useDbQuery, type Brand, type Category, type Outlet, type PaymentMethod, type Product } from '@/hooks/db-hooks';
 import { useOrderItems, useOrders } from '@/data/use-orders';
 import { useAllOutletProducts } from '@/data/outlet-menu';
@@ -13,8 +14,6 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const RANGES = [{ days: 1, label: 'Hari ini' }, { days: 7, label: '7 hari' }, { days: 30, label: '30 hari' }];
-const rp = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
-const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : n >= 1e3 ? `${Math.round(n / 1e3)} rb` : String(n));
 
 function Panel({ title, note, className, children }: { title: string; note?: string; className?: string; children: ReactNode }) {
   return (
@@ -75,7 +74,6 @@ export default function Dashboard() {
     });
   }, [visible, items, categories, products, methods]);
   const series = useMemo(() => salesSeries(visible as unknown as Sale[], days), [visible, days]);
-  const hasSeries = series.some(p => p.total > 0);
 
   const outletRows = useMemo(() => {
     const sold = new Map(data.outlets.map(o => [o.key, o]));
@@ -126,26 +124,7 @@ export default function Dashboard() {
       </dl>
 
       <Panel title={t('Grafik penjualan')} note={t(days === 1 ? 'Per jam, WIB' : 'Per hari, WIB')}>
-        {hasSeries ? (
-          <>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={series} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barCategoryGap={2}>
-                  <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={16} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
-                  <YAxis tickFormatter={short} tickLine={false} axisLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
-                  <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={({ active, payload }) => active && payload?.length ? (
-                    <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md"><p className="text-muted-foreground">{payload[0].payload.label}</p><p className="font-semibold">{rp(payload[0].payload.total)}</p><p>{payload[0].payload.count} {t('transaksi')}</p></div>) : null} />
-                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-muted-foreground">{t('Lihat sebagai tabel')}</summary>
-              <table className="mt-2 w-full"><tbody>{series.filter(p => p.count).map(p => <tr key={p.label} className="border-t"><td className="py-1.5">{p.label}</td><td className="text-right tabular-nums">{rp(p.total)}</td><td className="text-right tabular-nums">{p.count}</td></tr>)}</tbody></table>
-            </details>
-          </>
-        ) : <p className="py-16 text-center text-sm text-muted-foreground">{t(loading ? 'Memuat data...' : 'Belum ada penjualan di periode ini.')}</p>}
+        <SalesChart series={series} loading={loading} />
       </Panel>
 
       <Panel title={t('Performa outlet')}>

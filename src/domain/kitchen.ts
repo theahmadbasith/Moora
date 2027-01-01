@@ -38,3 +38,25 @@ export function stageAfterSave(current: string | null | undefined, toKitchen: bo
   if (!current || current === 'pending') return 'diproses';
   return changed && (current === 'siap' || current === 'diantarkan') ? 'diproses' : current;
 }
+
+export interface TicketLine { productId: string | number; productName: string; quantity: number; selectedVariants?: { optionName: string }[] | null; notes?: string | null }
+/** Jumlah tiap baris yang sudah keluar di kertas. */
+export type Printed = Record<string, number>;
+const lineKey = (l: TicketLine) => [l.productId, (l.selectedVariants ?? []).map(v => v.optionName).join('+'), l.notes ?? ''].join('|');
+
+/** Yang belum pernah dicetak. Pesanan yang ditambah hanya mencetak tambahannya. */
+export function ticketLines<T extends TicketLine>(lines: T[], printed: Printed | undefined): { lines: T[]; printed: Printed; extra: boolean } {
+  const left = { ...printed };
+  const total: Printed = {};
+  const fresh: T[] = [];
+  for (const l of lines) {
+    const key = lineKey(l);
+    total[key] = (total[key] ?? 0) + l.quantity;
+    const done = Math.min(left[key] ?? 0, l.quantity);
+    left[key] = (left[key] ?? 0) - done;
+    if (l.quantity > done) fresh.push({ ...l, quantity: l.quantity - done });
+  }
+  // Baris yang dikurangi tetap diingat sebagai tercetak, supaya tidak keluar lagi saat ditambah kembali.
+  for (const [key, n] of Object.entries(printed ?? {})) total[key] = Math.max(total[key] ?? 0, n);
+  return { lines: fresh, printed: total, extra: !!printed };
+}

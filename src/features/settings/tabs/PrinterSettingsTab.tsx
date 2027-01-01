@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { getPlatform, isTauri } from '@/lib/native';
 import { hasNativeBridge } from '@/lib/native-bridge';
 import { isDirect, listPairedPrinters, listUsbPrinters, listWindowsPrinters, openBluetoothSettings, openDrawer, PRINTER_ROLES, readPrinters, savePrinters, testPrint, type PrinterConfig } from '@/lib/printer';
-import { universalPrint } from '@/lib/print-helper';
+import { printHtml } from '@/lib/print-helper';
 import { cn } from '@/lib/utils';
 
 type Kind = PrinterConfig['type'];
@@ -40,7 +40,7 @@ export default function PrinterSettings({ hasEditAccess }: { hasEditAccess: bool
   const test = async (p: PrinterConfig) => {
     setTesting(p.id);
     try {
-      if (isDirect(p)) { await testPrint(p); toast.success(`${p.name} mencetak tes.`); } else await universalPrint('<html><body style="font-family:monospace;text-align:center"><h3>MOORA POS</h3><p>Tes cetak berhasil</p></body></html>', 'Tes cetak Moora');
+      if (isDirect(p)) { await testPrint(p); toast.success(`${p.name} mencetak tes.`); } else await printHtml('<div style="font-family:monospace;text-align:center"><h3>MOORA POS</h3><p>Tes cetak berhasil</p></div>', 'Tes cetak Moora');
     } catch (e) { toast.error((e as Error).message); } finally { setTesting(null); }
   };
 
@@ -142,6 +142,7 @@ function EditDialog({ printer, onSave, onClose }: { printer: PrinterConfig; onSa
           <fieldset><legend className="mb-2 text-sm font-medium">Ukuran kertas</legend><div className="grid grid-cols-2 gap-2">{sizes.map(s => <button key={s} type="button" aria-pressed={p.paperSize === s} onClick={() => setP({ ...p, paperSize: s })} className={cn('h-12 rounded-xl border text-sm font-medium', p.paperSize === s && 'border-primary bg-primary/10 text-primary')}>{SIZES[s]}</button>)}</div></fieldset>
           <fieldset><legend className="mb-2 text-sm font-medium">Jumlah rangkap</legend><div className="grid grid-cols-3 gap-2">{[1, 2, 3].map(n => <button key={n} type="button" aria-pressed={p.copies === n} onClick={() => setP({ ...p, copies: n })} className={cn('h-12 rounded-xl border text-sm font-medium', p.copies === n && 'border-primary bg-primary/10 text-primary')}>{n}</button>)}</div></fieldset>
           {receipt && toggle('autoPrint', 'Cetak otomatis', 'Struk keluar begitu pembayaran selesai')}
+          {p.role === PRINTER_ROLES[1].id && toggle('autoPrint', 'Cetak otomatis', 'Tiket keluar saat ada pesanan baru, termasuk dari self order. Nyalakan di satu perangkat saja.')}
           {receipt && toggle('drawer', 'Laci uang', 'Terbuka saat menerima uang tunai')}
           {toggle('buzzer', 'Bunyi setelah cetak', 'Hanya untuk printer yang punya bel')}
           {receipt && p.drawer && <Button variant="outline" className="h-12" onClick={() => { savePrinters([...readPrinters().filter(x => x.role !== p.role), p]); void openDrawer().then(ok => ok && toast.success('Perintah buka laci dikirim.')); }}><Inbox />Coba buka laci</Button>}

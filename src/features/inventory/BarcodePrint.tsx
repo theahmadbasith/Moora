@@ -1,945 +1,125 @@
-import React, { useState, useRef, useMemo } from 'react';
-import { isNative } from '@/lib/native';
-import { Printer, Settings, Tag, Package, Search, Plus, Loader2 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { useDbQuery, type Product } from '@/hooks/db-hooks';
-import Barcode from 'react-barcode';
-import { cn, FORMAT_IDR } from '@/lib/utils';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { toast } from 'sonner';
-import { printHtmlContent, universalPrint } from '@/lib/print-helper';
-import { labelPrinter, printBarcodes, printImages } from '@/lib/printer';
+import { useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
+import { Loader2, Minus, Plus, Printer, Search, Trash2 } from 'lucide-react';
+import Barcode from 'react-barcode';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useDbQuery, type Product } from '@/hooks/db-hooks';
+import { rp } from '@/lib/money';
+import { printHtml } from '@/lib/print-helper';
+import { labelPrinter, printBarcodes, printImages } from '@/lib/printer';
+import { cn } from '@/lib/utils';
 
-type PaperSize = 'a4' | 'thermal';
+interface Item { id: string; name: string; sku: string; price: number; quantity: number }
+type Mode = 'barcode' | 'harga';
+type Paper = 'a4' | 'label';
 
-interface PrintItem {
-  id: string;
-  name: string;
-  sku: string;
-  price: number;
-  quantity: number;
+const MAX = 500;
+/** Code 128 hanya menerima huruf, angka, dan tanda baca dasar. */
+const valid = (code: string) => /^[\x20-\x7e]{1,40}$/.test(code);
+// Gaya ditulis langsung supaya cetakan sama persis dengan pratinjau.
+const CARD = { boxSizing: 'border-box', width: '46mm', height: '26mm', padding: '1.5mm', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: '#fff', color: '#000', fontFamily: 'Arial, Helvetica, sans-serif', textAlign: 'center', breakInside: 'avoid' } as const;
+const NAME = { width: '100%', margin: 0, fontSize: '3.1mm', lineHeight: 1.2, fontWeight: 700, overflow: 'hidden', maxHeight: '7.5mm' } as const;
+
+function LabelCard({ item, mode }: { item: Item; mode: Mode }) {
+  return (
+    <div className="kartu" style={CARD}>
+      <p style={NAME}>{item.name}</p>
+      {mode === 'harga' ? <><p style={{ margin: '1mm 0 0', fontSize: '6.5mm', fontWeight: 700, lineHeight: 1.1 }}>{rp(item.price)}</p><p style={{ margin: '1mm 0 0', fontSize: '2.6mm' }}>{item.sku}</p></>
+        : <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}><Barcode value={item.sku} format="CODE128" width={1.3} height={38} fontSize={12} margin={4} /></div>}
+    </div>
+  );
 }
 
 export default function BarcodePrint() {
-  const products = useDbQuery<Product>('products') || [];
-  
-  // States
-  const [printMode, setPrintMode] = useState<'barcode' | 'label'>('barcode');
-  const [paperSize, setPaperSize] = useState<PaperSize>('a4');
-  
-  const [selectedItems, setSelectedItems] = useState<PrintItem[]>([]);
-  
-  // Custom Input State
-  const [customName, setCustomName] = useState('');
-  const [customSku, setCustomSku] = useState('');
-  const [customPrice, setCustomPrice] = useState('');
-  const [customQuantity, setCustomQuantity] = useState('1');
+  const products = useDbQuery<Product>('products');
+  const [mode, setMode] = useState<Mode>('barcode');
+  const [paper, setPaper] = useState<Paper>(() => (labelPrinter() ? 'label' : 'a4'));
+  const [items, setItems] = useState<Item[]>([]);
+  const [search, setSearch] = useState('');
+  const [custom, setCustom] = useState({ name: '', sku: '', price: '' });
+  const [busy, setBusy] = useState(false);
+  const cards = useRef<HTMLDivElement>(null);
 
-  // Search DB State
-  const [searchQuery, setSearchQuery] = useState('');
+  const found = useMemo(() => {
+    const word = search.trim().toLowerCase();
+    return products.filter(p => !word || [p.name, p.sku, p.barcode].some(v => v?.toLowerCase().includes(word))).slice(0, 60);
+  }, [products, search]);
+  const total = items.reduce((n, i) => n + i.quantity, 0);
 
-  // Memoized product search to prevent search performance bottleneck
-  const filteredProducts = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return products.slice(0, 50);
-    }
-    const query = searchQuery.toLowerCase();
-    return products.filter(p => 
-      (p.name || '').toLowerCase().includes(query) ||
-      (p.sku || '').toLowerCase().includes(query) ||
-      (p.barcode || '').toLowerCase().includes(query)
-    ).slice(0, 50);
-  }, [products, searchQuery]);
+  const add = (item: Omit<Item, 'quantity'>) => {
+    if (!valid(item.sku)) return void toast.error(`Kode "${item.sku}" tidak bisa dijadikan barcode.`, { description: 'Pakai huruf, angka, dan tanda baca biasa, paling banyak 40 karakter.' });
+    setItems(list => (list.some(i => i.id === item.id) ? list.map(i => (i.id === item.id ? { ...i, quantity: Math.min(MAX, i.quantity + 1) } : i)) : [...list, { ...item, quantity: 1 }]));
+  };
+  const setQuantity = (id: string, quantity: number) => setItems(list => list.map(i => (i.id === id ? { ...i, quantity: Math.min(MAX, Math.max(1, quantity || 1)) } : i)));
+  const addCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    add({ id: crypto.randomUUID(), name: custom.name.trim(), sku: custom.sku.trim(), price: Number(custom.price) || 0 });
+    setCustom({ name: '', sku: '', price: '' });
+  };
 
-  const printRef = useRef<HTMLDivElement>(null);
-  const [printing, setPrinting] = useState(false);
-
-  const previewContainerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(0);
-
-  React.useEffect(() => {
-    if (!previewContainerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setContainerWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(previewContainerRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const handlePrint = async () => {
-    const printEl = printRef.current;
-    if (!printEl) return;
-
-    setPrinting(true);
+  const systemPrint = () => {
+    const nodes = [...cards.current!.querySelectorAll<HTMLElement>('.kartu')];
+    const html = items.map((item, i) => nodes[i].outerHTML.repeat(item.quantity)).join('');
+    return printHtml(`<main>${html}</main>`, mode === 'barcode' ? 'Barcode' : 'Label harga', paper === 'a4'
+      ? '@page{size:A4;margin:8mm}main{display:grid;grid-template-columns:repeat(4,46mm);gap:2mm;justify-content:center}.kartu{border:1px dashed #bbb}'
+      : '@page{margin:0}.kartu{margin:0 auto;break-after:page}');
+  };
+  const print = async () => {
+    setBusy(true);
     try {
-      const native = isNative();
-      const isA4 = paperSize === 'a4';
-
-      if (native) {
-        // SELALU gunakan PNG capture di aplikasi native (termasuk multi-halaman A4)
-        try {
-          toast.info('Menyiapkan halaman cetak native...');
-          
-          // Simpan styles & class asli untuk di-restore
-          const elementsToClean = Array.from(printEl.querySelectorAll('.a4-page, .thermal-page, .scaling-wrapper, .scaling-wrapper-thermal'));
-          const originalStyles = elementsToClean.map(el => el.getAttribute('style') || '');
-          
-          // Bersihkan style dan classes pembungkus sementara agar toPng merasterisasi layout 100% asli
-          elementsToClean.forEach(el => el.removeAttribute('style'));
-          elementsToClean.forEach(el => {
-            el.classList.remove('shadow-xl', 'border', 'border-gray-300', 'a4-page-scaled');
-          });
-
-          let dataUrl = '';
-          try {
-            if (paperSize === 'a4' && chunkedA4Items.length > 1) {
-              // Multi-halaman A4: capture per halaman, gabungkan di canvas vertikal
-              const pages = Array.from(printEl.querySelectorAll('.a4-page'));
-              const pageImages: HTMLImageElement[] = [];
-              
-              for (const page of pages) {
-                const pageDataUrl = await toPng(page as HTMLElement, {
-                  cacheBust: true,
-                  fontEmbedCSS: '',
-                  pixelRatio: 1.5,
-                  backgroundColor: '#ffffff'
-                });
-                const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-                  const image = new Image();
-                  image.onload = () => resolve(image);
-                  image.onerror = reject;
-                  image.src = pageDataUrl;
-                });
-                pageImages.push(img);
-              }
-              
-              if (pageImages.length > 0) {
-                // Gabungkan semua halaman secara vertikal ke satu canvas
-                const totalHeight = pageImages.reduce((sum, img) => sum + img.height, 0);
-                const maxWidth = Math.max(...pageImages.map(img => img.width));
-                const combinedCanvas = document.createElement('canvas');
-                combinedCanvas.width = maxWidth;
-                combinedCanvas.height = totalHeight;
-                const ctx = combinedCanvas.getContext('2d');
-                if (ctx) {
-                  ctx.fillStyle = '#ffffff';
-                  ctx.fillRect(0, 0, maxWidth, totalHeight);
-                  let yOffset = 0;
-                  for (const img of pageImages) {
-                    ctx.drawImage(img, 0, yOffset);
-                    yOffset += img.height;
-                  }
-                  dataUrl = combinedCanvas.toDataURL('image/png');
-                  // Cleanup canvas
-                  combinedCanvas.width = 0;
-                  combinedCanvas.height = 0;
-                }
-              }
-            } else {
-              // Single page atau thermal: capture seluruh printEl
-              dataUrl = await toPng(printEl, {
-                cacheBust: true,
-                fontEmbedCSS: '',
-                pixelRatio: 1.5,
-                backgroundColor: '#ffffff'
-              });
-            }
-          } finally {
-            // Restore styles asli
-            elementsToClean.forEach((el, idx) => {
-              if (originalStyles[idx]) el.setAttribute('style', originalStyles[idx]);
-              else el.removeAttribute('style');
-            });
-            // Restore classes asli
-            elementsToClean.forEach(el => {
-              if (el.classList.contains('a4-page')) {
-                el.classList.add('shadow-xl', 'border', 'border-gray-300', 'a4-page-scaled');
-              } else if (el.classList.contains('thermal-page')) {
-                el.classList.add('shadow-xl', 'border', 'border-gray-300');
-              }
-            });
+      const printer = paper === 'label' ? labelPrinter() : undefined;
+      if (!printer) await systemPrint();
+      else {
+        if (mode === 'barcode') await printBarcodes(printer, items.flatMap(i => Array.from({ length: i.quantity }, () => i)));
+        else {
+          const nodes = [...cards.current!.querySelectorAll<HTMLElement>('.kartu')];
+          const images: string[] = [];
+          for (const [i, item] of items.entries()) {
+            const image = await toPng(nodes[i], { fontEmbedCSS: '', pixelRatio: 3, backgroundColor: '#ffffff' });
+            for (let n = 0; n < item.quantity; n++) images.push(image);
           }
-
-          if (dataUrl && dataUrl.length > 100) {
-            // Kirim PNG ke dialog cetak native
-            const printed = await printHtmlContent(dataUrl, `Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}`);
-            if (printed) {
-              return;
-            }
-            // Fallback: bungkus dalam HTML berisi <img> agar universalPrint tetap kirim PNG
-            const imgHtml = `<html><head><title>Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}</title><style>@page{margin:0}body{margin:0;padding:0;background:#fff}img{width:100%;height:auto;display:block}</style></head><body><img src="${dataUrl}" alt="Cetak"/></body></html>`;
-            await universalPrint(imgHtml, `Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}`);
-            return;
-          }
-        } catch (e) {
-          console.warn('toPng native print failed, falling back to HTML print:', e);
+          await printImages(printer, images);
         }
+        toast.success(`${total} label dicetak.`);
       }
-
-      toast.info('Menyiapkan halaman cetak...');
-
-      // Buat HTML bersih tanpa container scaling, shadow, border abu-abu agar mepet pas di kertas A4
-      const pages = Array.from(printEl.querySelectorAll(isA4 ? '.a4-page' : '.thermal-page'));
-      const pagesHtml = pages.map(page => {
-        const pageClone = page.cloneNode(true) as HTMLDivElement;
-        pageClone.removeAttribute('style');
-        pageClone.classList.remove('shadow-xl', 'border', 'border-gray-300', 'a4-page-scaled');
-        return pageClone.outerHTML;
-      }).join('\n');
-
-      const fullHtml = `
-        <html>
-          <head>
-            <title>Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}</title>
-            <style>
-              @page { 
-                margin: 0; 
-                size: ${isA4 ? 'A4 portrait' : '58mm auto'}; 
-              }
-              html, body {
-                margin: 0 !important;
-                padding: 0 !important;
-                background: white !important;
-                width: 100% !important;
-              }
-              body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-              }
-              .print-container {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                width: 100%;
-              }
-              
-              /* A4 Page Styling */
-              .a4-page {
-                width: 210mm !important;
-                height: 297mm !important;
-                min-width: 210mm !important;
-                min-height: 297mm !important;
-                max-width: 210mm !important;
-                max-height: 297mm !important;
-                padding: 10mm !important;
-                box-sizing: border-box !important;
-                background: white !important;
-                display: grid !important;
-                grid-template-columns: repeat(4, 1fr) !important;
-                grid-template-rows: repeat(10, 1fr) !important;
-                gap: 3mm 4mm !important;
-                content-start: start !important;
-                overflow: hidden !important;
-                page-break-after: always !important;
-                break-after: page !important;
-              }
-              
-              /* Thermal Page Styling */
-              .thermal-page {
-                width: 58mm !important;
-                padding: 2mm !important;
-                box-sizing: border-box !important;
-                background: white !important;
-                display: flex !important;
-                flex-direction: column !important;
-                gap: 2mm !important;
-              }
-
-              /* General items */
-              .a4-page *, .thermal-page * {
-                box-sizing: border-box !important;
-              }
-              
-              /* Barcode Print Styling */
-              .barcode-print-item {
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                justify-content: center !important;
-                text-align: center !important;
-                background-color: white !important;
-                color: black !important;
-                overflow: hidden !important;
-                border: 1px dashed #d1d5db !important;
-                width: 100% !important;
-                box-sizing: border-box !important;
-                padding: 4px !important;
-              }
-              .a4-page .barcode-print-item {
-                height: 25mm !important;
-              }
-              .thermal-page .barcode-print-item {
-                height: 30mm !important;
-              }
-              .barcode-print-name {
-                font-size: 9px !important;
-                font-weight: bold !important;
-                text-align: center !important;
-                line-height: 1.25 !important;
-                width: 100% !important;
-                margin: 0 0 2px 0 !important;
-                white-space: nowrap !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
-                padding: 0 4px !important;
-                box-sizing: border-box !important;
-                display: block !important;
-              }
-              .barcode-print-wrapper {
-                margin-top: 2px !important;
-                transform: scale(0.7) !important;
-                transform-origin: top center !important;
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                justify-content: center !important;
-                width: 100% !important;
-              }
-              .barcode-print-wrapper svg {
-                margin: 0 auto !important;
-                display: block !important;
-              }
-              .label-print-details {
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                justify-content: center !important;
-                flex: 1 !important;
-                width: 100% !important;
-                text-align: center !important;
-              }
-              .label-print-price {
-                font-size: 14px !important;
-                font-weight: 900 !important;
-                letter-spacing: -0.025em !important;
-                margin: 0 !important;
-                text-align: center !important;
-                display: block !important;
-                width: 100% !important;
-              }
-              .label-print-sku {
-                font-size: 7px !important;
-                color: #6b7280 !important;
-                font-family: monospace !important;
-                margin: 2px 0 0 0 !important;
-                text-align: center !important;
-                display: block !important;
-                width: 100% !important;
-              }
-            </style>
-          </head>
-          <body>
-            <div class="print-container">
-              ${pagesHtml}
-            </div>
-          </body>
-        </html>
-      `;
-
-      const printed = await printHtmlContent(fullHtml, `Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}`);
-      if (printed) {
-        return;
-      }
-
-      await universalPrint(fullHtml, `Cetak_${printMode === 'barcode' ? 'Barcode' : 'Label'}`);
-    } catch (err) {
-      console.error(err);
-      toast.error('Gagal memproses cetakan');
-    } finally {
-      setPrinting(false);
-    }
+    } catch (e) { toast.error((e as Error).message || 'Label gagal dicetak.'); } finally { setBusy(false); }
   };
-
-  const handleUniversalPrint = async () => {
-    const printer = paperSize === 'thermal' ? labelPrinter() : undefined;
-    const cards = Array.from(printRef.current?.querySelectorAll<HTMLElement>('.thermal-page .barcode-print-item') ?? []);
-    if (!printer || !cards.length) return handlePrint();
-    setPrinting(true);
-    try {
-      if (printMode === 'barcode') {
-        await printBarcodes(printer, renderItems);
-        toast.success(`${renderItems.length} label dicetak`);
-        return;
-      }
-      // Label yang sama merujuk objek yang sama, jadi cukup difoto sekali per produk.
-      const images = new Map<PrintItem, string>();
-      for (const [index, item] of renderItems.entries()) {
-        if (!images.has(item)) images.set(item, await toPng(cards[index], { fontEmbedCSS: '', pixelRatio: 3, backgroundColor: '#ffffff' }));
-      }
-      await printImages(printer, renderItems.map(item => images.get(item)!));
-      toast.success(`${renderItems.length} label dicetak`);
-    } catch (err) {
-      toast.warning('Printer label tidak merespons. Membuka cetak sistem.', { description: (err as Error)?.message });
-      await handlePrint();
-    } finally {
-      setPrinting(false);
-    }
-  };
-
-  // Calculate items to render
-  const renderItems = useMemo(() => {
-    const items: PrintItem[] = [];
-    selectedItems.forEach(item => {
-      for (let i = 0; i < item.quantity; i++) {
-        items.push(item);
-      }
-    });
-    return items;
-  }, [selectedItems]);
-
-  // Chunk items for A4 pagination (4 columns x 10 rows = 40 items per page)
-  const chunkedA4Items = useMemo(() => {
-    const chunks: PrintItem[][] = [];
-    for (let i = 0; i < renderItems.length; i += 40) {
-      chunks.push(renderItems.slice(i, i + 40));
-    }
-    return chunks;
-  }, [renderItems]);
-
-  const addCustomItem = () => {
-    if (!customName || (!customSku && printMode === 'barcode')) return;
-    
-    setSelectedItems(prev => [...prev, {
-      id: Date.now().toString(),
-      name: customName,
-      sku: customSku || `SKU-${Math.floor(Math.random() * 10000)}`,
-      price: Number(customPrice) || 0,
-      quantity: Number(customQuantity) || 1
-    }]);
-
-    setCustomName('');
-    setCustomSku('');
-    setCustomPrice('');
-    setCustomQuantity('1');
-  };
-
-  const addProductToPrint = (product: Product) => {
-    const existing = selectedItems.find(i => i.id === String(product.id));
-    if (existing) {
-      setSelectedItems(prev => prev.map(i => i.id === String(product.id) ? { ...i, quantity: i.quantity + 1 } : i));
-    } else {
-      setSelectedItems(prev => [...prev, {
-        id: String(product.id),
-        name: product.name,
-        sku: product.barcode || product.sku || String(product.id || '').slice(0, 8),
-        price: product.price,
-        quantity: 1
-      }]);
-    }
-  };
-
-  const updateQuantity = (id: string, qty: number) => {
-    if (qty <= 0) {
-      setSelectedItems(prev => prev.filter(i => i.id !== id));
-    } else {
-      setSelectedItems(prev => prev.map(i => i.id === id ? { ...i, quantity: qty } : i));
-    }
-  };
+  const choice = <T extends string>(label: string, value: T, set: (v: T) => void, options: [T, string][]) => (
+    <div role="group" aria-label={label} className="grid grid-cols-2 rounded-xl border bg-card p-1">{options.map(([v, text]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)} className={cn('h-11 rounded-lg text-sm font-medium', v === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>{text}</button>)}</div>
+  );
 
   return (
-    <div className="w-full flex flex-col xl:flex-row gap-6 animate-in fade-in duration-500">
-      
-      {/* Kolom Kiri: Pengaturan & Input */}
-      <div className="w-full xl:w-[450px] flex flex-col gap-6 shrink-0">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section className="space-y-3 rounded-2xl border bg-card p-4">
+        <h2 className="font-semibold">Pilih barang</h2>
+        <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari barang" placeholder="Cari nama, SKU, atau barcode" className="h-12 pl-10 text-base" value={search} onChange={e => setSearch(e.target.value)} /></div>
+        {found.length ? <ul className="max-h-[26rem] divide-y overflow-y-auto rounded-xl border">{found.map(p => (
+          <li key={String(p.id)}><button type="button" aria-label={`Tambah ${p.name}`} onClick={() => add({ id: String(p.id), name: p.name, sku: String(p.barcode || p.sku || ''), price: p.price })} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-accent"><span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium">{p.name}</b><span className="text-sm text-muted-foreground">{p.barcode || p.sku}</span></span><span className="text-sm tabular-nums">{rp(p.price)}</span><Plus className="size-5 text-primary" /></button></li>
+        ))}</ul> : <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{products.length ? 'Barang tidak ditemukan.' : 'Belum ada barang. Tambahkan dulu di menu Produk.'}</p>}
+        <details className="rounded-xl border p-3.5"><summary className="cursor-pointer text-sm font-medium">Buat label yang tidak ada di daftar</summary>
+          <form onSubmit={addCustom} className="mt-3 grid grid-cols-2 gap-2"><Input required aria-label="Nama label" placeholder="Nama" className="col-span-2 h-11" value={custom.name} onChange={e => setCustom({ ...custom, name: e.target.value })} /><Input required aria-label="Kode label" placeholder="Kode" className="h-11" value={custom.sku} onChange={e => setCustom({ ...custom, sku: e.target.value })} /><Input type="number" min={0} inputMode="numeric" aria-label="Harga label" placeholder="Harga" className="h-11" value={custom.price} onChange={e => setCustom({ ...custom, price: e.target.value })} /><Button type="submit" variant="outline" className="col-span-2 h-11"><Plus />Tambah</Button></form>
+        </details>
+      </section>
 
-        <Tabs value={printMode} onValueChange={(v) => setPrintMode(v as any)} className="w-full">
-          <TabsList className="grid grid-cols-2 w-full mb-6">
-            <TabsTrigger value="barcode" className="font-bold flex gap-2"><Package className="w-4 h-4"/> Barcode</TabsTrigger>
-            <TabsTrigger value="label" className="font-bold flex gap-2"><Tag className="w-4 h-4"/> Label Harga</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {/* Pengaturan Kertas */}
-        <Card className="p-4 bg-card/60 backdrop-blur border-border/50">
-          <h3 className="text-sm font-bold flex items-center gap-2 mb-4 text-foreground">
-            <Settings className="w-4 h-4" /> Pengaturan Cetak
-          </h3>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-border/50 hover:bg-accent/40 flex-1">
-              <input 
-                type="radio" 
-                name="paper" 
-                checked={paperSize === 'a4'} 
-                onChange={() => setPaperSize('a4')} 
-                className="accent-primary"
-              />
-              <span className="text-sm font-bold">Kertas A4 Grid</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-border/50 hover:bg-accent/40 flex-1">
-              <input 
-                type="radio" 
-                name="paper" 
-                checked={paperSize === 'thermal'} 
-                onChange={() => setPaperSize('thermal')} 
-                className="accent-primary"
-              />
-              <span className="text-sm font-bold">Thermal 58mm</span>
-            </label>
-          </div>
-        </Card>
-
-        {/* Input Kustom */}
-        <Card className="p-4 bg-card/60 backdrop-blur border-border/50">
-          <h3 className="text-sm font-bold flex items-center gap-2 mb-4 text-foreground">
-            <Plus className="w-4 h-4" /> Tambah Manual
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <Label className="text-xs">Nama Produk</Label>
-              <Input 
-                value={customName} 
-                onChange={(e) => setCustomName(e.target.value)} 
-                placeholder="Contoh: Kopi Susu" 
-                className="h-9 mt-1"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs">Kode / SKU</Label>
-                <Input 
-                  value={customSku} 
-                  onChange={(e) => setCustomSku(e.target.value)} 
-                  placeholder="KOP-001" 
-                  className="h-9 mt-1"
-                />
-              </div>
-              {printMode === 'label' && (
-                <div>
-                  <Label className="text-xs">Harga</Label>
-                  <Input 
-                    type="number" 
-                    value={customPrice} 
-                    onChange={(e) => setCustomPrice(e.target.value)} 
-                    placeholder="25000" 
-                    className="h-9 mt-1"
-                  />
-                </div>
-              )}
-            </div>
-            <div className="flex gap-3">
-              <div className="flex-1">
-                <Label className="text-xs">Jumlah Cetak</Label>
-                <Input 
-                  type="number" 
-                  min="1" 
-                  value={customQuantity} 
-                  onChange={(e) => setCustomQuantity(e.target.value)} 
-                  className="h-9 mt-1"
-                />
-              </div>
-              <Button onClick={addCustomItem} className="self-end h-9 font-bold">
-                Tambah
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        {/* Pilih dari Database */}
-        <Card className="p-4 bg-card/60 backdrop-blur border-border/50 flex-1 flex flex-col min-h-[300px]">
-          <h3 className="text-sm font-bold flex items-center gap-2 mb-4 text-foreground">
-            <Search className="w-4 h-4" /> Pilih dari Database
-          </h3>
-          <Input 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama produk..." 
-            className="h-9 mb-3"
-          />
-          <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2">
-            {filteredProducts.map(p => (
-              <div key={p.id} className="flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-background/50 hover:bg-accent/30 transition-colors">
-                <div className="min-w-0 flex-1 mr-3">
-                  <p className="text-sm font-bold truncate">{p.name}</p>
-                  <p className="text-xs text-muted-foreground truncate font-mono">{p.barcode || p.sku || '-'}</p>
-                </div>
-                <Button variant="outline" size="sm" className="shrink-0 h-7 text-xs font-bold" onClick={() => addProductToPrint(p)}>
-                  + Pilih
-                </Button>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-      </div>
-
-      {/* Kolom Kanan: Pratinjau & Action */}
-      <div className="flex-1 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black">Pratinjau Kertas</h2>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={() => setSelectedItems([])} className="font-bold" disabled={selectedItems.length === 0}>
-              Kosongkan
-            </Button>
-            <Button onClick={handleUniversalPrint} className="font-bold shadow-lg" disabled={renderItems.length === 0 || printing}>
-              {printing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />} Cetak
-            </Button>
-          </div>
-        </div>
-        
-        {/* Daftar yang Dipilih (List) */}
-        {selectedItems.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-            {selectedItems.map(item => (
-              <div key={item.id} className="flex items-center bg-accent/40 border border-border/50 rounded-lg px-3 py-1.5 shrink-0 gap-3">
-                <div className="min-w-0 max-w-[120px]">
-                  <p className="text-xs font-bold truncate">{item.name}</p>
-                </div>
-                <div className="flex items-center gap-1.5 border-l border-border/50 pl-3">
-                  <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-5 h-5 flex items-center justify-center bg-background rounded text-xs font-bold hover:bg-destructive hover:text-white">-</button>
-                  <span className="text-xs font-bold w-6 text-center">{item.quantity}</span>
-                  <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="w-5 h-5 flex items-center justify-center bg-background rounded text-xs font-bold hover:bg-primary hover:text-primary-foreground">+</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Kertas Print Area */}
-        <div 
-          ref={previewContainerRef} 
-          className="flex-1 bg-slate-200 dark:bg-slate-800 rounded-2xl overflow-hidden border border-border/50 flex items-start justify-center p-8 overflow-y-auto relative min-h-[400px]"
-        >
-          {renderItems.length === 0 ? (
-            <div className="m-auto text-center opacity-40">
-              <Printer className="w-16 h-16 mx-auto mb-4" />
-              <p className="text-lg font-bold">Belum ada item yang dipilih</p>
-            </div>
-          ) : (() => {
-            const a4WidthPx = 794;
-            const a4HeightPx = 1123;
-            const thermalWidthPx = 220; // 58mm in px
-            const paddingPx = 64; // padding p-8
-            const availableWidth = containerWidth > paddingPx ? containerWidth - paddingPx : 300;
-            const a4Scale = availableWidth < a4WidthPx ? (availableWidth / a4WidthPx) : 1;
-            const thermalScale = availableWidth < thermalWidthPx ? (availableWidth / thermalWidthPx) : 1;
-
-            return (
-              <div 
-                ref={printRef}
-                className={cn(
-                  "print-container flex flex-col items-center w-full bg-transparent"
-                )}
-              >
-                {paperSize === 'a4' ? (
-                  // Stacked A4 Pages Layout
-                  chunkedA4Items.map((chunk, pageIdx) => (
-                    <div
-                      key={pageIdx}
-                      className="scaling-wrapper print:w-[210mm] print:h-[297mm]"
-                      style={{ 
-                        width: `${a4WidthPx * a4Scale}px`, 
-                        height: `${a4HeightPx * a4Scale}px`, 
-                        overflow: 'hidden',
-                        position: 'relative',
-                        flexShrink: 0,
-                        marginTop: pageIdx > 0 ? '1.5rem' : '0'
-                      }}
-                    >
-                      <div
-                        className={cn(
-                          "a4-page a4-page-scaled bg-white shadow-xl w-[210mm] h-[297mm] min-w-[210mm] min-h-[297mm] max-w-[210mm] max-h-[297mm] p-[10mm] grid grid-cols-4 grid-rows-10 gap-x-[4mm] gap-y-[3mm] content-start overflow-hidden absolute top-0 left-0 border border-gray-300 origin-top-left"
-                        )}
-                        style={{
-                          transform: `scale(${a4Scale})`,
-                        }}
-                      >
-                        {chunk.map((item, i) => (
-                          <div 
-                            key={i} 
-                            className="barcode-print-item flex flex-col items-center justify-center bg-white text-black overflow-hidden border border-dashed border-gray-300 w-full h-[25mm] p-1"
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              textAlign: 'center',
-                            }}
-                          >
-                            <p 
-                              className="barcode-print-name text-[9px] font-bold text-center leading-tight truncate w-full px-1"
-                              style={{
-                                textAlign: 'center',
-                              }}
-                            >
-                              {item.name}
-                            </p>
-                            
-                            {printMode === 'barcode' ? (
-                              <div 
-                                className="barcode-print-wrapper mt-0.5 scale-[0.7] transform origin-top"
-                                style={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                <Barcode 
-                                  value={item.sku} 
-                                  width={1.5} 
-                                  height={30} 
-                                  fontSize={12} 
-                                  margin={0} 
-                                  background="transparent" 
-                                  lineColor="#000000"
-                                  displayValue={true}
-                                />
-                              </div>
-                            ) : (
-                              <div 
-                                className="label-print-details flex flex-col items-center justify-center flex-1 w-full"
-                                style={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  textAlign: 'center',
-                                }}
-                              >
-                                <p 
-                                  className="label-print-price text-[14px] font-black tracking-tight"
-                                  style={{
-                                    textAlign: 'center',
-                                  }}
-                                >
-                                  {FORMAT_IDR(item.price)}
-                                </p>
-                                <p 
-                                  className="label-print-sku text-[7px] text-gray-500 font-mono mt-0.5"
-                                  style={{
-                                    textAlign: 'center',
-                                  }}
-                                >
-                                  {item.sku}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  // Thermal Roll Layout (continuous single column)
-                  <div
-                    className="scaling-wrapper-thermal"
-                    style={{
-                      width: `${thermalWidthPx * thermalScale}px`,
-                      overflow: 'hidden',
-                      position: 'relative',
-                      flexShrink: 0
-                    }}
-                  >
-                    <div 
-                      className="thermal-page bg-white shadow-xl w-[58mm] flex flex-col gap-2 p-2 shrink-0 origin-top-left"
-                      style={{
-                        transform: `scale(${thermalScale})`,
-                      }}
-                    >
-                      {renderItems.map((item, i) => (
-                        <div 
-                          key={i} 
-                          className="barcode-print-item flex flex-col items-center justify-center bg-white text-black overflow-hidden border border-dashed border-gray-300 w-full h-[30mm] p-1 shrink-0"
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            textAlign: 'center',
-                          }}
-                        >
-                          <p 
-                            className="barcode-print-name text-[9px] font-bold text-center leading-tight truncate w-full px-1"
-                            style={{
-                              textAlign: 'center',
-                            }}
-                          >
-                            {item.name}
-                          </p>
-                          
-                          {printMode === 'barcode' ? (
-                            <div 
-                              className="barcode-print-wrapper mt-0.5 scale-[0.7] transform origin-top"
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <Barcode 
-                                value={item.sku} 
-                                width={1.5} 
-                                height={30} 
-                                fontSize={12} 
-                                margin={0} 
-                                background="transparent" 
-                                lineColor="#000000"
-                                displayValue={true}
-                              />
-                            </div>
-                          ) : (
-                            <div 
-                              className="label-print-details flex flex-col items-center justify-center flex-1 w-full"
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                textAlign: 'center',
-                              }}
-                            >
-                              <p 
-                                className="label-print-price text-[14px] font-black tracking-tight"
-                                style={{
-                                  textAlign: 'center',
-                                }}
-                              >
-                                {FORMAT_IDR(item.price)}
-                              </p>
-                              <p 
-                                className="label-print-sku text-[7px] text-gray-500 font-mono mt-0.5"
-                                style={{
-                                  textAlign: 'center',
-                                }}
-                              >
-                                {item.sku}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                <style type="text/css" media="print">
-                  {`
-                    @page { size: ${paperSize === 'a4' ? 'A4' : '58mm auto'}; margin: 0; }
-                    body { -webkit-print-color-adjust: exact; background: white !important; }
-                    @media print {
-                      .a4-page-scaled {
-                        transform: none !important;
-                        position: relative !important;
-                        width: 210mm !important;
-                        height: 297mm !important;
-                        min-width: 210mm !important;
-                        min-height: 297mm !important;
-                        max-width: 210mm !important;
-                        max-height: 297mm !important;
-                      }
-                      .thermal-page {
-                        transform: none !important;
-                        position: relative !important;
-                        width: 58mm !important;
-                      }
-                      .scaling-wrapper {
-                        width: 210mm !important;
-                        height: 297mm !important;
-                        overflow: visible !important;
-                        margin-top: 0 !important;
-                      }
-                      .scaling-wrapper-thermal {
-                        width: 58mm !important;
-                        overflow: visible !important;
-                      }
-                      .print-container {
-                        background: transparent !important;
-                        padding: 0 !important;
-                        margin: 0 !important;
-                        box-shadow: none !important;
-                        border: none !important;
-                      }
-                      .barcode-print-item {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        align-items: center !important;
-                        justify-content: center !important;
-                        text-align: center !important;
-                        background-color: white !important;
-                        color: black !important;
-                        overflow: hidden !important;
-                        border: 1px dashed #d1d5db !important;
-                        width: 100% !important;
-                        box-sizing: border-box !important;
-                        padding: 4px !important;
-                      }
-                      .a4-page .barcode-print-item {
-                        height: 25mm !important;
-                      }
-                      .thermal-page .barcode-print-item {
-                        height: 30mm !important;
-                      }
-                      .barcode-print-name {
-                        font-size: 9px !important;
-                        font-weight: bold !important;
-                        text-align: center !important;
-                        line-height: 1.25 !important;
-                        width: 100% !important;
-                        margin: 0 0 2px 0 !important;
-                        white-space: nowrap !important;
-                        overflow: hidden !important;
-                        text-overflow: ellipsis !important;
-                        padding: 0 4px !important;
-                        box-sizing: border-box !important;
-                        display: block !important;
-                      }
-                      .barcode-print-wrapper {
-                        margin-top: 2px !important;
-                        transform: scale(0.7) !important;
-                        transform-origin: top center !important;
-                        display: flex !important;
-                        flex-direction: column !important;
-                        align-items: center !important;
-                        justify-content: center !important;
-                        width: 100% !important;
-                      }
-                      .barcode-print-wrapper svg {
-                        margin: 0 auto !important;
-                        display: block !important;
-                      }
-                      .label-print-details {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        align-items: center !important;
-                        justify-content: center !important;
-                        flex: 1 !important;
-                        width: 100% !important;
-                        text-align: center !important;
-                      }
-                      .label-print-price {
-                        font-size: 14px !important;
-                        font-weight: 900 !important;
-                        letter-spacing: -0.025em !important;
-                        margin: 0 !important;
-                        text-align: center !important;
-                        display: block !important;
-                        width: 100% !important;
-                      }
-                      .label-print-sku {
-                        font-size: 7px !important;
-                        color: #6b7280 !important;
-                        font-family: monospace !important;
-                        margin: 2px 0 0 0 !important;
-                        text-align: center !important;
-                        display: block !important;
-                        width: 100% !important;
-                      }
-                    }
-                  `}
-                </style>
-              </div>
-            );
-          })()}
-        </div>
-
-      </div>
+      <section className="space-y-3 rounded-2xl border bg-card p-4 lg:sticky lg:top-0">
+        <h2 className="font-semibold">Yang dicetak</h2>
+        {choice<Mode>('Jenis label', mode, setMode, [['barcode', 'Barcode'], ['harga', 'Label harga']])}
+        {choice<Paper>('Kertas', paper, setPaper, [['label', 'Printer label'], ['a4', 'Kertas A4']])}
+        {paper === 'label' && !labelPrinter() && <p className="text-sm text-muted-foreground">Belum ada printer label di perangkat ini. Cetakan dibuka lewat dialog cetak sistem. Printer bisa ditambah di Pengaturan, Printer.</p>}
+        {items.length ? <>
+          <ul className="divide-y rounded-xl border">{items.map(i => (
+            <li key={i.id} className="flex items-center gap-2 p-2.5"><span className="min-w-0 flex-1"><b className="block truncate text-sm font-medium">{i.name}</b><span className="text-sm text-muted-foreground">{i.sku}</span></span>
+              <Button variant="outline" className="size-11 p-0" aria-label={`Kurangi ${i.name}`} disabled={i.quantity <= 1} onClick={() => setQuantity(i.id, i.quantity - 1)}><Minus /></Button>
+              <Input type="number" inputMode="numeric" min={1} max={MAX} aria-label={`Jumlah ${i.name}`} className="h-11 w-16 text-center" value={i.quantity} onChange={e => setQuantity(i.id, Number(e.target.value))} />
+              <Button variant="outline" className="size-11 p-0" aria-label={`Tambah jumlah ${i.name}`} onClick={() => setQuantity(i.id, i.quantity + 1)}><Plus /></Button>
+              <Button variant="ghost" className="size-11 p-0 text-destructive" aria-label={`Hapus ${i.name}`} onClick={() => setItems(list => list.filter(x => x.id !== i.id))}><Trash2 /></Button></li>
+          ))}</ul>
+          <div ref={cards} className="flex max-h-72 flex-wrap justify-center gap-3 overflow-auto rounded-xl bg-muted p-3">{items.map(i => <LabelCard key={i.id} item={i} mode={mode} />)}</div>
+        </> : <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Ketuk barang di daftar untuk menambah labelnya.</p>}
+        <Button className="h-12 w-full text-base" disabled={!items.length || busy} onClick={() => void print()}>{busy ? <Loader2 className="animate-spin" /> : <Printer />}Cetak {total || ''} label</Button>
+      </section>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChefHat, FileText, Tag } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useDbQuery, type StoreSettings, type Transaction, type TransactionItemRecord } from '@/hooks/db-hooks';
+import type { Transaction, TransactionItemRecord } from '@/hooks/db-hooks';
 import KitchenReceipt from '@/features/kitchen/components/KitchenReceipt';
 import VariantLabelModal from '@/features/inventory/components/VariantLabelModal';
 import Receipt from './Receipt';
@@ -10,16 +10,14 @@ interface Props { transaction: Transaction; items: TransactionItemRecord[]; show
 
 export default function PrintActionModal({ transaction, items, showKitchen = false, onClose }: Props) {
   const [view, setView] = useState<'struk' | 'dapur' | 'label' | null>(null);
-  const store = useDbQuery<StoreSettings>('storeSettings')[0];
-  const labels = items.filter(i => i.selectedVariants?.length);
   const choices = [
     { id: 'struk' as const, icon: FileText, title: transaction.status === 'lunas' ? 'Struk pelanggan' : 'Tagihan sementara', note: 'Rincian harga dan pembayaran', show: true },
     { id: 'dapur' as const, icon: ChefHat, title: 'Tiket dapur', note: 'Daftar menu tanpa harga', show: showKitchen },
-    { id: 'label' as const, icon: Tag, title: 'Label varian', note: `${labels.length} menu dengan varian`, show: labels.length > 0 },
+    { id: 'label' as const, icon: Tag, title: 'Label gelas', note: 'Satu label untuk tiap porsi', show: true },
   ].filter(c => c.show);
   if (view === 'struk') return <Receipt transaction={transaction} items={items} onClose={onClose} />;
-  if (view === 'dapur') return <KitchenReceipt open transaction={transaction} items={items} storeSettings={store} onClose={onClose} />;
-  if (view === 'label') return <VariantLabelModal open transaction={transaction} items={items} storeSettings={store} onClose={onClose} />;
+  if (view === 'dapur') return <KitchenReceipt transaction={transaction} items={items} onClose={onClose} />;
+  if (view === 'label') return <VariantLabelModal transaction={transaction} items={items} onClose={onClose} />;
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-sm">

@@ -9,6 +9,7 @@ import { useAppConfig } from '@/lib/app-config';
 import { useT } from '@/lib/i18n';
 import { isMobile } from '@/lib/native';
 import { cn } from '@/lib/utils';
+import AutoTicket from '@/features/kitchen/AutoTicket';
 import OrderNotifier from '@/features/notifications/OrderNotifier';
 import { isInProgress } from '@/domain/kitchen';
 import RejectedOrders from '@/features/sales/components/RejectedOrders';
@@ -73,6 +74,7 @@ export default function AppLayout() {
         </main>
       </div>
       <OrderNotifier />
+      <AutoTicket />
       <CustomizationDrawer open={custom} onOpenChange={setCustom} />
     </div>
   );

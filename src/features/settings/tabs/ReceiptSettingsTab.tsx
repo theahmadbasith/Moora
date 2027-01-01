@@ -86,7 +86,7 @@ export default function ReceiptSettings({ storeSettings, hasEditAccess }: { stor
   };
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1fr_26rem]">
+    <div className="grid items-start gap-4 lg:grid-cols-[1fr_29rem]">
       <fieldset disabled={!hasEditAccess || saving} className="min-w-0 space-y-4">
         <section className="space-y-5 rounded-2xl border bg-card p-5">
           <Choice legend="Tata letak" value={c.template} options={[['fnb', 'Kafe'], ['classic', 'Klasik'], ['minimarket', 'Minimarket'], ['minimalis', 'Ringkas']]} onChange={template => set({ template })} />

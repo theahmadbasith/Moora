@@ -39,17 +39,18 @@ export default function OpnameSheet({ opname, products, place, editable, onClose
   });
   // Scan beruntun lebih cepat dari balasan penyimpanan, jadi hitungan terbaru diingat di sini.
   const latest = useRef(new Map<string, number | null>());
-  useEffect(() => { for (const l of lines) latest.current.set(l.productId, l.counted); }, [lines]);
+  useEffect(() => { for (const l of lines) if (latest.current.get(l.productId) === l.counted) latest.current.delete(l.productId); }, [lines]);
+  const current = (id: string) => (latest.current.has(id) ? latest.current.get(id) : lines.find(l => l.productId === id)?.counted) ?? 0;
 
   const count = (productId: string, counted: number | null) => {
     latest.current.set(productId, counted);
     const system = byId.get(productId)?.stock ?? 0;
-    void saveCount(opname.id, productId, counted === null ? null : { productId, counted, system, at: new Date().toISOString(), by }).catch(e => toast.error((e as Error).message));
+    void saveCount(opname.id, productId, counted === null ? null : { productId, counted, system, at: new Date().toISOString(), by }).catch(e => { latest.current.delete(productId); toast.error((e as Error).message); });
   };
   const scanned = (p: Product) => {
     if (!editable) return;
     const id = String(p.id);
-    const next = (latest.current.get(id) ?? 0) + 1;
+    const next = current(id) + 1;
     count(id, next);
     setLast(id);
     toast.success(`${p.name}: ${next}`, { id: 'hitung-opname' });

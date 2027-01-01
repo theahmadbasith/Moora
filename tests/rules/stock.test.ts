@@ -104,10 +104,10 @@ describe('stock count', () => {
     await assertFails(finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'Admin', ''));
     expect((await read('outlet_products/a_1')).stock).toBe(3);
   });
-  it('needs its own permission at that outlet', async () => {
+  it('needs permission at that outlet', async () => {
     current.db = as('kasir');
     await assertFails(startOpname({ id: 'a', name: 'A' }, 'K'));
-    await grant({ stockOpname: 'edit' });
+    await grant({ stockIn: 'edit', stockOpname: 'edit' });
     const id = await startOpname({ id: 'a', name: 'A' }, 'K');
     await assertSucceeds(finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'K', ''));
     await assertFails(startOpname({ id: 'b', name: 'B' }, 'K'));
