@@ -46,8 +46,8 @@ const rejected = (what: string) => (e: Error) =>
     duration: Infinity,
   });
 
-/** Shift milik satu outlet, terbaru di atas. */
-export function useShifts(outletId: string) {
+/** Shift milik satu outlet, terbaru di atas. Tanpa outlet, isinya shift semua outlet. */
+export function useShifts(outletId: string | null) {
   const key = liveKey('shifts', outletId);
   const subscribe = useCallback(
     (l: () => void) => watch('shifts', outletId, fromDb, l),

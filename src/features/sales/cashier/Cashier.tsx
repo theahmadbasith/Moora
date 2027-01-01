@@ -13,6 +13,7 @@ import CartPanel from './CartPanel';
 import Catalog from './Catalog';
 import LineDialog from './LineDialog';
 import OpenBills from './OpenBills';
+import TableBoard from './TableBoard';
 import {
   CashierProvider,
   useCashier,
@@ -98,7 +99,8 @@ function Till() {
           <ShiftBar outletId={c.outletId} outletName={c.outlet?.name ?? ''} />
         )}
         {c.outletId && (
-          <div className="ml-auto">
+          <div className="ml-auto flex gap-2">
+            <TableBoard onOpened={() => setSheet(!wide.matches)} />
             <OpenBills onOpened={() => setSheet(!wide.matches)} />
           </div>
         )}

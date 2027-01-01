@@ -196,6 +196,31 @@ await step('produk baru dengan varian', async () => {
   );
 });
 
+await step('analisis menu dan kinerja kasir', async () => {
+  await go('/admin/reports?tab=menu');
+  await page.getByText('Peta menu').waitFor();
+  await page.locator('.recharts-scatter-symbol').first().waitFor();
+  await shot('laporan-menu');
+  await fits();
+  await go('/admin/reports?tab=staff');
+  await page.getByText('Penjualan per kasir').waitFor();
+  await shot('laporan-kasir');
+  await fits();
+});
+
+await step('daftar belanja', async () => {
+  await go('/admin/inventory?tab=belanja');
+  await page.getByText('Semua barang', { exact: true }).click();
+  const amount = page.getByRole('textbox', { name: /^Jumlah/ }).first();
+  await amount.fill('12');
+  await page.getByRole('button', { name: 'Kirim lewat WhatsApp' }).waitFor();
+  assert.ok(
+    await page.getByRole('button', { name: 'Salin daftar' }).isEnabled(),
+  );
+  await shot('belanja');
+  await fits();
+});
+
 await step('metode pembayaran', async () => {
   await go('/admin/settings?tab=pembayaran');
   await page.getByRole('button', { name: 'Tambah', exact: true }).click();

@@ -143,6 +143,25 @@ try {
     await finish();
   });
 
+  await step('papan meja', async () => {
+    await pick('esteh');
+    await button(/^Meja/).click();
+    await dialog()
+      .getByRole('button', { name: /^Meja 2, kosong/ })
+      .click();
+    await dialog().waitFor({ state: 'hidden' });
+    await button('Simpan', cart).click();
+    await button(/^Meja/).click();
+    const taken = dialog().getByRole('button', { name: /^Meja 2, terisi/ });
+    await taken.waitFor();
+    await shot('papan-meja');
+    await taken.click();
+    await cart.getByText('Es Teh Manis').waitFor();
+    await button(/^Bayar/, cart).click();
+    await button(/^Terima Rp 8.000/, dialog()).click();
+    await finish();
+  });
+
   await step('pesanan GoFood', async () => {
     await cart.getByRole('radio', { name: 'Ojek online' }).click();
     await cart.getByLabel(/Nomor pesanan/).fill('F-1234');
@@ -182,7 +201,7 @@ try {
     );
     assert.deepEqual(
       sales.map((t) => t.total).sort((a, b) => a - b),
-      [6000, 18000, 28000, 30000, 45000],
+      [6000, 8000, 18000, 28000, 30000, 45000],
     );
     assert.ok(sales.every((t) => t.status === 'lunas' && t.queue_number));
     const online = sales.find((t) => t.channel === 'gofood');
@@ -208,15 +227,15 @@ try {
     await go('/admin/shifts');
     await shot('shift');
     await page.getByText('Jumlah saja', { exact: true }).click();
-    await page.getByLabel('Uang di laci').fill('270000');
+    await page.getByLabel('Uang di laci').fill('278000');
     await page.getByText('Uang pas').first().waitFor();
     await button('Tutup shift').click();
     await page.getByRole('heading', { name: 'Laporan tutup shift' }).waitFor();
     await shot('laporan-shift');
     const [shift] = await allDocs('shifts');
     assert.equal(shift.status, 'closed');
-    // 200.000 + 45.000 + 14.000 + 30.000 + 6.000 - 25.000
-    assert.equal(shift.expected_cash, 270000);
+    // 200.000 + 45.000 + 14.000 + 30.000 + 8.000 + 6.000 - 25.000
+    assert.equal(shift.expected_cash, 278000);
   });
 } catch (e) {
   errors.push(e.message);

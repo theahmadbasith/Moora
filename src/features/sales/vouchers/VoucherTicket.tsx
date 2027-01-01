@@ -72,7 +72,13 @@ export default function VoucherTicket({
           className="absolute -left-[9px] top-3 size-4 -rotate-90"
         />
         <span className="text-[11px] font-medium opacity-90">Kode</span>
-        <span className="max-w-full break-all text-center font-mono text-sm font-bold leading-tight">
+        <span
+          className={cn(
+            'max-w-full break-all text-center font-mono font-bold leading-tight',
+            // Kode panjang dikecilkan dulu sebelum terpaksa turun baris.
+            (v.code?.length ?? 0) > 8 ? 'text-[11px]' : 'text-sm',
+          )}
+        >
           {v.code || 'KODE'}
         </span>
       </div>

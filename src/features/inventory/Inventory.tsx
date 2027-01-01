@@ -1,9 +1,16 @@
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardCheck, MinusCircle, PlusCircle, Truck } from 'lucide-react';
+import {
+  ClipboardCheck,
+  MinusCircle,
+  PlusCircle,
+  ShoppingBasket,
+  Truck,
+} from 'lucide-react';
 import { Segmented } from '@/components/ui/segmented';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useT } from '@/lib/i18n';
 import Opname from './stock/Opname';
+import Restock from './stock/Restock';
 import StockMoves from './stock/StockMoves';
 import SupplierPage from './Supplier';
 
@@ -20,6 +27,12 @@ const TABS = [
     label: 'Stok Opname',
     icon: ClipboardCheck,
     module: 'stockOpname',
+  },
+  {
+    id: 'belanja',
+    label: 'Belanja',
+    icon: ShoppingBasket,
+    module: 'stockIn',
   },
   { id: 'supplier', label: 'Supplier', icon: Truck, module: 'suppliers' },
 ] as const;
@@ -47,6 +60,7 @@ export default function Inventory() {
       {active?.id === 'stock-in' && <StockMoves key="in" kind="in" />}
       {active?.id === 'stock-out' && <StockMoves key="out" kind="out" />}
       {active?.id === 'opname' && <Opname />}
+      {active?.id === 'belanja' && <Restock />}
       {active?.id === 'supplier' && <SupplierPage />}
     </div>
   );

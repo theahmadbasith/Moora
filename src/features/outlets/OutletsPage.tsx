@@ -194,6 +194,8 @@ export default function OutletsPage() {
         {pins.length > 0 && (
           <Segmented
             label="Tampilan outlet"
+            fill
+            className="max-sm:w-full"
             value={showMap ? 'peta' : 'daftar'}
             options={[
               { value: 'daftar', label: 'Daftar', icon: <List /> },
@@ -203,7 +205,7 @@ export default function OutletsPage() {
           />
         )}
         {editable && (
-          <div className="ml-auto flex gap-2">
+          <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1 sm:ml-auto">
             <Button
               variant="outline"
               className="h-12"

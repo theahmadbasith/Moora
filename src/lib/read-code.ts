@@ -127,9 +127,7 @@ export async function readCodeImage(
 }
 
 /** Pembaca bawaan browser dipakai bila ada. Di Windows dan Safari dipakai pustaka. */
-export async function frameReader(
-  kind: CodeKind,
-): Promise<{
+export async function frameReader(kind: CodeKind): Promise<{
   read: (video: HTMLVideoElement) => Promise<string | null>;
   close: () => void;
 }> {

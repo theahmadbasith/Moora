@@ -72,6 +72,13 @@ export default {
           foreground: 'hsl(var(--card-foreground))',
         },
       },
+      // Merah tombol terlalu gelap untuk tulisan dan ikon di mode gelap.
+      textColor: {
+        destructive: {
+          DEFAULT: 'hsl(var(--destructive-ink))',
+          foreground: 'hsl(var(--destructive-foreground))',
+        },
+      },
       boxShadow: {
         card: '0 1px 2px rgb(15 35 70 / 0.04), 0 6px 20px -12px rgb(15 35 70 / 0.12)',
         pop: '0 4px 10px rgb(15 35 70 / 0.06), 0 18px 40px -14px rgb(15 35 70 / 0.28)',

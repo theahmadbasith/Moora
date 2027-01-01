@@ -24,6 +24,9 @@ export const ALL = [
   '/settings',
   '/inventory?tab=opname',
   '/inventory?tab=supplier',
+  '/inventory?tab=belanja',
+  '/reports?tab=menu',
+  '/reports?tab=staff',
   ...['toko', 'fitur', 'struk', 'printer', 'pembayaran', 'data', 'tentang'].map(
     (t) => `/settings?tab=${t}`,
   ),
