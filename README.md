@@ -11,7 +11,7 @@ Aplikasi kasir untuk banyak merek dan banyak outlet. Berjalan di web, Android (A
 | Kasir | Fitur yang dicentang admin, diatur terpisah untuk tiap outlet. Satu akun bisa memegang beberapa outlet. |
 | Dapur | Layar dapur outletnya. Peran ini hanya muncul bila ada outlet yang menyalakan fitur dapur. |
 
-Admin menyalakan **Dapur** dan **Self Order** per outlet di **Pengaturan > Fitur Outlet** atau **Merek & Outlet**. Fitur yang mati hilang dari menu. Self Order berisi Meja & QR, Banner, dan Pengaturan, dan melayani web di repositori [SelfMoora](https://github.com/ngabbass/SelfMoora).
+Admin menyalakan **Dapur** dan **Self Order** per outlet di **Pengaturan > Fitur Outlet** atau **Merek & Outlet**. Fitur yang mati hilang dari menu. Self Order berisi Meja & QR, Banner, dan Pengaturan, dan melayani web di repositori [SelfMoora](https://github.com/theahmadbasith/SelfMoora).
 
 Tiap outlet punya menu, harga, dan stok sendiri. Semua batas akses ditegakkan `firestore.rules`, bukan hanya disembunyikan di layar.
 

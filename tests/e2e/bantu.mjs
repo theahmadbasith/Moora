@@ -1,0 +1,47 @@
+/** Alat bersama untuk uji layar. Hanya berjalan dengan emulator. */
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+export const BASE = 'http://127.0.0.1:8080';
+export const TABLET = { width: 1280, height: 800 };
+export const TEGAK = { width: 800, height: 1280 };
+export const PONSEL = { width: 390, height: 844 };
+const OUT = 'hasil-e2e';
+mkdirSync(OUT, { recursive: true });
+
+// Gambar dan layanan luar sengaja tidak dihubungi.
+const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost)|data:|blob:)/;
+const NOISE = /ERR_FAILED|ERR_BLOCKED|Failed to load resource|net::|Download the React DevTools|WebChannelConnection|Could not reach Cloud Firestore|future flag/i;
+
+export const launch = () => chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+
+export async function open(browser, username, { viewport = TABLET, prefix = username } = {}) {
+  const context = await browser.newContext({ viewport, locale: 'id-ID', timezoneId: 'Asia/Jakarta', hasTouch: true });
+  await context.route(url => !LOCAL.test(url.href), route => route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(12_000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(`${new URL(page.url()).pathname}: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error' && !NOISE.test(m.text())) errors.push(`${new URL(page.url()).pathname}: ${m.text().slice(0, 300)}`); });
+  const shot = async name => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/${prefix}-${name}.png` }); };
+  /** Halaman tidak boleh melebar melewati layar. */
+  const fits = async () => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 1) errors.push(`${new URL(page.url()).pathname}: melebar ${over}px pada ${viewport.width}px`);
+  };
+  const go = async path => { await page.goto(BASE + path); await page.waitForTimeout(1200); };
+  if (username) {
+    await page.goto(`${BASE}/login`);
+    await page.locator('#login-username').fill(username);
+    await page.locator('#login-password').fill('password8');
+    await page.locator('.login-submit').click();
+    await page.waitForURL(/\/admin/);
+  }
+  return { page, context, errors, shot, fits, go };
+}
+
+export function report(errors) {
+  if (!errors.length) return;
+  console.error(`\n${errors.length} masalah:\n- ${[...new Set(errors)].join('\n- ')}`);
+  process.exitCode = 1;
+}

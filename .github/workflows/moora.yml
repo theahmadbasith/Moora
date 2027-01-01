@@ -67,9 +67,41 @@ jobs:
           key: emulator-firebase-15
       - run: npm run test:rules
 
+  layar:
+    name: Layar tablet (${{ matrix.uji }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        uji: [tur]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emulator-firebase-15
+      - run: npm run test:e2e
+        env:
+          MOORA_E2E: tests/e2e/${{ matrix.uji }}.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layar-${{ matrix.uji }}
+          path: hasil-e2e
+          retention-days: 7
+
   android:
     name: APK Android
-    needs: [periksa, aturan]
+    needs: [periksa, aturan, layar]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     env:
@@ -161,7 +193,7 @@ jobs:
 
   windows:
     name: EXE Windows
-    needs: [periksa, aturan]
+    needs: [periksa, aturan, layar]
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
     env:

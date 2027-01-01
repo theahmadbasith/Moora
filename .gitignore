@@ -16,8 +16,9 @@ coverage
 Thumbs.db
 .vscode/
 
-# Repositori terpisah: github.com/ngabbass/SelfMoora
+# Repositori terpisah: github.com/theahmadbasith/SelfMoora
 SelfOrder/
 
 src-tauri/target/
 src-tauri/gen/
+hasil-e2e
