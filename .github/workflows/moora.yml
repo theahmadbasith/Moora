@@ -117,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if sdkmanager --sdk_root="${ANDROID_HOME}" "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"; then exit 0; fi
+            if sdkmanager --sdk_root="${ANDROID_HOME}" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"; then exit 0; fi
             echo "::warning::sdkmanager gagal, percobaan ${attempt}"
             rm -rf "${ANDROID_HOME}/temp" "${HOME}/.android/cache"
             sleep 5
