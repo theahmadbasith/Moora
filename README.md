@@ -1,0 +1,121 @@
+# Moora POS
+
+Aplikasi kasir untuk banyak merek dan banyak outlet. Berjalan di web, Android (APK), dan Windows (EXE) dengan Tauri 2.
+
+## Peran dan fitur
+
+| Peran | Yang bisa dilakukan |
+| --- | --- |
+| Admin | Semua fitur: merek, outlet, akun, menu, harga, stok, voucher, kasir, laporan, dan pengaturan. |
+| Owner | Fitur yang dicentang admin. Berlaku untuk semua outlet. |
+| Kasir | Fitur yang dicentang admin, diatur terpisah untuk tiap outlet. Satu akun bisa memegang beberapa outlet. |
+| Dapur | Layar dapur outletnya. Peran ini hanya muncul bila ada outlet yang menyalakan fitur dapur. |
+
+Admin menyalakan **Dapur** dan **Self Order** per outlet di **Pengaturan > Fitur Outlet** atau **Merek & Outlet**. Fitur yang mati hilang dari menu. Self Order berisi Meja & QR, Banner, dan Pengaturan, dan melayani web di repositori [SelfMoora](https://github.com/ngabbass/SelfMoora).
+
+Tiap outlet punya menu, harga, dan stok sendiri. Semua batas akses ditegakkan `firestore.rules`, bukan hanya disembunyikan di layar.
+
+## Tampilan
+
+Bahasa (Indonesia/Inggris), mode terang, gelap, atau semi gelap, dan tata letak menu disimpan per perangkat (`src/lib/app-config.ts`). Terjemahan ada di `src/lib/i18n.ts`: menu, judul halaman, login, dashboard, dan daftar pengaturan. Isi halaman lain masih berbahasa Indonesia. Menu didaftarkan di satu tempat, `src/app/layout/nav.ts`.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev:local   # emulator Firebase + data contoh di http://127.0.0.1:8080
+npm run dev         # memakai Firebase dari .env
+```
+
+Akun contoh untuk `dev:local`: `owner`, `admin`, `tehwarga1`, `dapur1`, kata sandi `password8`. Data ini hanya ada di emulator.
+
+## Pemeriksaan
+
+```bash
+npm run typecheck
+npm test             # logika dan format struk
+npm run test:rules   # hak akses, pesanan, dan akun terhadap emulator Firebase
+```
+
+## Tanpa server
+
+Web, APK, dan aplikasi desktop memakai kode yang sama dan terhubung langsung ke layanannya:
+
+| Kebutuhan | Cara kerja |
+| --- | --- |
+| Login dan akun | Firebase Auth. Peran, outlet, dan fitur ada di `accounts/{uid}`, diperiksa `firestore.rules` di setiap permintaan. |
+| Data | Firestore |
+| Gambar | Cloudinary, dengan preset unggah *unsigned* |
+| Midtrans | APK dan desktop memanggilnya dari Rust (`src-tauri/src/midtrans.rs`). |
+
+Vercel hanya menyajikan versi web, ditambah satu perantara Midtrans (`api/midtrans-snap.ts`) karena Midtrans menolak panggilan langsung dari browser. APK dan desktop tetap berjalan walau Vercel mati.
+
+Aplikasi tidak bisa mengganti kata sandi akun lain. Reset kata sandi oleh admin membuat login baru dan memutus login lamanya. Gambar lama yang diganti tetap tersimpan di Cloudinary, karena menghapusnya butuh kunci rahasia.
+
+## Konfigurasi
+
+Isi `.env` saat build, atau secrets GitHub Actions:
+
+```
+VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
+VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
+VITE_CLOUDINARY_CLOUD_NAME, VITE_CLOUDINARY_UPLOAD_PRESET
+VITE_MIDTRANS_CLIENT_KEY, VITE_MIDTRANS_IS_PRODUCTION
+```
+
+Kunci server Midtrans diisi admin di **Pengaturan > Metode Pembayaran**. Kunci itu disimpan di Firestore dan bisa dibaca akun yang menerima pembayaran, tidak ditanam di aplikasi. `FIREBASE_SERVICE_ACCOUNT` hanya dipakai `npm run accounts:setup` di komputer Anda.
+
+## Memindahkan data lama
+
+1. Firebase Console > Authentication > Get started > aktifkan **Email/Password**.
+2. `npm run data:migrate` memeriksa data tanpa mengubah apa pun.
+3. `npm run data:migrate -- --apply --brand="Nama Merek" --outlet="Nama Outlet" --code=KODE` menyimpan cadangan ke `.backup/`, lalu memindahkan data ke outlet pertama.
+4. `npm run accounts:setup` memeriksa akun lama.
+5. `MOORA_OWNER_PASSWORD=... npm run accounts:setup -- --apply --owner=namaowner` memindahkan akun lama dengan kata sandi yang sama dan membuat owner pertama.
+6. `npx firebase deploy --only firestore --project ID_PROJECT` memasang aturan dan indeks.
+
+## APK Android
+
+```bash
+npm run tauri:android:init          # sekali saja
+npm run tauri:android:build         # APK rilis arm64
+npm run tauri:android:build:debug
+```
+
+Untuk APK rilis, isi `MOORA_KEYSTORE_FILE`, `MOORA_KEYSTORE_PASSWORD`, `MOORA_KEY_ALIAS`, dan `MOORA_KEY_PASSWORD`. Simpan keystore baik-baik: pembaruan aplikasi hanya bisa dipasang bila ditandatangani dengan keystore yang sama.
+
+Fitur native ada di `android-native/`: pemindai QR/barcode, printer Bluetooth, berbagi berkas, ikon aplikasi, layar pembuka, status bar dan navbar, jarak aman, serta tombol Kembali. `tools/patch-android-native.mjs` memasangnya ke proyek Android dan aman dijalankan berulang. Printer Wi-Fi/LAN ada di `src-tauri/src/network_printer.rs`.
+
+## Windows
+
+Printer thermal USB atau Bluetooth dipasang dulu di Windows, lalu dipilih di **Pengaturan > Printer > USB / Windows**. Struk dikirim langsung sebagai ESC/POS tanpa dialog (`src-tauri/src/system_printer.rs`).
+
+## Build di GitHub
+
+`.github/workflows/moora.yml` memeriksa tipe, lint, tes, dan hak akses, lalu membuat APK dan EXE. Hasilnya ada di tab **Actions**, bagian **Artifacts**. Secrets yang dipakai: semua nama `VITE_` di atas, ditambah `MOORA_KEYSTORE_BASE64`, `MOORA_KEYSTORE_PASSWORD`, `MOORA_KEY_ALIAS`, dan `MOORA_KEY_PASSWORD`.
+
+## Notifikasi
+
+Pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan memunculkan bunyi, getar, dan notifikasi perangkat selama aplikasi berjalan. Aplikasi yang ditutup paksa tidak menerima notifikasi.
+
+## Struktur
+
+```
+src/app/        rangka aplikasi, menu, dan rute
+src/features/   satu folder per fitur: auth, sales, kitchen, inventory, outlets, self-order, ...
+src/domain/     aturan murni: peran, dapur, meja, menu, pesanan, tanggal
+src/data/       baca dan tulis Firestore: pesanan, stok, menu outlet, akun
+src/components/ komponen bersama
+src/lib/        printer, bridge native, notifikasi, Firebase
+api/            perantara Midtrans untuk web
+src-tauri/      aplikasi Android dan Windows
+android-native/ kode Kotlin dan ikon Android
+tests/rules/    tes hak akses terhadap emulator
+tools/          migrasi data, akun, data contoh, dan pemasang kode Android
+```
+
+Setelah aturan database baru aktif, versi aplikasi lama tidak bisa dipakai lagi.
+
+## Lisensi
+
+MIT License, Hak Cipta © 2026 Ahmad Basith.

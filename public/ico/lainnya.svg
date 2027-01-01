@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Ikon tiga batang vertikal">
+  
+  <circle cx="100" cy="100" r="97" fill="#092c54" stroke="#365578" stroke-width="1.5" />
+
+  
+  <rect x="54" y="67" width="13" height="66" rx="6.5" ry="6.5" fill="#91c7ee" />
+
+  
+  <rect x="93.5" y="48" width="13" height="104" rx="6.5" ry="6.5" fill="#3885cb" />
+
+  
+  <rect x="133" y="67" width="13" height="66" rx="6.5" ry="6.5" fill="#24b3df" />
+</svg>

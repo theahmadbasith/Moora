@@ -1,0 +1,23 @@
+.env
+.env.*
+*.env
+!.env.example
+.secrets/
+.backup/
+*.jks
+*.keystore
+
+node_modules
+dist
+build
+coverage
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Repositori terpisah: github.com/ngabbass/SelfMoora
+SelfOrder/
+
+src-tauri/target/
+src-tauri/gen/

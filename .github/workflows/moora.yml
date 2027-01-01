@@ -1,0 +1,169 @@
+name: Moora POS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moora-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+  VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+  VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+  VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+  VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+  VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+  VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
+  VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}
+  VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}
+  VITE_MIDTRANS_CLIENT_KEY: ${{ secrets.VITE_MIDTRANS_CLIENT_KEY }}
+  VITE_MIDTRANS_IS_PRODUCTION: ${{ secrets.VITE_MIDTRANS_IS_PRODUCTION }}
+
+jobs:
+  periksa:
+    name: ${{ matrix.perintah }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        perintah: [typecheck, lint, test, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.perintah }}
+      - name: Kunci rahasia tidak ikut ke bundel
+        if: matrix.perintah == 'build'
+        run: |
+          if grep -rlE 'Mid-server-[A-Za-z0-9]{8}|PRIVATE KEY-----|private_key_id' dist; then echo "::error::Ada kunci rahasia di bundel"; exit 1; fi
+
+  aturan:
+    name: Hak akses database
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run test:rules
+
+  android:
+    name: APK Android
+    needs: [periksa, aturan]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Periksa kredensial build
+        shell: bash
+        run: |
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_CLOUDINARY_CLOUD_NAME VITE_CLOUDINARY_UPLOAD_PRESET; do
+            if [[ -z "${!name}" ]]; then echo "::error::Secret ${name} belum diatur"; exit 1; fi
+          done
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          accept-android-sdk-licenses: false
+      - name: Android SDK dan NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager --sdk_root="${ANDROID_HOME}" "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"; then exit 0; fi
+            echo "::warning::sdkmanager gagal, percobaan ${attempt}"
+            rm -rf "${ANDROID_HOME}/temp" "${HOME}/.android/cache"
+            sleep 5
+          done
+          exit 1
+      - run: npm ci
+      - run: npx tauri android init
+      - run: node tools/patch-android-native.mjs
+      - name: Kunci penandatangan
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MOORA_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "${KEYSTORE_BASE64}" ]]; then echo "::error::Secret MOORA_KEYSTORE_BASE64 belum diatur"; exit 1; fi
+          echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/moora.jks"
+          echo "MOORA_KEYSTORE_FILE=${RUNNER_TEMP}/moora.jks" >> "${GITHUB_ENV}"
+      - name: Build APK
+        env:
+          MOORA_KEYSTORE_PASSWORD: ${{ secrets.MOORA_KEYSTORE_PASSWORD }}
+          MOORA_KEY_ALIAS: ${{ secrets.MOORA_KEY_ALIAS }}
+          MOORA_KEY_PASSWORD: ${{ secrets.MOORA_KEY_PASSWORD }}
+        run: npx tauri android build --apk --target aarch64
+      - name: Periksa tanda tangan dan isi APK
+        run: |
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          "${ANDROID_HOME}/build-tools/37.0.0/apksigner" verify --print-certs "$apk" | grep 'CN=Moora POS'
+          "${ANDROID_HOME}/build-tools/37.0.0/aapt2" dump badging "$apk" | grep -E "^package: name='com.moora.pos'|application-label:'Moora POS'|POST_NOTIFICATIONS|BLUETOOTH_CONNECT"
+          cp "$apk" moora-pos.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moora-pos-android
+          path: moora-pos.apk
+          if-no-files-found: error
+
+  windows:
+    name: EXE Windows
+    needs: [periksa, aturan]
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Periksa kredensial build
+        shell: bash
+        run: |
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_CLOUDINARY_CLOUD_NAME VITE_CLOUDINARY_UPLOAD_PRESET; do
+            if [[ -z "${!name}" ]]; then echo "::error::Secret ${name} belum diatur"; exit 1; fi
+          done
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moora-pos-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error

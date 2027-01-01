@@ -1,0 +1,130 @@
+@import '@fontsource-variable/public-sans';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Token warna mengikuti JANAKA-Admin. --primary diganti saat admin memilih warna lain. */
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 215 55% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 55% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 55% 15%;
+    --primary: 220 68% 43%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 20% 94%;
+    --secondary-foreground: 215 25% 20%;
+    --muted: 215 15% 94%;
+    --muted-foreground: 215 16% 38%;
+    --accent: 215 20% 94%;
+    --accent-foreground: 215 25% 20%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 71% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 215 20% 84%;
+    --ring: 220 68% 43%;
+    --radius: 0.75rem;
+
+    /* Jarak aman dari status bar, navbar, dan poni layar. Di Android diisi oleh src/lib/native.ts. */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+
+  .dark {
+    --background: 222 47% 8%;
+    --foreground: 210 20% 95%;
+    --card: 215 24% 12%;
+    --card-foreground: 210 20% 95%;
+    --popover: 215 25% 11%;
+    --popover-foreground: 210 20% 95%;
+    --secondary: 215 20% 18%;
+    --secondary-foreground: 210 20% 90%;
+    --muted: 215 20% 18%;
+    --muted-foreground: 215 12% 72%;
+    --accent: 215 20% 18%;
+    --accent-foreground: 210 20% 90%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 215 18% 22%;
+    --input: 215 18% 26%;
+  }
+
+  * {
+    @apply border-border;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+  }
+
+  html, body, #root { height: 100%; }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  /* Tekan lama pada tombol tidak memunculkan seleksi teks seperti di browser. */
+  button, nav, label, [role='button'], [role='tab'] { -webkit-user-select: none; user-select: none; }
+  img, a { -webkit-user-drag: none; }
+
+  :where(button, a, [role='button']):focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+
+  .skip-link { position: fixed; left: 1rem; top: -10rem; z-index: 9999; }
+  .skip-link:focus { top: calc(var(--sat) + 1rem); padding: 0.5rem 1rem; border-radius: 8px; background: hsl(var(--primary)); color: #fff; font-weight: 600; }
+}
+
+@layer components {
+  .nav-active { background-image: linear-gradient(to right, hsl(var(--primary)), color-mix(in srgb, hsl(var(--primary)) 70%, white)); }
+}
+
+@layer utilities {
+  .scrollbar-hide { scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+}
+
+/* Halaman memakai pb-24 dari kerangka lama; jarak bawah kini diatur AppLayout. */
+.app-main div.pb-24 { padding-bottom: 0; }
+
+/* Panel yang menempel di tepi layar tidak tertutup status bar atau navbar. */
+[role='dialog'][data-side='bottom'] { padding-bottom: calc(var(--sab) + 1rem); }
+[role='dialog'][data-side='left'], [role='dialog'][data-side='right'] { --sheet-top: var(--sat); padding-top: var(--sat); padding-bottom: var(--sab); }
+
+/* Jendela Midtrans Snap */
+#snap-midtrans, iframe[src*='midtrans.com'] {
+  top: var(--sat) !important;
+  height: calc(100% - var(--sat) - var(--sab)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  tr { page-break-inside: avoid; }
+}
+
+@media screen {
+  #moora-print-section {
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    z-index: -999 !important;
+  }
+}

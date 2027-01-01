@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="moora_background">#F6FAFF</color>
+    <color name="moora_icon">#0983FC</color>
+    <style name="Theme.Moora.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/moora_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/moora_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Moora</item>
+    </style>
+    <style name="Theme.Moora" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/moora_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
