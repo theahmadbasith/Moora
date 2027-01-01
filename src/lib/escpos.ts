@@ -7,6 +7,8 @@ const INIT = [0x1b, 0x40];
 const CENTER = [0x1b, 0x61, 0x01];
 const FEED_AND_CUT = [0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00];
 const BEEP = [0x1b, 0x42, 0x02, 0x02];
+/** Membuka laci uang di kedua pin yang umum dipakai. */
+export const DRAWER = Uint8Array.from([0x1b, 0x70, 0, 25, 250, 0x1b, 0x70, 1, 25, 250]);
 /** Printer murah gagal mencetak gambar tinggi sekaligus, jadi dikirim per pita. */
 const BAND = 128;
 

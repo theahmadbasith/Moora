@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { expectedCash, receivedByMethod, salesSeries, summarize, type Sale } from './sales';
+import { receivedByMethod, salesSeries, summarize, type Sale } from './sales';
 
 const isCash = (id: string) => id === 'cash';
 const sale = (o: Partial<Sale>): Sale => ({ id: '1', status: 'lunas', total: 12000, profit: 5000, date: '2026-12-30T03:00:00Z', payments: [{ methodId: 'cash', amount: 20000 }], change: 8000, outletId: 'a', cashierName: 'Ani', ...o });
@@ -23,9 +23,5 @@ describe('sales', () => {
     expect(rows).toHaveLength(7);
     expect(rows[6]).toMatchObject({ label: '30/12', total: 12000 });
     expect(salesSeries([sale({})], 1)[10].total).toBe(12000);
-  });
-  it('counts only cash received during the shift', () => {
-    const sales = [sale({ closedAt: '2026-12-30T04:00:00Z' }), sale({ closedAt: '2026-12-30T01:00:00Z' }), sale({ closedAt: '2026-12-30T04:00:00Z', payments: [{ methodId: 'qris', amount: 12000 }], change: 0 })];
-    expect(expectedCash(100000, sales, '2026-12-30T02:00:00Z', undefined, isCash)).toBe(112000);
   });
 });

@@ -53,11 +53,15 @@ function subscribe(key: string, queries: Query[], listener: () => void): () => v
  * Pesanan sejak `since`, ditambah semua bill yang belum lunas. Dibatasi per outlet
  * dan waktu supaya biaya baca tidak tumbuh bersama riwayat transaksi.
  */
-export function useOrders(options: { since: Date; outletId?: string | null }) {
+export function useOrders(options: {
+  since: Date; outletId?: string | null;
+  /** Tambah bill lama yang dilunasi sejak `since`, untuk menghitung uang shift. */
+  closedToo?: boolean;
+}) {
   const scope = useOutletScope();
   const outletId = scope ?? options.outletId ?? null;
   const since = options.since.toISOString();
-  const key = `${outletId ?? '*'}|${since}`;
+  const key = `${outletId ?? '*'}|${since}|${options.closedToo ? 'lunas' : ''}`;
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -66,16 +70,17 @@ export function useOrders(options: { since: Date; outletId?: string | null }) {
     return subscribe(key, [
       query(col, ...scoped, where('date', '>=', since)),
       query(col, ...scoped, where('status', '==', 'belum lunas')),
+      ...(options.closedToo ? [query(col, ...scoped, where('closed_at', '>=', since))] : []),
     ], () => tick(n => n + 1));
   }, [key]);
 
   const entry = shared.get(key);
-  const [recent, open] = entry?.rows ?? [];
+  const [recent, open, closed] = entry?.rows ?? [];
   const orders = useMemo(() => {
-    const merged = new Map<string, OrderDoc>([...(open ?? []), ...(recent ?? [])]);
+    const merged = new Map<string, OrderDoc>([...(open ?? []), ...(closed ?? []), ...(recent ?? [])]);
     return [...merged.values()].map(r => fromDb(r) as Transaction & { items?: any[] })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [recent, open]);
+  }, [recent, open, closed]);
   return { orders, loading: !entry || entry.ready.some(r => !r) };
 }
 

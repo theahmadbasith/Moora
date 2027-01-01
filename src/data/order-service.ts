@@ -6,6 +6,7 @@ import { readSession } from '@/hooks/use-permissions';
 import { jakartaDate } from '@/domain/dates';
 import { buildReceiptNumber } from '@/domain/order';
 import { nextStage, SELF_ORDER } from '@/domain/kitchen';
+import { queueNumber } from '@/domain/service-mode';
 import { selfOrderUrl } from '@/domain/tables';
 import { saveOrder, voidOrder, type OrderDoc, type OrderItem } from './orders';
 import { fetchLegacyItems, rawOrders } from './use-orders';
@@ -69,12 +70,13 @@ async function current(id: string): Promise<OrderDoc> {
 
 export async function createOrder(fields: Record<string, unknown>, items: OrderItem[], outlet: { id: string; code?: string; name: string; brandId?: string | null }) {
   const session = readSession();
+  const receipt = nextReceiptNumber(outlet.code || outlet.name.slice(0, 3));
   const { order, result } = await saveOrder(db, {
     order: {
       ...(toDb(fields) as object),
       id: crypto.randomUUID(),
       date: new Date().toISOString(),
-      receipt_number: nextReceiptNumber(outlet.code || outlet.name.slice(0, 3)),
+      receipt_number: receipt, queue_number: queueNumber(receipt),
       outlet_id: outlet.id, outlet_name: outlet.name, brand_id: outlet.brandId ?? null,
       cashier_id: session.uid ?? null, cashier_name: session.name || session.username || 'Kasir',
       items,

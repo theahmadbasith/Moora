@@ -8,13 +8,13 @@ interface MooraNativeBridge {
   call: (id: string, method: string, argsJson: string) => void;
   printHtml?: (html: string, title: string) => void;
   shareFile?: (payloadJson: string) => string;
-  getNetworkStatus?: () => string;
   getInsets?: () => string;
   setSystemBars?: (payloadJson: string) => void;
   hideSplash?: () => void;
   vibrate?: (durationMs: number) => void;
 }
 
+declare global {
 interface Window {
   /**
    * Midtrans Snap - Payment gateway integration
@@ -33,12 +33,6 @@ interface Window {
   };
 
   /**
-   * Midtrans Snap Active Flag
-   * Digunakan untuk mencegah multiple snap instances
-   */
-  midtransSnapActive?: boolean;
-
-  /**
    * Native bridge injected by Moora Android patch (Tauri)
    */
   MooraNative?: MooraNativeBridge;
@@ -48,6 +42,7 @@ interface Window {
    */
   __TAURI_INTERNALS__?: any;
   __TAURI__?: any;
+}
 }
 
 export {};

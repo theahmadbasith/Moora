@@ -10,9 +10,9 @@ import { isActivePath, useNavGroups, type NavItem } from './nav';
 
 const ACTIVE = 'nav-active text-white shadow-md';
 
-interface Props { hidden: boolean; mobileOpen: boolean; dark: boolean; storeName: string; logo: string; openBills: number; onClose: () => void }
+interface Props { hidden: boolean; overlay: boolean; mobileOpen: boolean; dark: boolean; storeName: string; logo: string; openBills: number; onClose: () => void }
 
-export default function AppSidebar({ hidden, mobileOpen, dark, storeName, logo, openBills, onClose }: Props) {
+export default function AppSidebar({ hidden, overlay, mobileOpen, dark, storeName, logo, openBills, onClose }: Props) {
   const t = useT();
   const { who } = usePermissions();
   const { pathname } = useLocation();
@@ -35,7 +35,7 @@ export default function AppSidebar({ hidden, mobileOpen, dark, storeName, logo, 
 
   return (
     <>
-      {mobileOpen && <div className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" aria-hidden="true" onClick={onClose} />}
+      {mobileOpen && <div className={cn('fixed inset-0 z-40 bg-slate-900/50', !overlay && 'lg:hidden')} aria-hidden="true" onClick={onClose} />}
       <aside
         id="app-sidebar"
         className={cn(
@@ -53,7 +53,7 @@ export default function AppSidebar({ hidden, mobileOpen, dark, storeName, logo, 
               <span className={cn('block truncate text-[11px]', dark ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400')}>{t('Kasir Multi Outlet')}</span>
             </span>
           </Link>
-          <button type="button" aria-label={t('Tutup menu')} className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-500 lg:hidden" onClick={onClose}><X className="size-5" /></button>
+          <button type="button" aria-label={t('Tutup menu')} className={cn('-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-500', !overlay && 'lg:hidden')} onClick={onClose}><X className="size-5" /></button>
         </div>
         <nav ref={nav} aria-label={t('Navigasi utama')} className="flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-3">
           {groups.map(g => {

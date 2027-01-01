@@ -1,8 +1,75 @@
 {
   "indexes": [
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "outlet_id", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] },
-    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "outlet_id", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" } ] },
-    { "collectionGroup": "daily_stats", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "outlet_id", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] }
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "outlet_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "date",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "outlet_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "date",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "daily_stats",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "outlet_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "date",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "outlet_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "closed_at",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "outlet_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    }
   ],
   "fieldOverrides": []
 }

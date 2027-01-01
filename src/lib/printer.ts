@@ -1,10 +1,15 @@
 import { callNative, hasNativeBridge } from './native-bridge';
-import { barcodeLabel, buildJob, DOTS, rasterize, textBytes, type PaperSize } from './escpos';
+import { toast } from 'sonner';
+import { barcodeLabel, buildJob, DOTS, DRAWER, rasterize, textBytes, type PaperSize } from './escpos';
 import { isTauri } from './native';
 
 export interface PrinterConfig {
   id: string; role: string; name: string; type: 'bluetooth' | 'wifi' | 'windows' | 'usb_otg' | 'system';
   address: string; port?: string; paperSize: string; copies: number; buzzer: boolean;
+  /** Laci uang tersambung ke printer ini. */
+  drawer?: boolean;
+  /** Cetak struk begitu pembayaran selesai. */
+  autoPrint?: boolean;
 }
 
 const RECEIPT_ROLE = 'Struk Pembelian';
@@ -22,6 +27,8 @@ export const isDirect = (p: PrinterConfig) => p.type === 'bluetooth' || p.type =
 /** Printer thermal untuk struk, atau undefined bila memakai cetak sistem. */
 export const receiptPrinter = () =>
   readPrinters().find(p => p.role === RECEIPT_ROLE && isDirect(p));
+
+export const autoPrintReceipt = (): boolean => receiptPrinter()?.autoPrint === true;
 
 /** Printer thermal untuk tiket dapur. */
 export const kitchenPrinter = () =>
@@ -69,6 +76,17 @@ async function sendToPrinter(printer: PrinterConfig, job: Uint8Array): Promise<v
   }
   throw new Error('Printer ini memakai cetak sistem.');
 }
+
+/** Membuka laci uang yang tersambung ke printer struk. Kegagalan tidak boleh menahan pembayaran. */
+export async function openDrawer(): Promise<boolean> {
+  const printer = readPrinters().find(p => p.drawer && isDirect(p));
+  if (!printer) return false;
+  try { await sendToPrinter(printer, DRAWER); return true; } catch (e) {
+    toast.error('Laci uang tidak terbuka.', { description: (e as Error).message });
+    return false;
+  }
+}
+export const hasDrawer = (): boolean => readPrinters().some(p => p.drawer && isDirect(p));
 
 async function imageJob(printer: PrinterConfig, dataUrl: string): Promise<Uint8Array> {
   const image = new Image();

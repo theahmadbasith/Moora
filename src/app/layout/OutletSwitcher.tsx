@@ -3,7 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { Check, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { switchOutlet, usePermissions } from '@/hooks/use-permissions';
+import { CART_DRAFT_KEY, switchOutlet, usePermissions } from '@/hooks/use-permissions';
 import { db } from '@/lib/firebase';
 import { useT } from '@/lib/i18n';
 
@@ -25,7 +25,7 @@ export default function OutletSwitcher() {
   if (outletIds.length < 2) return null;
 
   const choose = (id: string) => {
-    const cart = JSON.parse(sessionStorage.getItem('cashier_session_state') || '{}').cart;
+    const cart = JSON.parse(localStorage.getItem(CART_DRAFT_KEY) || '{}').lines;
     if (Array.isArray(cart) && cart.length) { toast.error(t('Selesaikan atau kosongkan keranjang sebelum pindah outlet.')); return; }
     switchOutlet(id);
   };

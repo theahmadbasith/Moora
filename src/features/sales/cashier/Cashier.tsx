@@ -1,60 +1,86 @@
-import { useEffect } from 'react';
-import { CashierProvider, useCashier } from './CashierContext';
-import CashierCatalog from './CashierCatalog';
-import CashierCart from './CashierCart';
-import CashierModals from './CashierModals';
-import { CashierSkeleton } from '@/components/SkeletonLoaders';
+import { useState } from 'react';
+import { ShoppingCart } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import type { Product } from '@/hooks/db-hooks';
+import { lineTotal } from '@/domain/cart';
+import { rp } from '@/lib/money';
+import PaymentDialog from '@/features/sales/payment/PaymentDialog';
+import SaleDone from '@/features/sales/components/SaleDone';
+import ShiftBar from '@/features/sales/shift/ShiftBar';
+import { toast } from 'sonner';
+import CartPanel from './CartPanel';
+import Catalog from './Catalog';
+import LineDialog from './LineDialog';
+import OpenBills from './OpenBills';
+import { CashierProvider, useCashier, type Line, type SaleResult } from './use-cashier';
 
-function CashierContent() {
-  const { loading, hasEditAccess } = useCashier();
+function Till() {
+  const c = useCashier();
+  const [picked, setPicked] = useState<{ product: Product; line?: Line } | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [done, setDone] = useState<SaleResult | null>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      const typing = tag === 'input' || tag === 'textarea' || (e.target as HTMLElement)?.isContentEditable;
-      if (e.key === 'F2') {
-        e.preventDefault();
-        const el = document.getElementById('cashier-search-input') as HTMLInputElement | null;
-        el?.focus();
-        el?.select();
-      }
-      if (e.key === 'Escape' && typing) {
-        (e.target as HTMLElement)?.blur?.();
-      }
-      if (e.key === '/' && !typing) {
-        const el = document.getElementById('cashier-search-input') as HTMLInputElement | null;
-        if (el) { e.preventDefault(); el.focus(); }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  if (loading) {
-    return <CashierSkeleton />;
-  }
+  const pick = (product: Product) => {
+    if (product.variants?.length) setPicked({ product });
+    else c.add({ product, qty: 1, variants: [], notes: '', discountType: null, discountValue: 0 });
+  };
+  const pay = async () => {
+    const issue = c.problem();
+    if (issue) { toast.error(issue); return; }
+    if (c.draft.channel) finish(await c.settleChannel());
+    else setPaying(true);
+  };
+  const finish = (result: SaleResult | null) => {
+    if (!result) return;
+    setPaying(false);
+    setSheet(false);
+    setDone(result);
+  };
+  const hold = async () => { if (await c.hold()) setSheet(false); };
+  const cart = (className: string) => <CartPanel className={className} onEdit={line => setPicked({ product: line.product, line })} onPay={() => void pay()} onHold={() => void hold()} />;
 
   return (
-    <div className="pt-2 pb-24 w-full flex flex-col">
-      {!hasEditAccess && (
-        <div className="flex items-center gap-2.5 px-4 py-3 mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 text-xs text-amber-800 dark:text-amber-300 select-none">
-          <span className="text-base shrink-0">🔒</span>
-          <span><strong>Mode Lihat Saja:</strong> Anda tidak memiliki izin untuk membuat transaksi / pesanan baru.</span>
-        </div>
-      )}
-      <div className="flex flex-col md:flex-row gap-0 md:gap-4">
-        <CashierCatalog />
-        <CashierCart />
+    <div className="flex h-full min-h-0 flex-col gap-2 sm:gap-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {!c.locked && (
+          <Select value={c.outletId} onValueChange={c.chooseOutlet}>
+            <SelectTrigger aria-label="Outlet" className="h-11 w-full bg-card sm:w-64"><SelectValue placeholder="Pilih outlet" /></SelectTrigger>
+            <SelectContent>{c.outlets.map(o => <SelectItem key={o.id} value={String(o.id)} className="py-2.5">{o.name}</SelectItem>)}</SelectContent>
+          </Select>
+        )}
+        {c.outletId && <ShiftBar outletId={c.outletId} outletName={c.outlet?.name ?? ''} />}
+        {c.outletId && <div className="ml-auto"><OpenBills onOpened={() => setSheet(true)} /></div>}
       </div>
-      <CashierModals />
+      {!c.canSell && <p className="shrink-0 rounded-xl bg-muted p-3 text-sm text-muted-foreground">Akun ini hanya bisa melihat menu. Hak transaksi diatur admin di menu Akun.</p>}
+      <div className="flex min-h-0 flex-1 gap-3">
+        <Catalog onPick={pick} scanning={!picked && !paying && !done} />
+        {cart('hidden w-[21rem] shrink-0 md:flex lg:w-[24rem]')}
+      </div>
+      {c.count > 0 && (
+        <button type="button" onClick={() => setSheet(true)} className="fixed inset-x-3 bottom-[calc(var(--sab)+0.75rem)] z-30 flex h-14 items-center gap-3 rounded-2xl bg-primary px-5 text-primary-foreground shadow-lg md:hidden">
+          <ShoppingCart className="size-5" /><span className="flex-1 text-left font-medium">{c.count} item</span><b className="tabular-nums">{rp(c.totals.total)}</b>
+        </button>
+      )}
+      <Sheet open={sheet} onOpenChange={setSheet}>
+        <SheetContent side="bottom" className="h-[92dvh] rounded-t-2xl p-0 md:hidden"><SheetTitle className="sr-only">Keranjang</SheetTitle>{cart('h-full rounded-none border-0 pt-2')}</SheetContent>
+      </Sheet>
+      {picked && <LineDialog key={picked.line?.key ?? picked.product.id} product={picked.product} line={picked.line} onClose={() => setPicked(null)} />}
+      {paying && (
+        <PaymentDialog
+          due={c.totals.total} subtotal={c.totals.subtotal} initialPayments={c.draft.payments} methods={c.paymentMethods} outlet={c.outlet} customerName={c.draft.customer} busy={c.busy}
+          lines={c.draft.lines.map(l => ({ key: l.key, name: l.product.name, qty: l.qty, total: lineTotal(l, c.markup) }))}
+          onPayments={payments => c.patch({ payments })} onClose={() => setPaying(false)}
+          onSettle={async payments => finish(await c.settle(payments))}
+          onHold={async payments => { if (await c.hold(payments)) { setPaying(false); setSheet(false); } }}
+        />
+      )}
+      {done && <SaleDone {...done} onClose={() => setDone(null)} />}
     </div>
   );
 }
 
-export default function Kasir() {
-  return (
-    <CashierProvider>
-      <CashierContent />
-    </CashierProvider>
-  );
+export default function Cashier() {
+  return <CashierProvider><Till /></CashierProvider>;
 }

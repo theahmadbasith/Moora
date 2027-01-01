@@ -37,6 +37,9 @@ export function notifyAuthChange() {
   listeners.forEach(listener => listener());
 }
 
+/** Keranjang yang belum disimpan. Ikut dihapus saat akun atau outlet berganti. */
+export const CART_DRAFT_KEY = 'moora_cart_draft';
+
 export function writeSession(session: Session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   // Form stok dan pengeluaran memakai outlet ini sebagai pilihan awal.
@@ -48,7 +51,7 @@ export function writeSession(session: Session) {
 export function switchOutlet(outletId: string) {
   const session = readSession();
   if (!session.outletIds?.includes(outletId) || session.outletId === outletId) return;
-  sessionStorage.removeItem('cashier_session_state');
+  localStorage.removeItem(CART_DRAFT_KEY);
   writeSession({ ...session, outletId });
 }
 

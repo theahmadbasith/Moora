@@ -1,168 +1,33 @@
-/**
- * PrintActionModal — Modal pilihan cetak yang muncul di seluruh aplikasi.
- * Menampilkan tombol-tombol cetak yang tersedia tergantung konteks:
- * - Struk Pelanggan (jika `showCustomerReceipt = true`)
- * - Tiket Dapur (jika `showKitchenReceipt = true`)
- * - Label Varian (jika ada item yang punya varian)
- *
- * Setelah user memilih, modal ini menutup diri dan memanggil callback yang sesuai.
- */
 import { useState } from 'react';
-import { ChefHat, FileText, Tag, X, Printer } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import type { Transaction, TransactionItemRecord, StoreSettings } from '@/hooks/db-hooks';
-import { formatReceiptTable } from '@/lib/utils';
-
-// Import komponen struk yang ada
+import { ChefHat, FileText, Tag } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useDbQuery, type StoreSettings, type Transaction, type TransactionItemRecord } from '@/hooks/db-hooks';
 import KitchenReceipt from '@/features/kitchen/components/KitchenReceipt';
-import Receipt from './Receipt';
 import VariantLabelModal from '@/features/inventory/components/VariantLabelModal';
+import Receipt from './Receipt';
 
-interface PrintActionModalProps {
-  open: boolean;
-  onClose: () => void;
-  transaction: Transaction;
-  items: TransactionItemRecord[];
-  storeSettings?: StoreSettings;
-  paymentMethodName?: string;
-  /** Tampilkan tombol struk pelanggan */
-  showCustomerReceipt?: boolean;
-  /** Tampilkan tombol tiket dapur */
-  showKitchenReceipt?: boolean;
-}
+interface Props { transaction: Transaction; items: TransactionItemRecord[]; showKitchen?: boolean; onClose: () => void }
 
-export default function PrintActionModal({
-  open,
-  onClose,
-  transaction,
-  items,
-  storeSettings,
-  paymentMethodName = 'Tunai',
-  showCustomerReceipt = false,
-  showKitchenReceipt = false,
-}: PrintActionModalProps) {
-  const [openCustomer, setOpenCustomer] = useState(false);
-  const [openKitchen, setOpenKitchen] = useState(false);
-  const [openVariant, setOpenVariant] = useState(false);
-
-  const hasVariants = items.some(
-    (it) => it.selectedVariants && it.selectedVariants.length > 0
-  );
-  const variantCount = items.filter(
-    (it) => it.selectedVariants && it.selectedVariants.length > 0
-  ).length;
-
+export default function PrintActionModal({ transaction, items, showKitchen = false, onClose }: Props) {
+  const [view, setView] = useState<'struk' | 'dapur' | 'label' | null>(null);
+  const store = useDbQuery<StoreSettings>('storeSettings')[0];
+  const labels = items.filter(i => i.selectedVariants?.length);
+  const choices = [
+    { id: 'struk' as const, icon: FileText, title: transaction.status === 'lunas' ? 'Struk pelanggan' : 'Tagihan sementara', note: 'Rincian harga dan pembayaran', show: true },
+    { id: 'dapur' as const, icon: ChefHat, title: 'Tiket dapur', note: 'Daftar menu tanpa harga', show: showKitchen },
+    { id: 'label' as const, icon: Tag, title: 'Label varian', note: `${labels.length} menu dengan varian`, show: labels.length > 0 },
+  ].filter(c => c.show);
+  if (view === 'struk') return <Receipt transaction={transaction} items={items} onClose={() => setView(null)} />;
+  if (view === 'dapur') return <KitchenReceipt open transaction={transaction} items={items} storeSettings={store} onClose={() => setView(null)} />;
+  if (view === 'label') return <VariantLabelModal open transaction={transaction} items={items} storeSettings={store} onClose={() => setView(null)} />;
   return (
-    <>
-      {/* Modal Pilihan Cetak */}
-      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-        <DialogContent className="max-w-sm md:max-w-md w-[90vw] max-h-[90vh] overflow-y-auto rounded-3xl p-0 bg-background border border-border shadow-2xl">
-          {/* Header */}
-          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/80">
-            <DialogTitle className="text-center text-foreground flex items-center justify-center gap-2 text-lg font-black tracking-tight">
-              <Printer className="w-5 h-5 text-muted-foreground" />
-              Pilih Cetak
-            </DialogTitle>
-            <p className="text-center text-xs text-muted-foreground font-medium mt-1">
-              {transaction.receiptNumber}
-              {transaction.tableNumber && formatReceiptTable(transaction.tableNumber) !== 'Bawa Pulang'
-                ? ` · ${formatReceiptTable(transaction.tableNumber)}`
-                : ' · Bawa Pulang'}
-            </p>
-          </DialogHeader>
-
-          {/* Pilihan Tombol */}
-          <div className="p-5 space-y-3">
-            {/* Struk Pelanggan */}
-            {showCustomerReceipt && (
-              <button
-                onClick={() => setOpenCustomer(true)}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-card border border-border hover:border-primary/50 hover:bg-muted/80 transition-all group text-left shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <FileText className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-bold text-foreground text-sm">Struk Pelanggan</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Struk pembayaran lengkap</p>
-                </div>
-              </button>
-            )}
-
-            {/* Tiket Dapur */}
-            {showKitchenReceipt && (
-              <button
-                onClick={() => setOpenKitchen(true)}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-card border border-border hover:border-primary/50 hover:bg-muted/80 transition-all group text-left shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <ChefHat className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-bold text-foreground text-sm">Tiket Dapur</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Daftar menu tanpa harga untuk dapur</p>
-                </div>
-              </button>
-            )}
-
-            {/* Label Varian */}
-            {hasVariants && (
-              <button
-                onClick={() => setOpenVariant(true)}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl bg-card border border-border hover:border-primary/50 hover:bg-muted/80 transition-all group text-left shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <Tag className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-foreground text-sm">Label Varian</p>
-                    <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] px-1.5">
-                      {variantCount} Item
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">Label stiker per produk varian</p>
-                </div>
-              </button>
-            )}
-
-            {/* Tutup */}
-            <button
-              onClick={onClose}
-              className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl text-muted-foreground hover:text-foreground hover:bg-muted transition-all text-sm font-medium mt-1"
-            >
-              <X className="w-4 h-4" />
-              Tutup
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal Struk Pelanggan */}
-      {openCustomer && (
-        <Receipt
-          open={openCustomer}
-          onClose={() => setOpenCustomer(false)}
-          transaction={transaction}
-          items={items}
-          storeSettings={storeSettings}
-          paymentMethodName={paymentMethodName}
-        />
-      )}
-
-      {openKitchen && <KitchenReceipt open onClose={() => setOpenKitchen(false)} transaction={transaction} items={items} storeSettings={storeSettings} />}
-
-      {/* Modal Label Varian */}
-      {openVariant && (
-        <VariantLabelModal
-          open={openVariant}
-          onClose={() => setOpenVariant(false)}
-          items={items}
-          transaction={transaction}
-          storeSettings={storeSettings}
-        />
-      )}
-    </>
+    <Dialog open onOpenChange={open => !open && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader className="text-left"><DialogTitle>Cetak</DialogTitle><DialogDescription>{transaction.receiptNumber}</DialogDescription></DialogHeader>
+        <div className="grid gap-2">{choices.map(({ id, icon: Icon, title, note }) => (
+          <button key={id} type="button" onClick={() => setView(id)} className="flex min-h-16 items-center gap-4 rounded-xl border px-4 text-left hover:bg-accent"><Icon className="size-5 shrink-0 text-primary" /><span><b className="block text-sm">{title}</b><span className="text-sm text-muted-foreground">{note}</span></span></button>
+        ))}</div>
+      </DialogContent>
+    </Dialog>
   );
 }

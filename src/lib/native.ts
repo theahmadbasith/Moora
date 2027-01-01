@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 /**
  * native.ts — Tauri-native abstraction layer.
  * Works on: Tauri Desktop (Windows/Linux/macOS), Tauri Android, and Web.
@@ -169,6 +170,30 @@ export async function shareOrSaveFile(opts: {
     console.warn('[native] web share/save failed', e);
     return false;
   }
+}
+
+/**
+ * Mengirim gambar langsung ke WhatsApp. Android membuka WhatsApp dengan gambarnya,
+ * browser HP memakai menu bagikan, dan komputer menyalin gambar untuk ditempel di WhatsApp.
+ */
+export async function shareToWhatsApp({ fileName, dataUrl, text }: { fileName: string; dataUrl: string; text: string }): Promise<void> {
+  const bridge = (window as any).MooraNative;
+  if (isAndroid() && bridge?.shareFile) {
+    const result = bridge.shareFile(JSON.stringify({ fileName, dataUrl, title: fileName, text, app: 'whatsapp' }));
+    if (result !== 'ok') throw new Error(String(result).replace(/^error: /, ''));
+    return;
+  }
+  const blob = new Blob([dataUrlToBytes(dataUrl) as BlobPart], { type: 'image/png' });
+  const file = new File([blob], fileName, { type: 'image/png' });
+  if (isMobile() && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast.info('Gambar sudah disalin. Tempel (Ctrl+V) di chat WhatsApp.', { duration: 10_000 });
+  } catch {
+    await saveFile(fileName, dataUrl);
+    toast.info('Gambar disimpan. Lampirkan di chat WhatsApp.', { duration: 10_000 });
+  }
+  await openExternal(`https://wa.me/?text=${encodeURIComponent(text)}`);
 }
 
 // ---- Print ----

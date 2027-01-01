@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -98,22 +96,6 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
   // ── Panggilan ringan dan langsung ──────────────────────────────────────
 
   @JavascriptInterface
-  fun getNetworkStatus(): String {
-    val manager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val caps = manager.getNetworkCapabilities(manager.activeNetwork)
-    val type = when {
-      caps == null -> "none"
-      caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-      caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-      caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
-      else -> "unknown"
-    }
-    // Wi-Fi printer sering tersambung tanpa internet, jadi keduanya dibedakan.
-    val online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    return JSONObject().put("connected", online).put("connectionType", type).toString()
-  }
-
-  @JavascriptInterface
   fun vibrate(durationMs: Int) {
     val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       (activity.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -167,7 +149,14 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
       .putExtra(Intent.EXTRA_SUBJECT, title)
       .putExtra(Intent.EXTRA_TEXT, input.optString("text"))
       .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    activity.startActivity(Intent.createChooser(intent, title))
+    if (input.optString("app") == "whatsapp") {
+      // WhatsApp biasa didahulukan, lalu WhatsApp Business.
+      listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { name ->
+        runCatching { activity.startActivity(Intent(intent).setPackage(name)) }.isSuccess
+      } ?: error("WhatsApp belum terpasang di perangkat ini.")
+    } else {
+      activity.startActivity(Intent.createChooser(intent, title))
+    }
     "ok"
   }.getOrElse { "error: ${it.message}" }
 

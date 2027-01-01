@@ -1,7 +1,7 @@
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDocFromServer, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { isOutletRole, normalizeRole } from '@/domain/roles';
-import { notifyAuthChange, readSession, SESSION_KEY, writeSession, type Session } from '@/hooks/use-permissions';
+import { CART_DRAFT_KEY, notifyAuthChange, readSession, SESSION_KEY, writeSession, type Session } from '@/hooks/use-permissions';
 import { auth, db } from '@/lib/firebase';
 import { closeLive } from '@/data/live';
 
@@ -41,7 +41,7 @@ export function withTimeout<T>(work: Promise<T>, ms = 20_000): Promise<T> {
 
 function clearSession() {
   localStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem('cashier_session_state');
+  localStorage.removeItem(CART_DRAFT_KEY);
   notifyAuthChange();
 }
 
@@ -86,7 +86,7 @@ async function openSession(username: string, password: string): Promise<Session>
 export async function login(username: string, password: string): Promise<Session> {
   try {
     const session = await withTimeout(openSession(username, password));
-    sessionStorage.removeItem('cashier_session_state');
+    localStorage.removeItem(CART_DRAFT_KEY);
     writeSession(session);
     return session;
   } catch (e) { throw friendlyError(e); }

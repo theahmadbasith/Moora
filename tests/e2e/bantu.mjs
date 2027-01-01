@@ -6,6 +6,7 @@ export const BASE = 'http://127.0.0.1:8080';
 export const TABLET = { width: 1280, height: 800 };
 export const TEGAK = { width: 800, height: 1280 };
 export const PONSEL = { width: 390, height: 844 };
+const FIRESTORE = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-moora/databases/(default)/documents`;
 const OUT = 'hasil-e2e';
 mkdirSync(OUT, { recursive: true });
 
@@ -38,6 +39,22 @@ export async function open(browser, username, { viewport = TABLET, prefix = user
     await page.waitForURL(/\/admin/);
   }
   return { page, context, errors, shot, fits, go };
+}
+
+/** Meniru scanner yang bekerja sebagai keyboard. */
+export async function scan(page, code) {
+  await page.keyboard.type(code, { delay: 4 });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+}
+
+const plain = v => ('integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue : 'mapValue' in v ? fields(v.mapValue.fields)
+  : 'arrayValue' in v ? (v.arrayValue.values ?? []).map(plain) : 'nullValue' in v ? null : Object.values(v)[0]);
+const fields = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, plain(v)]));
+/** Isi koleksi langsung dari emulator, melewati aplikasi. */
+export async function allDocs(collection) {
+  const response = await fetch(`${FIRESTORE}/${collection}?pageSize=300`, { headers: { Authorization: 'Bearer owner' } });
+  return ((await response.json()).documents ?? []).map(d => ({ ...fields(d.fields), id: d.name.split('/').at(-1) }));
 }
 
 export function report(errors) {

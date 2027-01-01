@@ -28,7 +28,7 @@ const set = (patch: Partial<SyncState>) => { state = { ...state, ...patch }; lis
 
 function synced() {
   const now = new Date().toISOString();
-  localStorage.setItem(LAST_KEY, now);
+  globalThis.localStorage?.setItem(LAST_KEY, now);
   return now;
 }
 

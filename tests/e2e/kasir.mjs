@@ -1,0 +1,160 @@
+/** Satu hari kerja kasir di tablet: buka shift, berbagai cara jual dan bayar, tanpa internet, lalu tutup shift. */
+import assert from 'node:assert/strict';
+import { allDocs, launch, open, report, scan, TABLET } from './bantu.mjs';
+
+const browser = await launch();
+const { page, errors, shot, fits, go, context } = await open(browser, 'kasir1', { viewport: TABLET, prefix: 'jual' });
+const button = (name, root = page) => root.getByRole('button', { name });
+const dialog = () => page.getByRole('dialog');
+const cart = page.getByRole('region', { name: 'Keranjang' }).filter({ visible: true });
+const pick = id => page.locator(`[data-product="${id}"]`).click();
+const text = id => page.getByTestId(id).innerText();
+const finish = async () => { await page.getByText('lunas', { exact: false }).first().waitFor(); await button('Transaksi baru').click(); await dialog().waitFor({ state: 'hidden' }); };
+const step = async (name, work) => {
+  try { await work(); console.log(`ok   ${name}`); } catch (e) { await shot(`gagal-${name.replaceAll(' ', '-')}`); throw new Error(`${name}: ${e.message}`); }
+};
+
+try {
+  await go('/admin/cashier');
+  await step('buka shift', async () => {
+    await button('Buka shift').click();
+    await page.getByLabel('Modal awal').fill('200000');
+    await button('Buka shift', dialog()).click();
+    await page.getByRole('button', { name: /^Shift \d/ }).waitFor();
+  });
+
+  await step('scan, varian, dan voucher', async () => {
+    await cart.getByRole('radio', { name: 'Bawa pulang' }).click();
+    await pick('americano');
+    await scan(page, '8991234567890');
+    await cart.getByText('Cookies Cokelat').waitFor();
+    // Hasil scan tidak boleh tertinggal di kotak pencarian.
+    await page.getByLabel('Cari menu').focus();
+    await scan(page, '8996001600269');
+    await cart.getByText('Air Mineral').waitFor();
+    assert.equal(await page.getByLabel('Cari menu').inputValue(), '');
+    await button('Hapus Air Mineral 600 ml', cart).click();
+    await pick('kopsus');
+    await shot('varian');
+    await button('Besar', dialog()).click();
+    await button(/^Tambah Rp/, dialog()).click();
+    await button('Tambah potongan', cart).click();
+    await page.getByLabel('Kode voucher').or(page.getByLabel('Voucher')).first().fill('KADALUARSA');
+    await button('Pakai', dialog()).first().click();
+    await page.getByText('Masa berlaku voucher sudah habis.').waitFor();
+    await button(/HEMAT10/, dialog()).click();
+    await shot('keranjang');
+    await fits();
+    await button(/^Bayar/, cart).click();
+    assert.equal(await text('sisa-tagihan'), 'Rp 45.000');
+    await button('50.000', dialog()).click();
+    await shot('bayar-tunai');
+    await button(/^Terima/, dialog()).click();
+    assert.equal(await text('kembalian'), 'Rp 5.000');
+    await shot('selesai');
+    await button(/Lihat struk/).click();
+    await button(/Struk pelanggan/).click();
+    await shot('struk');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await finish();
+  });
+
+  await step('bagi rata tunai dan QRIS', async () => {
+    await pick('nasgor');
+    await button(/^Bayar/, cart).click();
+    await page.getByRole('radio', { name: 'Bagi rata' }).click();
+    await button(/^Terima Rp 14.000/, dialog()).click();
+    assert.equal(await text('sisa-tagihan'), 'Rp 14.000');
+    await page.getByRole('radio', { name: 'QRIS' }).click();
+    await shot('bagi-rata');
+    await button(/^Tagih/, dialog()).click();
+    await page.waitForTimeout(800); await shot('qris');
+    await button('Sudah diterima').click();
+    await finish();
+  });
+
+  await step('simpan bill meja lalu bayar per menu', async () => {
+    await cart.getByRole('radio', { name: 'Makan di sini' }).click();
+    await pick('latte'); await pick('esteh');
+    await button(/^Bayar/, cart).click();
+    await page.getByText('Pilih nomor meja terlebih dahulu.').waitFor();
+    await page.getByRole('combobox', { name: 'Nomor meja' }).filter({ visible: true }).click();
+    await page.getByRole('option', { name: /Meja 1, Lantai 1/ }).click();
+    await button('Simpan', cart).click();
+    await button(/^Belum dibayar 1/).click();
+    await page.getByRole('dialog').getByText('Cafe Latte').click();
+    await button(/^Bayar/, cart).click();
+    await page.getByRole('radio', { name: 'Per menu' }).click();
+    await button('Pilih Cafe Latte', dialog()).click();
+    await shot('per-menu');
+    await button(/^Terima Rp 22.000/, dialog()).click();
+    assert.equal(await text('sisa-tagihan'), 'Rp 8.000');
+    await button('Pilih Es Teh Manis', dialog()).click();
+    await button(/^Terima Rp 8.000/, dialog()).click();
+    await finish();
+  });
+
+  await step('pesanan GoFood', async () => {
+    await cart.getByRole('radio', { name: 'Ojek online' }).click();
+    await cart.getByLabel(/Nomor pesanan/).fill('F-1234');
+    await pick('americano');
+    await shot('gofood');
+    await button(/^Simpan GoFood/, cart).click();
+    await finish();
+  });
+
+  await step('tanpa internet', async () => {
+    await context.setOffline(true);
+    await pick('air');
+    await button(/^Bayar/, cart).click();
+    await button(/^Terima/, dialog()).click();
+    await page.getByText(/Tanpa internet/).waitFor();
+    await shot('offline');
+    await finish();
+    await page.reload().catch(() => {});
+    await context.setOffline(false);
+  });
+
+  await step('pesanan offline terkirim', async () => {
+    await go('/admin/cashier');
+    let sent;
+    for (let i = 0; i < 20 && !sent; i++) { sent = (await allDocs('transactions')).find(t => t.total === 6000 && !t.id.startsWith('demo')); if (!sent) await page.waitForTimeout(500); }
+    assert.ok(sent, 'pesanan offline tidak sampai ke server');
+  });
+
+  await step('data pesanan benar', async () => {
+    const sales = (await allDocs('transactions')).filter(t => !t.id.startsWith('demo'));
+    assert.deepEqual(sales.map(t => t.total).sort((a, b) => a - b), [6000, 18000, 28000, 30000, 45000]);
+    assert.ok(sales.every(t => t.status === 'lunas' && t.queue_number));
+    const online = sales.find(t => t.channel === 'gofood');
+    assert.equal(online.channel_commission, 3600);
+    assert.equal(online.profit, 18000 - 5000 - 3600);
+    const first = sales.find(t => t.total === 45000);
+    assert.equal(first.profit, 45000 - 5000 - 5000 - 7000);
+    const stock = await allDocs('outlet_products');
+    assert.equal(stock.find(s => s.id === 'pusat_cookies').stock, 20 + 13 * 3 - 1);
+  });
+
+  await step('kas kecil dan tutup shift', async () => {
+    await page.getByRole('button', { name: /^Shift \d/ }).click();
+    await page.getByRole('menuitem', { name: 'Kas keluar atau masuk' }).click();
+    await page.getByLabel('Jumlah', { exact: true }).fill('25000');
+    await page.getByLabel('Keperluan').fill('Beli es batu');
+    await shot('kas-kecil');
+    await button('Simpan', dialog()).click();
+    await dialog().waitFor({ state: 'hidden' });
+    await go('/admin/shifts');
+    await shot('shift');
+    await button('Isi jumlah saja').click();
+    await page.getByLabel('Uang di laci').fill('270000');
+    await page.getByText('Uang pas').first().waitFor();
+    await button('Tutup shift').click();
+    await page.getByText('Laporan tutup shift').waitFor();
+    await shot('laporan-shift');
+    const [shift] = await allDocs('shifts');
+    assert.equal(shift.status, 'closed');
+    // 200.000 + 45.000 + 14.000 + 30.000 + 6.000 - 25.000
+    assert.equal(shift.expected_cash, 270000);
+  });
+} catch (e) { errors.push(e.message); } finally { await browser.close(); }
+report(errors);

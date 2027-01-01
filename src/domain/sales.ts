@@ -4,7 +4,7 @@ export interface SaleItem { productId: string | number; productName: string; qua
 export interface Sale {
   id?: string | number; status: string; total: number; profit: number; date: string | Date; discountAmount?: number;
   outletId?: string | number; cashierName?: string; change?: number; closedAt?: string | Date;
-  payments?: { methodId?: string | number; methodName?: string; amount: number }[];
+  payments?: { methodId?: string | number; methodName?: string; amount: number; date?: string | Date }[];
   paymentMethodId?: string | number; paymentAmount?: number;
 }
 export interface Rank { key: string; label: string; value: number; count: number }
@@ -18,9 +18,11 @@ function add(map: Map<string, Rank>, key: string, label: string, value: number, 
 }
 
 /** Uang yang benar-benar diterima per metode: kembalian dikurangkan dari pembayaran tunai. */
-export function receivedByMethod(sale: Sale, isCash: (methodId: string) => boolean): { id: string; name?: string; amount: number }[] {
-  const rows = (sale.payments?.length ? sale.payments : [{ methodId: sale.paymentMethodId, amount: sale.paymentAmount ?? sale.total }])
-    .map(p => ({ id: String(p.methodId ?? ''), name: p.methodName, amount: Number(p.amount) || 0 }));
+export function receivedByMethod(sale: Sale, isCash: (methodId: string) => boolean): { id: string; name?: string; amount: number; at?: string | Date }[] {
+  // Bill yang belum dibayar tidak menerima uang sama sekali.
+  const legacy = sale.status === 'belum lunas' ? [] : [{ methodId: sale.paymentMethodId, methodName: undefined, amount: sale.paymentAmount ?? sale.total, date: undefined }];
+  const rows = (sale.payments?.length ? sale.payments : legacy)
+    .map(p => ({ id: String(p.methodId ?? ''), name: p.methodName, amount: Number(p.amount) || 0, at: p.date }));
   let change = Number(sale.change) || 0;
   for (const row of [...rows].reverse()) {
     if (!isCash(row.id) || change <= 0) continue;
@@ -70,13 +72,4 @@ export function salesSeries(sales: Sale[], days: number, now = new Date()): { la
   const rows = new Map(keys.map(k => [k, { label: `${Number(k.slice(8))}/${Number(k.slice(5, 7))}`, total: 0, count: 0 }]));
   for (const s of paid) { const r = rows.get(jakartaDate(s.date)); if (r) { r.total += s.total; r.count++; } }
   return [...rows.values()];
-}
-
-export function expectedCash(openingCash: number, sales: Sale[], openedAt: string, closedAt: string | undefined, isCash: (id: string) => boolean): number {
-  const [from, to] = [new Date(openedAt).getTime(), closedAt ? new Date(closedAt).getTime() : Infinity];
-  return sales.filter(s => s.status === 'lunas').reduce((sum, s) => {
-    const at = new Date(s.closedAt ?? s.date).getTime();
-    if (at < from || at > to) return sum;
-    return sum + receivedByMethod(s, isCash).filter(p => isCash(p.id)).reduce((n, p) => n + p.amount, 0);
-  }, openingCash);
 }

@@ -62,7 +62,6 @@ export default function TransactionHistory() {
     return map;
   }, [paymentMethods]);
 
-  const storeSettings = useDbQuery<any>('storeSettings')?.[0];
 
   const txIdParam = searchParams.get('txId');
   useEffect(() => {
@@ -542,16 +541,7 @@ export default function TransactionHistory() {
       </Sheet>
 
       {/* Receipt Dialog */}
-      {selectedTx && (
-        <ReceiptDialog
-          open={receiptOpen}
-          onClose={() => setReceiptOpen(false)}
-          transaction={selectedTx}
-          items={getTxItems(selectedTx.id)}
-          storeSettings={storeSettings}
-          paymentMethodName={getPaymentName(selectedTx.paymentMethodId)}
-        />
-      )}
+      {selectedTx && receiptOpen && <ReceiptDialog onClose={() => setReceiptOpen(false)} transaction={selectedTx} items={getTxItems(selectedTx.id)} />}
 
       {/* Delete Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
