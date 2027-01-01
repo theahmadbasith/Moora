@@ -66,11 +66,3 @@ export function cldUrl(url: string | null | undefined, opts: CldOptions = {}): s
 /** 200×200 — Product card thumbnail (mobile grid) */
 export const cldThumb = (url: string | null | undefined) =>
   cldUrl(url, { w: 200, h: 200, crop: 'fill' });
-
-/** Full quality, auto format, no resize — for lightbox/full preview */
-export const cldFull = (url: string | null | undefined) =>
-  cldUrl(url, { q: 'auto', f: 'auto' });
-
-/** 800×450: banner */
-export const cldBanner = (url: string | null | undefined) =>
-  cldUrl(url, { w: 800, h: 450, crop: 'fill' });

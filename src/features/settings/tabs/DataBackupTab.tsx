@@ -1,116 +1,44 @@
-import { saveFile } from '@/lib/native';
-import { useState, useRef } from 'react';
-import { Section, SettingCard, SettingRow } from '@/features/settings/Settings';
-import { Loader2 } from 'lucide-react';
-import JsonIcon from '@/components/ui/JsonIcon';
-import ExcelIcon from '@/components/ui/ExcelIcon';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { Download, FileSpreadsheet, Loader2, RotateCcw, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import ConfirmDialog from '@/components/ConfirmDialog';
+import { Button } from '@/components/ui/button';
+import { planImport, type ImportPlan } from '@/domain/product-import';
+import ProductImport from '@/features/settings/components/ProductImport';
+import { useDbQuery, type Category, type Product } from '@/hooks/db-hooks';
 import { exportAllDataToJSON, importAllDataFromJSON } from '@/lib/backup-utils';
-import { downloadProductTemplate, importProductsFromExcel } from '@/lib/excel-utils';
-import { cn } from '@/lib/utils';
-import DiagnosticsPanel from '@/features/settings/components/DiagnosticsPanel';
+import { readTable, saveProductTemplate } from '@/lib/excel-utils';
+import { saveFile } from '@/lib/native';
 
 export default function DataBackupTab({ hasEditAccess }: { hasEditAccess: boolean }) {
-  /* ── Excel States & Refs ── */
-  const [isExporting, setIsExporting] = useState(false);
-  const [isImportingAll, setIsImportingAll] = useState(false);
-  const [isImportingProd, setIsImportingProd] = useState(false);
-  const allDataInputRef = useRef<HTMLInputElement>(null);
-  const prodInputRef = useRef<HTMLInputElement>(null);
+  const categories = useDbQuery<Category>('categories');
+  const products = useDbQuery<Product>('products');
+  const [busy, setBusy] = useState('');
+  const [plan, setPlan] = useState<ImportPlan | null>(null);
+  const [backup, setBackup] = useState<File | null>(null);
+
+  const run = async (name: string, work: () => Promise<unknown>) => {
+    setBusy(name);
+    try { await work(); } catch (e) { toast.error((e as Error).message || 'Gagal diproses. Coba lagi.'); } finally { setBusy(''); }
+  };
+  const row = (title: string, note: string, children: React.ReactNode) => <div className="flex flex-wrap items-center gap-3 p-4"><div className="min-w-56 flex-1"><h3 className="font-medium">{title}</h3><p className="text-sm text-muted-foreground">{note}</p></div>{children}</div>;
+  const action = (name: string, Icon: typeof Download, work: () => Promise<unknown>) => <Button variant="outline" className="h-12" disabled={!!busy} onClick={() => void run(name, work)}>{busy === name ? <Loader2 className="animate-spin" /> : <Icon />}{name}</Button>;
+  const pick = (name: string, Icon: typeof Download, accept: string, onPick: (file: File) => void) => (
+    <Button asChild variant="outline" className="h-12"><label className="cursor-pointer has-[:disabled]:opacity-50">{busy === name ? <Loader2 className="animate-spin" /> : <Icon />}{name}<input type="file" accept={accept} disabled={!!busy} className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onPick(file); }} /></label></Button>
+  );
 
   return (
-    <div className="space-y-4">
-      {!hasEditAccess && (
-        <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 text-xs text-amber-800 dark:text-amber-300 select-none">
-          <span className="text-base shrink-0">🔒</span>
-          <span><strong>Mode Lihat Saja:</strong> Anda tidak memiliki izin untuk mengimpor atau memulihkan basis data toko.</span>
-        </div>
-      )}
-      <div className={cn("space-y-4", !hasEditAccess && "pointer-events-none opacity-75")}>
-        <Section hideHeader title="Data & Backup" description="Ekspor atau impor seluruh data toko menggunakan format JSON.">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Backup Total Database</p>
-            <SettingCard>
-              <SettingRow label="Export Semua Data (JSON)" description="Simpan salinan semua data, termasuk riwayat penjualan. Akun dan kata sandi tidak ikut.">
-                <Button variant="outline" size="sm" onClick={async () => {
-                  try {
-                    setIsExporting(true);
-                    const blob = await exportAllDataToJSON();
-                    if (await saveFile(`moora-backup-${new Date().toISOString().split('T')[0]}.json`, blob)) toast.success('Cadangan tersimpan');
-                  } catch (err) { toast.error('Gagal membuat cadangan: ' + (err as Error).message); }
-                  finally { setIsExporting(false); }
-                }} disabled={isExporting}>
-                  {isExporting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <JsonIcon className="w-4 h-4 mr-2 text-amber-500" />}
-                  Export JSON
-                </Button>
-              </SettingRow>
-              <SettingRow label="Restore Database (JSON)" description="Timpa menu, stok, outlet, dan pengaturan dengan isi cadangan. Riwayat penjualan tidak diubah." last>
-                <Button variant="outline" size="sm" onClick={() => allDataInputRef.current?.click()} disabled={isImportingAll || !hasEditAccess}>
-                  {isImportingAll ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <JsonIcon className="w-4 h-4 mr-2 text-rose-500" />}
-                  Restore JSON
-                </Button>
-                <input type="file" ref={allDataInputRef} className="hidden" accept=".json" onChange={async (e) => {
-                  if (!hasEditAccess) {
-                    toast.error('Akses ditolak. Anda tidak memiliki izin untuk mengedit pengaturan.');
-                    return;
-                  }
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  if (!window.confirm('Menu, harga, stok, outlet, dan pengaturan saat ini akan ditimpa isi cadangan. Lanjutkan?')) { e.target.value = ''; return; }
-                  setIsImportingAll(true);
-                  try {
-                    toast.success(`Berhasil memulihkan ${await importAllDataFromJSON(file)} data`);
-                  } catch (err: any) { toast.error('Gagal restore data: ' + err.message); }
-                  finally { setIsImportingAll(false); if (allDataInputRef.current) allDataInputRef.current.value = ''; }
-                }} />
-              </SettingRow>
-            </SettingCard>
-          </div>
-
-          <div className="mt-6">
-            <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Produk Khusus</p>
-            <SettingCard>
-              <SettingRow label="Download Template Produk" description="Unduh format Excel kosong untuk mengisi data produk baru secara massal.">
-                <Button variant="outline" size="sm" onClick={downloadProductTemplate}>
-                  <ExcelIcon className="w-4 h-4 mr-2 text-[#0f773d]" />
-                  Template Excel
-                </Button>
-              </SettingRow>
-              <SettingRow label="Import Produk Masal" description="Unggah berkas produk massal dari template Excel yang telah diisi." last>
-                <Button variant="outline" size="sm" onClick={() => prodInputRef.current?.click()} disabled={isImportingProd || !hasEditAccess}>
-                  {isImportingProd ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ExcelIcon className="w-4 h-4 mr-2 text-blue-600" />}
-                  Upload Produk
-                </Button>
-                <input type="file" ref={prodInputRef} className="hidden" accept=".xlsx,.xls" onChange={async (e) => {
-                  if (!hasEditAccess) {
-                    toast.error('Akses ditolak. Anda tidak memiliki izin untuk mengedit pengaturan.');
-                    return;
-                  }
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  setIsImportingProd(true);
-                  try {
-                    const res = await importProductsFromExcel(file);
-                    if (res.errors.length) toast.error(`Selesai dengan error: ${res.errors[0]}`);
-                    else toast.success(`Berhasil import ${res.imported} produk`);
-                  } catch (err: any) { toast.error('Gagal import produk: ' + err.message); }
-                  finally { setIsImportingProd(false); if (prodInputRef.current) prodInputRef.current.value = ''; }
-                }} />
-              </SettingRow>
-            </SettingCard>
-          </div>
-
-          <div className="mt-6">
-            <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wide">Diagnostik Sistem</p>
-            <SettingCard>
-              <div className="p-4">
-                <DiagnosticsPanel />
-              </div>
-            </SettingCard>
-          </div>
-        </Section>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <section><h2 className="mb-2 font-semibold">Daftar produk dari Excel</h2><div className="divide-y rounded-2xl border bg-card">
+        {row('Berkas contoh', 'Berisi kolom yang dikenali dan cara mengisinya.', action('Simpan contoh', FileSpreadsheet, async () => { if (await saveProductTemplate(categories.map(c => c.name))) toast.success('Berkas contoh tersimpan.'); }))}
+        {hasEditAccess && row('Masukkan produk', 'Isi berkas diperiksa dulu sebelum disimpan.', pick('Pilih berkas Excel', Upload, '.xlsx,.xls,.csv', file => void run('Pilih berkas Excel', async () => setPlan(planImport(await readTable(file), categories, products)))))}
+      </div></section>
+      <section><h2 className="mb-2 font-semibold">Cadangan seluruh data</h2><div className="divide-y rounded-2xl border bg-card">
+        {row('Simpan cadangan', 'Semua data termasuk riwayat penjualan. Akun dan kata sandi tidak ikut. Perlu internet.', action('Simpan cadangan', Download, async () => { if (await saveFile(`moora-cadangan-${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })}.json`, await exportAllDataToJSON())) toast.success('Cadangan tersimpan.'); }))}
+        {hasEditAccess && row('Pulihkan cadangan', 'Menimpa menu, harga, stok, outlet, dan pengaturan. Riwayat penjualan tidak diubah.', pick('Pilih cadangan', RotateCcw, '.json', setBackup))}
+      </div></section>
+      {plan && <ProductImport plan={plan} onClose={() => setPlan(null)} />}
+      {backup && <ConfirmDialog title={`Pulihkan dari ${backup.name}?`} note="Menu, harga, stok, outlet, dan pengaturan saat ini ditimpa isi cadangan. Tindakan ini tidak bisa dibatalkan. Simpan cadangan data sekarang lebih dulu." action="Pulihkan" onConfirm={() => run('Pilih cadangan', async () => { toast.success(`${await importAllDataFromJSON(backup)} data dipulihkan.`); })} onClose={() => setBackup(null)} />}
     </div>
   );
 }

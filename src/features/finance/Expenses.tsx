@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Loader2, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import CategoryManager from '@/components/CategoryManager';
 import RangePicker from '@/components/RangePicker';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -9,12 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CASH } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
+import { sortCategories } from '@/domain/categories';
 import { jakartaDate } from '@/domain/dates';
 import { inRange, presets, type Range } from '@/domain/report';
 import { dbDelete, dbInsert, dbUpdate, useDbQuery, type Expense, type ExpenseCategory, type Outlet, type PaymentMethod } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
-import ExpenseCategories, { sortCategories } from './ExpenseCategories';
 
 const FIELD = 'mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base';
 const PICK = 'h-12 min-w-44 flex-1 rounded-xl border bg-card px-3 text-sm sm:flex-none';
@@ -62,7 +63,7 @@ export default function Expenses() {
         })}</ul>
       )}
       {form && <Form expense={form === 'baru' ? null : form} categories={categories} methods={methods.length ? methods : [CASH]} outlets={outlets} scope={scope} onClose={() => setForm(null)} />}
-      {manage && <ExpenseCategories categories={categories} onClose={() => setManage(false)} />}
+      {manage && <CategoryManager table="expenseCategories" title="Kategori pengeluaran" note="Dipakai untuk mengelompokkan biaya di laporan." categories={categories} onClose={() => setManage(false)} />}
       <AlertDialog open={!!remove} onOpenChange={on => !on && setRemove(null)}>
         <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus {remove?.title}?</AlertDialogTitle><AlertDialogDescription>Pengeluaran {rp(remove?.amount)} tidak lagi dihitung di laporan.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Kembali</AlertDialogCancel><AlertDialogAction onClick={() => void drop()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>

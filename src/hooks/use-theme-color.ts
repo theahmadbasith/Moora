@@ -22,20 +22,6 @@ export function getThemeHSL(hue: string, dark = false) {
   return dark ? preset.dark : preset.light;
 }
 
-/** Warna laporan cetak: dokumen selalu berlatar putih, jadi memakai varian terang. */
-export function getPrintPalette(hue: string) {
-  const [h, s, l] = getThemeHSL(hue).replace(/%/g, '').split(' ').map(Number);
-  const hex = (saturation: number, lightness: number) => {
-    const a = (saturation / 100) * Math.min(lightness / 100, 1 - lightness / 100);
-    const channel = (n: number) => {
-      const k = (n + h / 30) % 12;
-      return Math.round(255 * (lightness / 100 - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))).toString(16).padStart(2, '0');
-    };
-    return `#${channel(0)}${channel(8)}${channel(4)}`;
-  };
-  return { primary: hex(s, l), dark: hex(s, Math.max(l - 15, 20)), light: hex(Math.max(s - 20, 20), Math.min(l + 30, 95)), text: '#ffffff' };
-}
-
 function applyThemeColor(hue: string, dark: boolean) {
   const hsl = getThemeHSL(hue, dark);
   document.documentElement.style.setProperty('--primary', hsl);

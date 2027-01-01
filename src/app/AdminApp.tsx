@@ -6,16 +6,7 @@ import AppLayout from "@/app/layout/AppLayout";
 import { usePermissions } from "@/hooks/use-permissions";
 import { homePath, type Module } from "@/domain/roles";
 import { useModuleAccess } from "@/data/features";
-import {
-DashboardSkeleton,
-ProductsSkeleton,
-ReportsSkeleton,
-TransactionHistorySkeleton,
-VouchersSkeleton,
-SettingsSkeleton,
-PageSkeleton,
-CashierSkeleton
-} from "@/components/SkeletonLoaders";
+import { CashierSkeleton, PageSkeleton } from '@/components/SkeletonLoaders';
 
 const Dashboard = lazy(() => import("@/features/dashboard/Dashboard"));
 const Cashier = lazy(() => import("@/features/sales/cashier/Cashier"));
@@ -73,26 +64,26 @@ export default function AdminApp() {
   return (
     <Routes>
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-        <Route path="" element={page('dashboard', <Dashboard />, <DashboardSkeleton />)} />
+        <Route path="" element={page('dashboard', <Dashboard />)} />
         <Route path="cashier" element={page('cashier', <Cashier />, <CashierSkeleton />)} />
         <Route path="orders" element={page('activeOrders', <ActiveOrders />)} />
         <Route path="kitchen" element={page('kitchen', <KitchenPage />)} />
         <Route path="qris" element={page('qris', <QrisDinamisMenu />)} />
         <Route path="shifts" element={page('shifts', <Shifts />)} />
-        <Route path="history" element={page('history', <TransactionHistory />, <TransactionHistorySkeleton />)} />
+        <Route path="history" element={page('history', <TransactionHistory />)} />
         <Route path="customers" element={page('customers', <Customers />)} />
-        <Route path="vouchers" element={page('marketing', <Vouchers />, <VouchersSkeleton />)} />
+        <Route path="vouchers" element={page('marketing', <Vouchers />)} />
         <Route path="self-order/tables" element={page('selfOrder', <TableQr />)} />
         <Route path="self-order/banners" element={page('selfOrder', <BannerPromo />)} />
         <Route path="self-order/settings" element={page('selfOrder', <SelfOrderSettings />)} />
-        <Route path="products" element={page('products', <Products />, <ProductsSkeleton />)} />
+        <Route path="products" element={page('products', <Products />)} />
         <Route path="inventory" element={page(['stockIn', 'stockOut', 'stockOpname', 'suppliers'], <Inventory />)} />
         <Route path="barcode" element={page('tools', <BarcodePrint />)} />
         <Route path="outlets" element={page('outlets', <OutletsPage />)} />
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />
         <Route path="expenses" element={page('expenses', <Expenses />)} />
-        <Route path="reports" element={page('reports', <Reports />, <ReportsSkeleton />)} />
-        <Route path="settings" element={page('settings', <Settings />, <SettingsSkeleton />)} />
+        <Route path="reports" element={page('reports', <Reports />)} />
+        <Route path="settings" element={page('settings', <Settings />)} />
       </Route>
       <Route path="self-order/banners/:id" element={<ProtectedRoute>{page('selfOrder', <BannerEditor />)}</ProtectedRoute>} />
       <Route path="*" element={<HomeRedirect />} />

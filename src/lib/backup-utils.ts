@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocsFromServer, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 
 /** Data yang boleh ditimpa saat pemulihan. */
@@ -11,16 +11,18 @@ const MASTER = [
 const HISTORY = ['transactions', 'transaction_items', 'daily_stats', 'shifts'];
 
 export async function exportAllDataToJSON(): Promise<Blob> {
+  // Selalu dari server: salinan di perangkat bisa belum lengkap.
   const data: Record<string, unknown[]> = {};
   for (const name of [...MASTER, ...HISTORY]) {
-    const rows = await getDocs(collection(db, name));
+    const rows = await getDocsFromServer(collection(db, name));
     data[name] = rows.docs.map(d => ({ ...d.data(), id: d.id }));
   }
   return new Blob([JSON.stringify({ version: '2.0', timestamp: new Date().toISOString(), data })], { type: 'application/json' });
 }
 
 export async function importAllDataFromJSON(file: File): Promise<number> {
-  const parsed = JSON.parse(await file.text());
+  let parsed: any;
+  try { parsed = JSON.parse(await file.text()); } catch { parsed = null; }
   if (!parsed?.data || typeof parsed.data !== 'object') throw new Error('Berkas ini bukan cadangan Moora POS.');
   let count = 0;
   for (const name of MASTER) {

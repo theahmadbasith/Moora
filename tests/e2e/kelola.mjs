@@ -100,6 +100,82 @@ await step('stok opname', async () => {
   await page.keyboard.press('Escape');
 });
 
+await step('produk baru dengan varian', async () => {
+  await go('/admin/products');
+  await page.getByText(/^\d+ produk$/).waitFor();
+  await shot('produk');
+  await button('Tambah produk').click();
+  await page.getByLabel('Nama', { exact: true }).fill('Matcha Latte');
+  await page.getByLabel('Harga jual (Rp)').fill('24000');
+  await page.getByLabel('Harga modal atau HPP (Rp)').fill('9000');
+  await page.getByText('Untung Rp 15.000 per pcs.').waitFor();
+  await button('Tambah varian').click();
+  await page.getByLabel('Nama varian 1').fill('Ukuran');
+  await page.getByLabel('Pilihan 1 Ukuran').fill('Besar');
+  await page.getByLabel('Tambahan harga Besar').fill('6000');
+  await shot('produk-isi');
+  await button('Simpan').click();
+  const made = await until('produk', async () => (await allDocs('products')).find(p => p.name === 'Matcha Latte'));
+  assert.equal(made.sku, 'ML0001');
+  assert.deepEqual(made.variants[0].options, [{ name: 'Besar', price: 6000 }]);
+  await page.getByLabel('Cari produk').fill('matcha');
+  await button('Hapus Matcha Latte').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();
+  await until('hapus produk', async () => !(await allDocs('products')).some(p => p.name === 'Matcha Latte'));
+});
+
+await step('metode pembayaran', async () => {
+  await go('/admin/settings?tab=pembayaran');
+  await button('Tambah metode').click();
+  await page.getByRole('button', { name: 'E-wallet' }).click();
+  await page.getByRole('button', { name: 'DANA', exact: true }).click();
+  await page.getByLabel('Nomor HP').fill('081200000009');
+  await shot('metode-isi');
+  await button('Simpan').last().click();
+  const method = await until('metode', async () => (await allDocs('payment_methods')).find(m => m.name === 'DANA'));
+  assert.equal(method.account_number, '081200000009');
+  await shot('metode');
+});
+
+await step('banner promo', async () => {
+  await go('/admin/self-order/banners');
+  await button('Buat banner').click();
+  const title = page.getByRole('textbox', { name: 'Judul', exact: true });
+  await title.fill('Kopi hemat pagi');
+  const layer = page.locator('[data-layer="title"]');
+  await layer.getByText('Kopi hemat pagi').waitFor();
+  const before = await layer.boundingBox();
+  await page.mouse.move(before.x + 20, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 140, before.y + before.height / 2 + 10, { steps: 6 });
+  await page.mouse.up();
+  assert.ok((await layer.boundingBox()).x > before.x + 60, 'judul ikut bergeser');
+  await button('Urungkan').click();
+  assert.ok(Math.abs((await layer.boundingBox()).x - before.x) < 2, 'geseran bisa diurungkan');
+  await button('Ulangi').click();
+  await page.getByLabel('Tautan tombol').fill('javascript:alert(1)');
+  await button('Simpan').click();
+  await page.getByText('Tautan tombol harus alamat web').waitFor();
+  await page.getByLabel('Tautan tombol').fill('');
+  await shot('banner-editor');
+  await page.getByRole('tab', { name: 'Latar' }).click();
+  await button('Warna awal #15803d').click();
+  await button('Simpan').click();
+  const saved = await until('banner', async () => (await allDocs('banners')).find(b => b.title === 'Kopi hemat pagi'));
+  assert.match(saved.bg_gradient, /#15803d/);
+  assert.equal(saved.is_active, true);
+  await page.getByRole('switch', { name: 'Tampilkan Kopi hemat pagi' }).waitFor();
+  await shot('banner');
+});
+
+await step('info toko', async () => {
+  await go('/admin/settings?tab=toko');
+  await page.getByLabel('Telepon').fill('081234567890123');
+  await button('Simpan').click();
+  await until('telepon', async () => (await allDocs('store_settings')).some(s => s.phone === '081234567890123'));
+  await shot('info-toko');
+});
+
 await step('label barcode', async () => {
   await go('/admin/barcode');
   await page.getByLabel('Cari barang').fill('air mineral');
@@ -162,6 +238,24 @@ await step('tampilan struk', async () => {
   await until('struk', async () => JSON.stringify(await allDocs('store_settings')).includes('ditunggu lagi'));
   await page.reload();
   await page.getByRole('button', { name: '80 mm', pressed: true }).waitFor();
+});
+
+await step('produk dari Excel dan cadangan', async () => {
+  await go('/admin/settings?tab=data');
+  const csv = 'Nama Produk,Kategori,Harga Jual,HPP,Stok,Satuan\nTeh Impor,Non Kopi,"12.000",4000,30,cup\nSalah Harga,Kopi,mahal,,,\n';
+  await page.locator('input[accept*=".csv"]').setInputFiles({ name: 'produk.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByText(/Salah Harga.*tidak terbaca/).waitFor();
+  await shot('impor-produk');
+  await button('Simpan 1 produk').click();
+  const added = await until('produk impor', async () => (await allDocs('products')).find(p => p.name === 'Teh Impor'));
+  assert.equal(added.price, 12000);
+  assert.equal(added.category_id, 'nonkopi');
+  const file = page.waitForEvent('download');
+  await button('Simpan cadangan').click();
+  assert.match((await file).suggestedFilename(), /^moora-cadangan-.*\.json$/);
+  await go('/admin/settings?tab=tentang');
+  await page.getByText('Keadaan perangkat').waitFor();
+  await shot('tentang');
 });
 
 await step('printer', async () => {

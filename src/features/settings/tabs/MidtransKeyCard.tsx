@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { friendlyError, withTimeout } from '@/features/auth/auth';
 import { db } from '@/lib/firebase';
-import { SettingCard } from '@/features/settings/Settings';
 
 const ref = () => doc(db, 'private', 'midtrans');
 
@@ -30,8 +29,7 @@ export default function MidtransKeyCard() {
   };
 
   return (
-    <SettingCard>
-      <form className="space-y-3 p-4" onSubmit={e => { e.preventDefault(); void save(); }}>
+    <form className="space-y-3 rounded-2xl border bg-card p-4" onSubmit={e => { e.preventDefault(); void save(); }}>
         <div className="flex items-start gap-3">
           <KeyRound className="mt-0.5 size-4 shrink-0 text-primary" />
           <div>
@@ -46,6 +44,5 @@ export default function MidtransKeyCard() {
           <Button type="submit" className="h-10 shrink-0 gap-2" disabled={saving || !key.trim()}>{saving && <Loader2 className="size-4 animate-spin" />}Simpan</Button>
         </div>
       </form>
-    </SettingCard>
   );
 }
