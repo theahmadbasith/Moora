@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Building2, ChevronRight, CreditCard, Database, Info, Printer, ReceiptText, Store, ToggleRight, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ChevronRight, CreditCard, Database, Info, Printer, ReceiptText, Store, ToggleRight, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/SkeletonLoaders';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -16,13 +16,11 @@ const PaymentMethodsTab = lazy(() => import('@/features/settings/tabs/PaymentMet
 const DataBackupTab = lazy(() => import('@/features/settings/tabs/DataBackupTab'));
 const AboutTab = lazy(() => import('@/features/settings/tabs/AboutTab'));
 const OutletFeaturesTab = lazy(() => import('@/features/settings/tabs/OutletFeaturesTab'));
-const StockSessionsTab = lazy(() => import('@/features/settings/tabs/StockSessionsTab'));
 
 /** `device`: tersimpan di perangkat, jadi kasir dan dapur juga boleh mengaturnya. */
 const TABS: { id: string; label: string; note: string; icon: LucideIcon; device?: boolean }[] = [
   { id: 'toko', label: 'Informasi Toko', note: 'Nama, logo, pajak, dan warna aplikasi', icon: Store },
-  { id: 'fitur', label: 'Fitur Outlet', note: 'Nyalakan dapur dan self order di tiap outlet', icon: ToggleRight },
-  { id: 'outlet', label: 'Sesi Stok Outlet', note: 'Catat stok awal dan tutup stok harian', icon: Building2 },
+  { id: 'fitur', label: 'Fitur Outlet', note: 'Cara melayani, dapur, self order, dan ojek online', icon: ToggleRight },
   { id: 'struk', label: 'Struk', note: 'Tata letak, teks, dan logo struk', icon: ReceiptText },
   { id: 'printer', label: 'Printer', note: 'Printer struk, dapur, dan label di perangkat ini', icon: Printer, device: true },
   { id: 'pembayaran', label: 'Metode Pembayaran', note: 'Tunai, transfer, e-wallet, dan QRIS', icon: CreditCard },
@@ -69,7 +67,6 @@ export default function Settings() {
       <Suspense key={active.id} fallback={<div className="space-y-3"><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-16 rounded-xl" /><Skeleton className="h-16 rounded-xl" /></div>}>
         {active.id === 'toko' && <StoreInfoTab hasEditAccess={hasEditAccess} />}
         {active.id === 'fitur' && <OutletFeaturesTab hasEditAccess={hasEditAccess} />}
-        {active.id === 'outlet' && <StockSessionsTab hasEditAccess={hasEditAccess} />}
         {active.id === 'struk' && <ReceiptSettingsTab storeSettings={storeSettings} hasEditAccess={hasEditAccess} />}
         {active.id === 'printer' && <PrinterSettingsTab hasEditAccess={hasEditAccess || isOutletRole(role)} />}
         {active.id === 'pembayaran' && <PaymentMethodsTab hasEditAccess={hasEditAccess} />}

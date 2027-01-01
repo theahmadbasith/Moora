@@ -9,13 +9,14 @@ const tour = async (username, paths, options) => {
     await go(path);
     if (!page.url().endsWith(path)) errors.push(`${username} dialihkan dari ${path} ke ${new URL(page.url()).pathname}`);
     await fits();
-    await shot(path.replace(/^\/admin\/?/, '').replaceAll('/', '-') || 'beranda');
+    await shot(path.replace(/^\/admin\/?/, '').replace(/[/?=]+/g, '-') || 'beranda');
   }
   await context.close();
   problems.push(...errors.map(e => `[${options?.prefix ?? username}] ${e}`));
 };
 const ALL = ['', '/cashier', '/orders', '/kitchen', '/qris', '/shifts', '/history', '/customers', '/vouchers', '/self-order/tables', '/self-order/banners', '/self-order/settings',
-  '/products', '/inventory', '/barcode', '/outlets', '/accounts', '/expenses', '/reports', '/settings'].map(p => `/admin${p}`);
+  '/products', '/inventory', '/barcode', '/outlets', '/accounts', '/expenses', '/reports', '/settings',
+  '/inventory?tab=opname', '/inventory?tab=supplier', ...['toko', 'fitur', 'struk', 'printer', 'pembayaran', 'data', 'tentang'].map(t => `/settings?tab=${t}`)].map(p => `/admin${p}`);
 
 try {
   const login = await open(browser, null, { prefix: 'login' });

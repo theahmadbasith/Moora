@@ -17,9 +17,9 @@ export default function PrintActionModal({ transaction, items, showKitchen = fal
     { id: 'dapur' as const, icon: ChefHat, title: 'Tiket dapur', note: 'Daftar menu tanpa harga', show: showKitchen },
     { id: 'label' as const, icon: Tag, title: 'Label varian', note: `${labels.length} menu dengan varian`, show: labels.length > 0 },
   ].filter(c => c.show);
-  if (view === 'struk') return <Receipt transaction={transaction} items={items} onClose={() => setView(null)} />;
-  if (view === 'dapur') return <KitchenReceipt open transaction={transaction} items={items} storeSettings={store} onClose={() => setView(null)} />;
-  if (view === 'label') return <VariantLabelModal open transaction={transaction} items={items} storeSettings={store} onClose={() => setView(null)} />;
+  if (view === 'struk') return <Receipt transaction={transaction} items={items} onClose={onClose} />;
+  if (view === 'dapur') return <KitchenReceipt open transaction={transaction} items={items} storeSettings={store} onClose={onClose} />;
+  if (view === 'label') return <VariantLabelModal open transaction={transaction} items={items} storeSettings={store} onClose={onClose} />;
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
       <DialogContent className="max-w-sm">

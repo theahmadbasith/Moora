@@ -120,7 +120,7 @@ export default function OutletsPage() {
                   <p className="flex gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" /><span>{o.address || 'Alamat belum diisi'}{pointOf(o) && <button type="button" className="ml-2 font-medium text-primary" onClick={() => void openExternal(mapsUrl(pointOf(o)!))}>Buka peta</button>}</span></p>
                   <p className="flex gap-2 text-sm text-muted-foreground"><UserRound className="mt-0.5 size-4 shrink-0" />{accounts ? users.map(u => u.username).join(', ') || 'Belum ada akun' : 'Memuat akun...'}</p>
                   <p className="flex flex-wrap gap-1.5">{[SERVICE_MODES.find(m => m.id === serviceMode(o))!.name, o.kitchenEnabled && 'Dapur', o.selfOrderEnabled && 'Self order', ...activeChannels(o.channels).map(channelName)].filter(Boolean).map(label => <Badge key={String(label)} variant="outline">{label}</Badge>)}</p>
-                  {editable && <Button variant="outline" className="w-full h-11" onClick={() => openEditor(o)}>Atur outlet, akun & menu</Button>}
+                  {editable && <Button variant="outline" aria-label={`Atur ${o.name}`} className="w-full h-11" onClick={() => openEditor(o)}>Atur outlet, akun & menu</Button>}
                 </li>
               );
             })}

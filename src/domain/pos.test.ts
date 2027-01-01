@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addLine, cartTotals, lineTotal, voucherProblem, voucherRule, type CartLine } from './cart';
 import { activeChannels, commissionOf, markedUp } from './channels';
-import { opnameSummary } from './opname';
+import { opnameLines, opnameSummary } from './opname';
 import { cashSuggestions, digitalFee, paymentState, shareOf, splitEvenly } from './payment';
 import { placeMissing, queueNumber, serviceMode } from './service-mode';
 import { countCash, summarizeShift } from './shift';
@@ -122,7 +122,12 @@ describe('shift', () => {
 
 describe('stok opname', () => {
   it('memisahkan yang cocok, kurang, lebih, dan belum dihitung', () => {
-    const row = (systemStock: number, counted: number | null) => ({ productId: 'x', productName: 'X', unit: 'pcs', hpp: 1000, systemStock, counted });
+    const row = (system: number, counted: number | null) => ({ productId: 'x', productName: 'X', unit: 'pcs', hpp: 1000, system, counted });
     expect(opnameSummary([row(10, 10), row(10, 7), row(5, 6), row(3, null)])).toEqual({ total: 4, counted: 3, matched: 1, less: 1, more: 1, lossValue: 3000, gainValue: 1000 });
+  });
+  it('memakai stok saat barang dihitung, bukan stok sekarang', () => {
+    const [a, b] = opnameLines([{ id: 1, name: 'Teh', stock: 4 }, { id: 2, name: 'Kopi', stock: 9 }], [{ productId: '1', counted: 5, system: 5, at: '', by: '' }]);
+    expect([a.system, a.counted]).toEqual([5, 5]);
+    expect([b.system, b.counted]).toEqual([9, null]);
   });
 });

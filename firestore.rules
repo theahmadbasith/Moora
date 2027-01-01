@@ -61,7 +61,7 @@ service cloud.firestore {
       function onlyStock(keys) { return changed().hasOnly(keys) && request.resource.data.stock is number; }
       allow read: if signedIn();
       allow create, update, delete: if granted(['products:edit']);
-      allow update: if (granted(['cashier:edit', 'activeOrders:edit', 'history:edit', 'stockOut:edit']) && onlyStock(['stock']))
+      allow update: if (granted(['cashier:edit', 'activeOrders:edit', 'history:edit', 'stockOut:edit', 'stockOpname:edit']) && onlyStock(['stock']))
         || (granted(['stockIn:edit']) && onlyStock(['stock', 'hpp', 'updated_at']))
         || (granted(['stockIn:edit']) && changed().hasOnly(['hpp', 'updated_at']));
     }
@@ -86,7 +86,7 @@ service cloud.firestore {
       allow update: if request.resource.data.outlet_id == resource.data.outlet_id && (edits('products', resource.data.outlet_id)
         || (changed().hasOnly(['stock']) && request.resource.data.stock is number
             && (edits('cashier', resource.data.outlet_id) || edits('activeOrders', resource.data.outlet_id) || edits('history', resource.data.outlet_id)
-                || edits('stockIn', resource.data.outlet_id) || edits('stockOut', resource.data.outlet_id))));
+                || edits('stockIn', resource.data.outlet_id) || edits('stockOut', resource.data.outlet_id) || edits('stockOpname', resource.data.outlet_id))));
     }
 
     match /transactions/{id} {
@@ -175,6 +175,13 @@ service cloud.firestore {
       allow update, delete: if edits('stockOut', resource.data.outlet_id);
     }
     match /hpp_history/{id} { allow read: if granted(['products:view', 'stockIn:view', 'reports:view']); allow create: if granted(['products:edit', 'stockIn:edit']); allow update, delete: if isAdmin(); }
-    match /stock_sessions/{id} { allow read: if granted(['settings:view', 'reports:view']); allow write: if isAdmin(); }
+    // Opname yang sudah selesai tidak bisa diubah, jadi stok tidak terkoreksi dua kali.
+    match /stock_opnames/{id} {
+      allow read: if reads(['stockOpname:view', 'reports:view']);
+      allow create: if edits('stockOpname', request.resource.data.outlet_id) && request.resource.data.status == 'draft';
+      allow update: if edits('stockOpname', resource.data.outlet_id) && resource.data.status == 'draft'
+        && request.resource.data.outlet_id == resource.data.outlet_id;
+      allow delete: if edits('stockOpname', resource.data.outlet_id) && resource.data.status == 'draft';
+    }
   }
 }

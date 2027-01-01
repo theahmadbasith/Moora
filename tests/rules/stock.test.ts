@@ -11,7 +11,7 @@ vi.mock('@/hooks/db-hooks', () => ({
   toDb: (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`), v])),
 }));
 import { accountDoc } from './seed';
-import { recordStock, removeStock, sellAtOutlets } from '@/data/stock';
+import { finishOpname, recordStock, removeStock, saveCount, sellAtOutlets, startOpname } from '@/data/stock';
 
 let env: RulesTestEnvironment;
 const as = (role: string) => env.authenticatedContext(role).firestore() as any;
@@ -49,7 +49,7 @@ const incoming = { productId: '1', outletId: 'a', stockPlace: 'outlet' as const,
 
 describe('stock movements', () => {
   it('changes only the chosen outlet, and undo restores it', async () => {
-    await recordStock('in', incoming, { old: 1000, next: 1500 });
+    await recordStock('in', [{ ...incoming, hpp: { old: 1000, next: 1500 } }]);
     expect((await read('outlet_products/a_1')).stock).toBe(15);
     expect((await read('outlet_products/b_1')).stock).toBe(5);
     expect(await read('products/1')).toMatchObject({ stock: 99, hpp: 1500 });
@@ -65,22 +65,51 @@ describe('stock movements', () => {
     expect((await read('outlet_products/a_1')).stock).toBe(5);
   });
   it('writes nothing when the outlet does not carry the product', async () => {
-    await expect(recordStock('out', { ...incoming, outletId: 'c' })).rejects.toThrow();
+    await expect(recordStock('out', [{ ...incoming, outletId: 'c' }])).rejects.toThrow();
     expect(await only('stock_outs')).toHaveLength(0);
   });
   it('keeps every movement when many arrive at once', async () => {
-    await Promise.all(Array.from({ length: 20 }, () => recordStock('out', { ...incoming, quantity: 1 })));
+    await Promise.all(Array.from({ length: 20 }, () => recordStock('out', [{ ...incoming, quantity: 1 }])));
     expect((await read('outlet_products/a_1')).stock).toBe(-15);
   });
   it('lets only permitted accounts move stock or add a product to outlets', async () => {
     current.db = as('kasir');
-    await assertFails(recordStock('in', incoming));
+    await assertFails(recordStock('in', [incoming]));
     await assertFails(sellAtOutlets('2', ['a'], 5));
     current.db = as('owner');
-    await assertFails(recordStock('in', incoming));
+    await assertFails(recordStock('in', [incoming]));
     await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore() as any, 'accounts/kasir'), accountDoc('kasir', ['a'], { a: { stockIn: 'edit' } })));
     current.db = as('kasir');
-    await assertSucceeds(recordStock('in', incoming));
-    await assertFails(recordStock('in', { ...incoming, outletId: 'b' }));
+    await assertSucceeds(recordStock('in', [incoming]));
+    await assertFails(recordStock('in', [{ ...incoming, outletId: 'b' }]));
+  });
+});
+
+describe('stock count', () => {
+  const line = { productId: '1', productName: 'Teh', unit: 'pcs', hpp: 1000, system: 5, counted: 3 };
+  const grant = (access: Record<string, string>) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore() as any, 'accounts/kasir'), accountDoc('kasir', ['a'], { a: access as any })));
+
+  it('corrects by the gap, so sales after counting are kept', async () => {
+    const id = await startOpname({ id: 'a', name: 'A' }, 'Admin');
+    await saveCount(id, '1', { productId: '1', counted: 3, system: 5, at: '', by: 'Admin' });
+    await recordStock('out', [{ ...incoming, quantity: 1 }]);
+    await finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'Admin', '');
+    expect((await read('outlet_products/a_1')).stock).toBe(2);
+    expect((await read('outlet_products/b_1')).stock).toBe(5);
+    expect(await read(`stock_opnames/${id}`)).toMatchObject({ status: 'final', counts: { 1: { counted: 3 } } });
+  });
+  it('is never applied twice', async () => {
+    const id = await startOpname({ id: 'a', name: 'A' }, 'Admin');
+    await finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'Admin', '');
+    await assertFails(finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'Admin', ''));
+    expect((await read('outlet_products/a_1')).stock).toBe(3);
+  });
+  it('needs its own permission at that outlet', async () => {
+    current.db = as('kasir');
+    await assertFails(startOpname({ id: 'a', name: 'A' }, 'K'));
+    await grant({ stockOpname: 'edit' });
+    const id = await startOpname({ id: 'a', name: 'A' }, 'K');
+    await assertSucceeds(finishOpname({ id, outletId: 'a' }, [line], 'outlet', 'K', ''));
+    await assertFails(startOpname({ id: 'b', name: 'B' }, 'K'));
   });
 });

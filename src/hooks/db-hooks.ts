@@ -23,8 +23,6 @@ export interface Transaction { id?: string | number; subtotal: number; discountT
 export interface TransactionItemRecord { id?: string | number; transactionId: string | number; productId: string | number; productName: string; quantity: number; price: number; hpp: number; discountType: string | null; discountValue: number; discountAmount: number; subtotal: number; selectedVariants?: any[]; notes?: string; }
 export interface Brand { id?: string | number; name: string; code?: string; color?: string; isActive?: boolean; }
 export interface Outlet { id?: string | number; brandId?: string | null; name: string; code?: string; address?: string; phone?: string; isActive?: boolean; qrisString?: string; qrisProvider?: string; qrisAccountName?: string; createdAt?: string; kitchenEnabled?: boolean; selfOrderEnabled?: boolean; selfOrderOpen?: boolean; tables?: string[]; tableAreas?: string[]; deliveryMode?: 'diantar' | 'ambil'; splitBillEnabled?: boolean; selfOrderTheme?: string; serviceMode?: ServiceMode; channels?: ChannelSettings; latitude?: number | null; longitude?: number | null; }
-export interface StockSessionItem { productId: string | number; productName: string; sku?: string; unit?: string; openingStock: number; closingStock?: number | null; soldQty?: number; stockInQty?: number; stockOutQty?: number; diff?: number; }
-export interface StockSession { id?: string | number; outletId: string | number; outletName?: string; date: string; status: 'open' | 'closed'; openedAt: string; closedAt?: string; openedBy?: string; closedBy?: string; items: StockSessionItem[]; notes?: string; }
 export interface StoreSettings { id?: string | number; storeName: string; address: string; phone: string; receiptFooter: string; receiptFooterImg?: string; onboardingDone: boolean; themeColor?: string; logo?: string; tables?: string[]; enableTax?: boolean; taxPercentage?: number; enableAdminFee?: boolean; adminFeeValue?: number; customerUrl?: string; }
 export interface Banner { id?: string | number; title?: string; imageUrl?: string; isActive?: boolean; order?: number; outletId?: string | null; [field: string]: any; }
 export interface Voucher { id?: string | number; code: string; type: string; value: number; isActive: boolean; applicableProductIds?: (string | number)[]; validUntil: Date | string | null; }
@@ -46,14 +44,14 @@ const TABLE_MAP: Record<string, string> = {
   expenses: 'expenses',
   customers: 'customers',
   outlets: 'outlets',
-  stockSessions: 'stock_sessions',
+  stockOpnames: 'stock_opnames',
   brands: 'brands',
   shifts: 'shifts',
   banners: 'banners',
 };
 
 /** Data milik outlet: akun kasir hanya memuat outlet yang sedang dibuka. */
-const OUTLET_TABLES = new Set(['expenses', 'stock_ins', 'stock_outs']);
+const OUTLET_TABLES = new Set(['expenses', 'stock_ins', 'stock_outs', 'stock_opnames']);
 
 const tableOf = (name: string) => TABLE_MAP[name] ?? name;
 

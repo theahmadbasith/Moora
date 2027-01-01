@@ -5,7 +5,7 @@ import { db } from './firebase';
 const MASTER = [
   'store_settings', 'brands', 'outlets', 'categories', 'products', 'outlet_products', 'vouchers',
   'payment_methods', 'suppliers', 'customers', 'expense_categories', 'expenses',
-  'stock_ins', 'stock_outs', 'hpp_history', 'stock_sessions',
+  'stock_ins', 'stock_outs', 'hpp_history', 'stock_opnames',
 ];
 /** Riwayat penjualan ikut dicadangkan, tetapi tidak pernah ditimpa. Akun tidak ikut karena berisi kata sandi. */
 const HISTORY = ['transactions', 'transaction_items', 'daily_stats', 'shifts'];

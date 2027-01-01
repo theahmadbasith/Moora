@@ -31,7 +31,7 @@ const NAV: NavGroup[] = [
   ] },
   { label: 'Inventori', icon: Warehouse, items: [
     { path: '/admin/products', label: 'Daftar Produk', note: 'Kelola produk, varian, harga, dan HPP', icon: Package, modules: ['products'] },
-    { path: '/admin/inventory', label: 'Manajemen Stok', note: 'Stok masuk, stok keluar, dan supplier', icon: Boxes, modules: ['stockIn', 'stockOut', 'suppliers'] },
+    { path: '/admin/inventory', label: 'Manajemen Stok', note: 'Stok masuk, keluar, opname, dan supplier', icon: Boxes, modules: ['stockIn', 'stockOut', 'stockOpname', 'suppliers'] },
     { path: '/admin/barcode', label: 'Cetak Barcode', note: 'Buat dan cetak label produk', icon: Barcode, modules: ['tools'] },
   ] },
   { label: 'Outlet & Akun', icon: Store, items: [

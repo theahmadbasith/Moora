@@ -4,7 +4,7 @@ export type Action = 'view' | 'edit';
 
 const MODULES = [
   'dashboard', 'cashier', 'activeOrders', 'kitchen', 'history', 'products', 'categories',
-  'suppliers', 'stockIn', 'stockOut', 'marketing', 'tools', 'qris', 'reports', 'selfOrder',
+  'suppliers', 'stockIn', 'stockOut', 'stockOpname', 'marketing', 'tools', 'qris', 'reports', 'selfOrder',
   'settings', 'expenses', 'customers', 'outlets', 'accounts', 'shifts',
 ] as const;
 export type Module = (typeof MODULES)[number];
@@ -45,7 +45,7 @@ export const FEATURES: Record<'owner' | 'kasir', Feature[]> = {
     feature('customers', 'Pelanggan', 'Riwayat belanja pelanggan', ['customers'], BOTH, 'view'),
     feature('marketing', 'Voucher diskon', 'Atur diskon', ['marketing'], BOTH, 'view'),
     feature('products', 'Produk & kategori', 'Katalog, harga, dan HPP', ['products', 'categories'], BOTH, 'view'),
-    feature('stock', 'Stok & supplier', 'Stok masuk dan keluar', ['stockIn', 'stockOut', 'suppliers'], BOTH, 'view'),
+    feature('stock', 'Stok & supplier', 'Stok masuk, keluar, dan opname', ['stockIn', 'stockOut', 'stockOpname', 'suppliers'], BOTH, 'view'),
     feature('tools', 'Cetak barcode', 'Label produk', ['tools'], ['view'], null),
     feature('selfOrder', 'Self order', 'Meja, QR, banner, dan pengaturan', ['selfOrder'], BOTH, 'view'),
     feature('outlets', 'Merek & outlet', 'Daftar outlet', ['outlets'], ['view'], 'view'),
@@ -64,7 +64,7 @@ export const FEATURES: Record<'owner' | 'kasir', Feature[]> = {
     feature('qris', 'QRIS dinamis', 'Membuat QRIS dengan nominal', ['qris'], ['view'], 'view'),
     feature('dashboard', 'Beranda', 'Ringkasan penjualan outlet ini', ['dashboard'], ['view'], null),
     feature('products', 'Produk & kategori', 'Ubah: berlaku di katalog merek', ['products', 'categories'], BOTH, null),
-    feature('stock', 'Stok & supplier', 'Stok masuk dan keluar outlet ini', ['stockIn', 'stockOut', 'suppliers'], BOTH, null),
+    feature('stock', 'Stok & supplier', 'Stok masuk, keluar, dan opname outlet ini', ['stockIn', 'stockOut', 'stockOpname', 'suppliers'], BOTH, null),
     feature('tools', 'Cetak barcode', 'Label produk', ['tools'], ['view'], null),
     feature('marketing', 'Voucher diskon', 'Atur diskon', ['marketing'], BOTH, null),
     feature('selfOrder', 'Self order', 'Meja, QR, dan banner outlet ini', ['selfOrder'], BOTH, null),

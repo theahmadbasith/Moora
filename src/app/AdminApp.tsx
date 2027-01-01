@@ -86,7 +86,7 @@ export default function AdminApp() {
         <Route path="self-order/banners" element={page('selfOrder', <BannerPromo />)} />
         <Route path="self-order/settings" element={page('selfOrder', <SelfOrderSettings />)} />
         <Route path="products" element={page('products', <Products />, <ProductsSkeleton />)} />
-        <Route path="inventory" element={page(['stockIn', 'stockOut', 'suppliers'], <Inventory />)} />
+        <Route path="inventory" element={page(['stockIn', 'stockOut', 'stockOpname', 'suppliers'], <Inventory />)} />
         <Route path="barcode" element={page('tools', <BarcodePrint />)} />
         <Route path="outlets" element={page('outlets', <OutletsPage />)} />
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />
