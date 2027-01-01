@@ -55,7 +55,7 @@ const MESSAGES: Record<string, string> = {
 /** Pesan untuk kasir. Kode aslinya tetap dibawa supaya pemanggil bisa membedakan penyebabnya. */
 const friendlyError = (error: unknown): Error => {
   const code = (error as { code?: string })?.code;
-  if (code && MESSAGES[code]) return Object.assign(new Error(MESSAGES[code], { cause: error }), { code });
+  if (code && MESSAGES[code]) return Object.assign(new Error(MESSAGES[code]), { code, cause: error });
   return error instanceof Error ? error : new Error(String(error));
 };
 
