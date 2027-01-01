@@ -56,9 +56,21 @@ jobs:
           nohup ffmpeg -loglevel error -re -loop 1 -i qr.png -vf 'scale=420:420,pad=640:480:110:30:white,format=yuv420p' -r 15 -f v4l2 /dev/video10 > ffmpeg.log 2>&1 &
           sleep 4; v4l2-ctl --list-devices; cat ffmpeg.log
           echo KAMERA=webcam0 >> "$GITHUB_ENV"
-      - run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" > /dev/null
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          accept-android-sdk-licenses: false
+      - name: Android SDK dan NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager --sdk_root="${ANDROID_HOME}" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"; then exit 0; fi
+            echo "::warning::sdkmanager gagal, percobaan ${attempt}"
+            rm -rf "${ANDROID_HOME}/temp" "${HOME}/.android/cache"
+            sleep 5
+          done
+          exit 1
       - run: npm ci
       - run: npx tauri android init
       - run: node tools/patch-android-native.mjs
