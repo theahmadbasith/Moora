@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { receivedByMethod, salesSeries, summarize, type Sale } from './sales';
+import { receivedByMethod, salesChart, summarize, trendChart, type Sale } from './sales';
 
 const isCash = (id: string) => id === 'cash';
 const sale = (o: Partial<Sale>): Sale => ({ id: '1', status: 'lunas', total: 12000, profit: 5000, date: '2026-12-30T03:00:00Z', payments: [{ methodId: 'cash', amount: 20000 }], change: 8000, outletId: 'a', cashierName: 'Ani', ...o });
@@ -19,9 +19,16 @@ describe('sales', () => {
     expect(r.products[0]).toMatchObject({ label: 'Teh', value: 2, count: 12000 });
   });
   it('fills empty days and uses the Jakarta day', () => {
-    const rows = salesSeries([sale({ date: '2026-12-29T17:30:00Z' })], 7, new Date('2026-12-30T05:00:00Z'));
-    expect(rows).toHaveLength(7);
-    expect(rows[6]).toMatchObject({ label: '30/12', total: 12000 });
-    expect(salesSeries([sale({})], 1)[10].total).toBe(12000);
+    const chart = salesChart([sale({ date: '2026-12-29T17:30:00Z' })], 7, new Date('2026-12-30T05:00:00Z'));
+    expect(chart.labels).toHaveLength(7);
+    expect([chart.labels[6], chart.series[0].values[6], chart.notes![6]]).toEqual(['30/12', 12000, '1 transaksi']);
+    expect(salesChart([sale({})], 1).series[0].values[10]).toBe(12000);
+  });
+  it('compares the five best sellers over time and skips voids', () => {
+    const item = (productName: string, subtotal: number) => ({ productId: productName, productName, quantity: 1, subtotal });
+    const items: Record<string, ReturnType<typeof item>[]> = { 1: ['a', 'b', 'c', 'd', 'e', 'f'].map((n, i) => item(n, 6 - i)), 2: [item('f', 99)] };
+    const chart = trendChart('Menu', [sale({}), sale({ id: '2', status: 'batal' })], id => items[id], i => i.productName, 1);
+    expect(chart.series.map(s => s.name)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(chart.series[0].values[10]).toBe(6);
   });
 });

@@ -7,8 +7,9 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Flag, LANGUAGES } from './LanguageMenu';
 
-const OPTIONS: { key: 'theme' | 'navLayout' | 'contentLayout'; title: string; wide?: boolean; items: [string, string][] }[] = [
+const OPTIONS: { key: 'theme' | 'screen' | 'navLayout' | 'contentLayout'; title: string; wide?: boolean; items: [string, string][] }[] = [
   { key: 'theme', title: 'Mode Tema', items: [['light', 'Terang'], ['dark', 'Gelap'], ['semi-dark', 'Semi Gelap']] },
+  { key: 'screen', title: 'Layar Perangkat', items: [['on', 'Selalu menyala'], ['auto', 'Ikuti perangkat']] },
   // Menu mendatar dan isi berbingkai hanya terlihat di layar lebar.
   { key: 'navLayout', title: 'Tata Letak Menu', wide: true, items: [['vertical', 'Vertikal'], ['horizontal', 'Horizontal']] },
   { key: 'contentLayout', title: 'Tata Letak Konten', wide: true, items: [['full', 'Penuh'], ['boxed', 'Kotak']] },

@@ -6,7 +6,7 @@ import { printPicture } from '@/lib/print-helper';
 import { printImage, type PrinterConfig } from '@/lib/printer';
 
 /** Struk, tiket, dan laporan kertas kecil: dicetak, disimpan, atau dibagikan dari tampilan yang sama. */
-export function useSlip(name: string, findPrinter: () => PrinterConfig | undefined, caption = '') {
+export function useSlip(name: string, findPrinter: () => PrinterConfig | undefined, caption = '', phone = '') {
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<'cetak' | 'simpan' | 'bagikan' | 'wa' | null>(null);
 
@@ -31,7 +31,7 @@ export function useSlip(name: string, findPrinter: () => PrinterConfig | undefin
     }),
     save: run('simpan', async image => { if (await saveFile(fileName, image)) toast.success('Gambar disimpan.'); }),
     share: run('bagikan', async image => { await shareOrSaveFile({ fileName, dataUrl: image, title: name, text: caption }); }),
-    whatsapp: run('wa', async image => { await shareToWhatsApp({ fileName, dataUrl: image, text: caption }); }),
+    whatsapp: run('wa', async image => { await shareToWhatsApp({ fileName, dataUrl: image, text: caption, phone }); }),
   };
 }
 export type Slip = ReturnType<typeof useSlip>;

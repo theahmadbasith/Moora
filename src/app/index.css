@@ -30,6 +30,8 @@
     --border: 214 32% 91%;
     --input: 215 20% 84%;
     --ring: 220 68% 43%;
+    /* Warna grafik, urutannya tetap. */
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
     --radius: 0.75rem;
 
     /* Jarak aman dari status bar, navbar, dan poni layar. Di Android diisi oleh src/lib/native.ts. */
@@ -40,6 +42,7 @@
   }
 
   .dark {
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b;
     --background: 222 47% 8%;
     --foreground: 210 20% 95%;
     --card: 215 24% 12%;

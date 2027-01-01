@@ -6,6 +6,7 @@ import { useOrders } from '@/data/use-orders';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAppConfig } from '@/lib/app-config';
+import { useScreenAwake } from '@/lib/awake';
 import { useT } from '@/lib/i18n';
 import { isMobile } from '@/lib/native';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,8 @@ export default function AppLayout() {
   const main = useRef<HTMLElement>(null);
   const closeMenu = useCallback(() => setMobileOpen(false), []);
 
+  // Layar dapur tidak boleh padam walau pilihan perangkatnya otomatis.
+  useScreenAwake(config.screen === 'on' || pathname === '/admin/kitchen');
   useEffect(startSyncWatch, []);
   useEffect(() => { setMobileOpen(false); main.current?.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function AppLayout() {
   return (
     <div className="h-[100dvh] overflow-hidden bg-background text-foreground">
       <a href="#main-content" className="skip-link">{t('Langsung ke konten')}</a>
-      <AppSidebar hidden={wide} mobileOpen={mobileOpen} overlay={horizontal || till} dark={config.theme === 'semi-dark'} storeName={store?.storeName || 'Moora POS'} logo={store?.logo || '/icon-192.png'} openBills={openBills} onClose={closeMenu} />
+      <AppSidebar hidden={wide} mobileOpen={mobileOpen} overlay={horizontal || till} dark={config.theme === 'semi-dark'} storeName={store?.storeName || 'Moora POS'} logo={store?.logo || '/logo.svg'} openBills={openBills} onClose={closeMenu} />
       <div className={cn('flex h-full min-w-0 flex-col transition-[padding] duration-300 max-lg:pl-[--sal]', !wide && 'lg:pl-64')}>
         <AppTopbar menuOpen={mobileOpen || !wide} onMenu={toggleMenu} onCustomize={() => setCustom(true)} fullscreen={fullscreen} onFullscreen={isMobile() ? undefined : toggleFullscreen} />
         {horizontal && <HorizontalNav />}

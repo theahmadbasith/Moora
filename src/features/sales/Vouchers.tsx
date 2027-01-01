@@ -36,7 +36,7 @@ export default function Vouchers() {
       {!vouchers.length ? <p className="rounded-2xl border border-dashed p-14 text-center text-sm text-muted-foreground">Belum ada voucher.</p> : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{vouchers.map(v => {
           const s = state(v);
-          return <li key={String(v.id)} className="flex flex-wrap items-center gap-3 p-4"><b className="w-28 text-xl tabular-nums">{worth(v)}</b><div className="min-w-48 flex-1"><p className="flex items-center gap-2 font-semibold">{v.code}<span className={cn('rounded-full px-2.5 py-0.5 text-xs', s.tone)}>{s.label}</span></p><p className="text-sm text-muted-foreground">{until(v)}, {v.applicableProductIds?.length ? `${v.applicableProductIds.length} menu tertentu` : 'semua menu'}</p></div>
+          return <li key={String(v.id)} className="flex flex-wrap items-center gap-3 p-4"><b className="w-28 text-xl tabular-nums">{worth(v)}</b><div className="min-w-48 flex-1"><p className="flex items-center gap-2 font-semibold">{v.code}<span className={cn('rounded-full px-2.5 py-0.5 text-xs', s.tone)}>{s.label}</span></p><p className="text-sm text-muted-foreground">{until(v)}, {v.applicableProductIds?.length ? `${v.applicableProductIds.length} menu tertentu` : 'semua menu'}{v.showInCustomerApp && ', tampil di self order'}</p></div>
             {edit && <div className="flex gap-2"><Button variant="outline" className="size-11 p-0" aria-label={`Ubah ${v.code}`} onClick={() => setForm(v)}><Pencil /></Button><Button variant="outline" className="size-11 p-0 text-destructive" aria-label={`Hapus ${v.code}`} onClick={() => setRemove(v)}><Trash2 /></Button></div>}</li>;
         })}</ul>
       )}
@@ -57,6 +57,7 @@ function Form({ voucher, codes, onClose }: { voucher: Voucher | null; codes: str
   const [end, setEnd] = useState(last ? jakartaDate(last) : '');
   const [active, setActive] = useState(voucher?.isActive ?? true);
   const [ids, setIds] = useState<string[]>((voucher?.applicableProductIds ?? []).map(String));
+  const [shown, setShown] = useState(voucher?.showInCustomerApp === true);
   const [busy, setBusy] = useState(false);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +65,7 @@ function Form({ voucher, codes, onClose }: { voucher: Voucher | null; codes: str
     const amount = digits(value);
     if (codes.some(c => c.toUpperCase() === clean)) return void toast.error(`Kode ${clean} sudah dipakai voucher lain.`);
     if (!amount || (type === 'percentage' && amount > 100)) return void toast.error(type === 'percentage' ? 'Potongan harus 1 sampai 100 persen.' : 'Isi nilai potongannya.');
-    const data = { code: clean, type, value: amount, isActive: active, applicableProductIds: ids, validUntil: end ? `${end}T23:59:59+07:00` : null, updatedAt: new Date().toISOString() };
+    const data = { code: clean, type, value: amount, isActive: active, showInCustomerApp: shown, applicableProductIds: ids, validUntil: end ? `${end}T23:59:59+07:00` : null, updatedAt: new Date().toISOString() };
     setBusy(true);
     try {
       await (voucher ? dbUpdate('vouchers', voucher.id!, data) : dbInsert('vouchers', { ...data, createdAt: data.updatedAt } as Voucher));
@@ -84,6 +85,7 @@ function Form({ voucher, codes, onClose }: { voucher: Voucher | null; codes: str
           <fieldset><legend className="font-medium">Menu yang mendapat potongan</legend><p className="text-muted-foreground">{ids.length ? `${ids.length} menu dipilih` : 'Semua menu. Centang bila hanya untuk menu tertentu.'}</p>
             <div className="mt-2 max-h-52 divide-y overflow-y-auto rounded-xl border">{products.map(p => <label key={String(p.id)} className="flex min-h-11 items-center gap-3 px-3"><input type="checkbox" className="size-5 accent-primary" checked={ids.includes(String(p.id))} onChange={e => setIds(e.target.checked ? [...ids, String(p.id)] : ids.filter(i => i !== String(p.id)))} /><span className="flex-1">{p.name}</span><span className="tabular-nums text-muted-foreground">{rp(p.price)}</span></label>)}</div></fieldset>
           <label className="flex items-center justify-between font-medium">Voucher bisa dipakai<Switch aria-label="Voucher bisa dipakai" checked={active} onCheckedChange={setActive} /></label>
+          <label className="flex items-center justify-between gap-4 font-medium"><span>Tampilkan di self order<span className="block font-normal text-muted-foreground">Pelanggan melihat voucher ini dan memakainya sekali ketuk. Matikan untuk kode yang dibagikan khusus.</span></span><Switch aria-label="Tampilkan di self order" checked={shown} onCheckedChange={setShown} /></label>
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>Simpan</Button>
         </form>
       </DialogContent>

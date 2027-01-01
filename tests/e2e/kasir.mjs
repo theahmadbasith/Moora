@@ -43,6 +43,8 @@ try {
     await button('Pakai', dialog()).first().click();
     await page.getByText('Masa berlaku voucher sudah habis.').waitFor();
     await button(/HEMAT10/, dialog()).click();
+    await button('Isi nomor WhatsApp pelanggan', cart).click();
+    await page.getByLabel('Nomor WhatsApp pelanggan', { exact: true }).fill('0812 3456 789');
     await shot('keranjang');
     await fits();
     await button(/^Bayar/, cart).click();
@@ -51,6 +53,7 @@ try {
     await shot('bayar-tunai');
     await button(/^Terima/, dialog()).click();
     assert.equal(await text('kembalian'), 'Rp 5.000');
+    assert.ok((await allDocs('transactions')).some(o => o.whatsapp === '628123456789'), 'nomor pelanggan tersimpan');
     await shot('selesai');
     await button(/Lihat struk/).click();
     await button(/Struk pelanggan/).click();

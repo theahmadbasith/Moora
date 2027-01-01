@@ -5,7 +5,7 @@ export interface Sale {
   id?: string | number; status: string; total: number; profit: number; date: string | Date; discountAmount?: number;
   outletId?: string | number; cashierName?: string; change?: number; closedAt?: string | Date;
   payments?: { methodId?: string | number; methodName?: string; amount: number; date?: string | Date }[];
-  paymentMethodId?: string | number; paymentAmount?: number;
+  paymentMethodId?: string | number; paymentAmount?: number; channelCommission?: number;
 }
 export interface Rank { key: string; label: string; value: number; count: number }
 
@@ -52,24 +52,55 @@ export function summarize(sales: Sale[], itemsOf: (id: string) => SaleItem[], re
   const total = paid.reduce((n, s) => n + s.total, 0);
   return {
     total, count: paid.length, average: paid.length ? Math.round(total / paid.length) : 0,
-    profit: paid.reduce((n, s) => n + (Number(s.profit) || 0), 0),
+    // Kasir menyimpan laba yang sudah dipotong komisi ojek online, jadi laba kotor menambahkannya kembali.
+    profit: paid.reduce((n, s) => n + (Number(s.profit) || 0) + (Number(s.channelCommission) || 0), 0),
+    commission: paid.reduce((n, s) => n + (Number(s.channelCommission) || 0), 0),
     discount: paid.reduce((n, s) => n + (Number(s.discountAmount) || 0), 0),
     voids, voidTotal: voids.reduce((n, s) => n + s.total, 0),
     outlets: rank(outlets), methods: rank(methods), categories: rank(categories), products: rank(products), cashiers: rank(cashiers),
   };
 }
 
-/** Deret penjualan lengkap, termasuk hari atau jam tanpa penjualan. */
-export function salesSeries(sales: Sale[], days: number, now = new Date()): { label: string; total: number; count: number }[] {
-  const paid = sales.filter(s => s.status === 'lunas');
+/** Kotak waktu grafik dalam WIB: 24 jam untuk satu hari, selain itu satu kotak per hari. */
+function timeSlots(days: number, now: Date): { labels: string[]; at: (date: string | Date) => number } {
   if (days === 1) {
     const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hour12: false });
-    const rows = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, '0')}.00`, total: 0, count: 0 }));
-    for (const s of paid) { const r = rows[Number(hour.format(new Date(s.date))) % 24]; r.total += s.total; r.count++; }
-    return rows;
+    return { labels: Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}.00`), at: date => Number(hour.format(new Date(date))) % 24 };
   }
   const keys = Array.from({ length: days }, (_, i) => jakartaDate(now.getTime() - (days - 1 - i) * 86_400_000));
-  const rows = new Map(keys.map(k => [k, { label: `${Number(k.slice(8))}/${Number(k.slice(5, 7))}`, total: 0, count: 0 }]));
-  for (const s of paid) { const r = rows.get(jakartaDate(s.date)); if (r) { r.total += s.total; r.count++; } }
-  return [...rows.values()];
+  const index = new Map(keys.map((k, i) => [k, i]));
+  return { labels: keys.map(k => `${Number(k.slice(8))}/${Number(k.slice(5, 7))}`), at: date => index.get(jakartaDate(date)) ?? -1 };
+}
+
+/** Isi satu grafik. Layar dan kertas laporan menggambar data yang sama. */
+export interface ChartData { title: string; labels: string[]; series: { name: string; values: number[] }[]; money?: boolean; /** Keterangan tambahan per kotak. */ notes?: string[] }
+
+/** Grafik dari baris mana pun. Hari atau jam yang kosong tetap ada dengan nilai nol. */
+export function chartOf<T>(title: string, rows: T[], names: string[], pick: (row: T) => { name: string; date: string | Date; value: number }, days: number, now = new Date()): ChartData {
+  const slots = timeSlots(days, now);
+  const series = names.map(name => ({ name, values: slots.labels.map(() => 0) }));
+  const byName = new Map(series.map(s => [s.name, s]));
+  for (const row of rows) {
+    const { name, date, value } = pick(row);
+    const at = slots.at(date);
+    const target = byName.get(name);
+    if (target && at >= 0) target.values[at] += Number(value) || 0;
+  }
+  return { title, labels: slots.labels, series };
+}
+
+export function salesChart(sales: Sale[], days: number, now = new Date()): ChartData {
+  const paid = sales.filter(s => s.status === 'lunas');
+  const pick = (value: (s: Sale) => number) => (s: Sale) => ({ name: 'Penjualan', date: s.date, value: value(s) });
+  const counts = chartOf('', paid, ['Penjualan'], pick(() => 1), days, now).series[0].values;
+  return { ...chartOf(days === 1 ? 'Penjualan per jam' : 'Penjualan per hari', paid, ['Penjualan'], pick(s => s.total), days, now), money: true, notes: counts.map(n => `${n} transaksi`) };
+}
+
+/** Lima kategori atau menu dengan nilai terbesar, dibandingkan dari waktu ke waktu. */
+export function trendChart(title: string, sales: Sale[], itemsOf: (id: string) => SaleItem[], nameOf: (i: SaleItem) => string, days: number, now = new Date()): ChartData {
+  const rows = sales.filter(s => s.status === 'lunas').flatMap(s => itemsOf(String(s.id)).map(i => ({ name: nameOf(i), date: s.date, value: i.subtotal })));
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(r.name, (totals.get(r.name) ?? 0) + r.value);
+  const top = [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([name]) => name);
+  return { ...chartOf(title, rows, top, r => r, days, now), money: true };
 }

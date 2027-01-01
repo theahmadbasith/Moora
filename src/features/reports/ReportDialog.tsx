@@ -14,7 +14,8 @@ import { periodText, reportName, reportText, saveExcel } from './report-file';
 export default function ReportDialog({ doc, onClose }: { doc: ReportDoc; onClose: () => void }) {
   const store = useDbQuery<StoreSettings>('storeSettings')[0];
   const name = reportName(doc);
-  const slip = useSlip(name, () => undefined, reportText(doc));
+  const [text, setText] = useState(() => reportText(doc));
+  const slip = useSlip(name, () => undefined, text);
   const [saving, setSaving] = useState(false);
   // Laporan dicetak sebagai tulisan di kertas A4, bukan gambar, supaya tajam dan terpotong rapi per halaman.
   const print = async () => {
@@ -29,6 +30,7 @@ export default function ReportDialog({ doc, onClose }: { doc: ReportDoc; onClose
       <DialogContent className="flex max-h-[94dvh] max-w-4xl flex-col">
         <DialogHeader className="text-left"><DialogTitle>{doc.title}</DialogTitle><DialogDescription>{doc.place}, {periodText(doc)}</DialogDescription></DialogHeader>
         <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3"><div className="mx-auto w-fit"><ReportPaper ref={slip.ref} doc={doc} store={store} /></div></div>
+        <details className="text-sm"><summary className="cursor-pointer py-1 font-medium">Ubah pesan WhatsApp</summary><textarea aria-label="Pesan WhatsApp" rows={6} maxLength={2000} className="mt-2 w-full rounded-xl border bg-background p-3 text-base leading-relaxed" value={text} onChange={e => setText(e.target.value)} /></details>
         <SlipActions slip={{ ...slip, print }} />
         <Button variant="outline" className="h-12" disabled={saving} onClick={() => void excel()}>{saving ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}Simpan Excel</Button>
       </DialogContent>

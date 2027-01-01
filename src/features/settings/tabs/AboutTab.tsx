@@ -11,7 +11,7 @@ export default function AboutTab() {
   return (
     <div className="max-w-2xl space-y-4">
       <section className="rounded-2xl border bg-card p-5">
-        <div className="flex items-center gap-4"><img src="/icon-192.png" alt="" className="size-16 rounded-2xl border bg-white p-1.5" /><div><h3 className="text-xl font-bold">Moora POS</h3><p className="text-sm text-muted-foreground">Kasir, stok, dapur, dan self order untuk banyak outlet.</p></div></div>
+        <div className="flex items-center gap-4"><img src="/logo.svg" alt="" className="size-16" /><div><h3 className="text-xl font-bold">Moora POS</h3><p className="text-sm text-muted-foreground">Kasir, stok, dapur, dan self order untuk banyak outlet.</p></div></div>
         <dl className="mt-5 divide-y border-t text-sm">{facts.map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3"><dt className="text-muted-foreground">{label}</dt><dd className="text-right font-medium">{value}</dd></div>)}</dl>
       </section>
       <section className="rounded-2xl border bg-card p-5"><h3 className="mb-1 font-semibold">Keadaan perangkat</h3><DiagnosticsPanel /></section>

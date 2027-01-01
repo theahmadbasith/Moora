@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import type { CategoryLike } from '@/domain/categories';
 import { dbDelete, dbInsert, dbUpdate } from '@/hooks/db-hooks';
+import { HANDLE, TARGET, useDragOrder } from '@/hooks/use-drag-order';
 import { cn } from '@/lib/utils';
 
 const COLORS = ['#FBBF24', '#F97316', '#EF4444', '#EC4899', '#8B5CF6', '#3B82F6', '#10B981', '#6B7280'];
@@ -24,6 +25,7 @@ export default function CategoryManager({ table, title, note, categories, kitche
     next.splice(to, 0, ...next.splice(from, 1));
     void attempt(Promise.all(next.map((c, order) => (c.order === order ? null : dbUpdate(table, c.id!, { order })))));
   };
+  const drag = useDragOrder(move);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const { id, icon, color, needsKitchen } = form!;
@@ -47,7 +49,7 @@ export default function CategoryManager({ table, title, note, categories, kitche
           </form>
         ) : <>
           {categories.length ? <ul className="min-h-0 divide-y overflow-y-auto rounded-xl border">{categories.map((c, i) => (
-            <li key={String(c.id)} className="flex items-center gap-1 p-2"><span aria-hidden="true" className="mr-2 grid size-10 place-items-center rounded-lg text-lg" style={{ background: `${c.color}22` }}>{c.icon}</span><b className="min-w-0 flex-1 truncate font-medium">{c.name}</b>
+            <li key={String(c.id)} {...drag.item(i)} className={cn('flex items-center gap-1 bg-background p-2', TARGET)}><span {...drag.handle(i)} className={HANDLE}><GripVertical className="size-5" /></span><span aria-hidden="true" className="mr-2 grid size-10 place-items-center rounded-lg text-lg" style={{ background: `${c.color}22` }}>{c.icon}</span><b className="min-w-0 flex-1 truncate font-medium">{c.name}</b>
               {asking === String(c.id) ? <><Button variant="destructive" className="h-11" onClick={() => void attempt(dbDelete(table, c.id!))}>Hapus</Button><Button variant="outline" className="h-11" onClick={() => setAsking(null)}>Batal</Button></> : <>
                 <Button variant="ghost" className="size-11 p-0" aria-label={`Naikkan ${c.name}`} disabled={!i} onClick={() => move(i, i - 1)}><ArrowUp /></Button><Button variant="ghost" className="size-11 p-0" aria-label={`Turunkan ${c.name}`} disabled={i === categories.length - 1} onClick={() => move(i, i + 1)}><ArrowDown /></Button>
                 <Button variant="ghost" className="size-11 p-0" aria-label={`Ubah ${c.name}`} onClick={() => setForm(c)}><Pencil /></Button><Button variant="ghost" className="size-11 p-0 text-destructive" aria-label={`Hapus ${c.name}`} onClick={() => setAsking(String(c.id))}><Trash2 /></Button></>}</li>

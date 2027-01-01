@@ -9,9 +9,11 @@ export interface AppConfig {
   theme: ThemeMode;
   navLayout: 'vertical' | 'horizontal';
   contentLayout: 'full' | 'boxed';
+  /** Layar tetap menyala, atau padam sesuai pengaturan perangkat. */
+  screen: 'on' | 'auto';
 }
 
-export const DEFAULT_CONFIG: AppConfig = { language: 'id', theme: 'light', navLayout: 'vertical', contentLayout: 'full' };
+export const DEFAULT_CONFIG: AppConfig = { language: 'id', theme: 'light', navLayout: 'vertical', contentLayout: 'full', screen: 'on' };
 
 // Kunci ini juga dibaca skrip awal di index.html agar tema tidak berkedip saat dibuka.
 const KEY = 'moora-config';
@@ -31,6 +33,7 @@ function load(): AppConfig {
     theme: pick(raw.theme, ['light', 'dark', 'semi-dark'], legacy),
     navLayout: pick(raw.navLayout, ['vertical', 'horizontal'], DEFAULT_CONFIG.navLayout),
     contentLayout: pick(raw.contentLayout, ['full', 'boxed'], DEFAULT_CONFIG.contentLayout),
+    screen: pick(raw.screen, ['on', 'auto'], DEFAULT_CONFIG.screen),
   };
 }
 

@@ -1,8 +1,12 @@
 export interface CustomerOrder { id?: string | number; status: string; total: number; date: string | Date; customerName?: string; whatsapp?: string | null; receiptNumber?: string }
 export interface Customer<T extends CustomerOrder = CustomerOrder> { key: string; name: string; phone: string; spent: number; last: string | Date; orders: T[] }
 
-/** 0812, +62 812, dan 62812 adalah nomor yang sama. */
-export const phoneKey = (phone?: string | null) => (phone ?? '').replace(/\D/g, '').replace(/^0/, '62');
+/** 0812, 812, +62 812, dan 62812 adalah nomor yang sama. Nomor dengan tanda tambah dipakai apa adanya. */
+export const phoneKey = (phone?: string | null) => {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  return phone?.trim().startsWith('+') ? digits : digits.replace(/^0/, '62').replace(/^8/, '628');
+};
+export const validPhone = (phone: string) => /^\d{10,15}$/.test(phoneKey(phone));
 
 /** Nomor WhatsApp membedakan orang yang namanya sama. Tanpa nomor, nama dipakai apa adanya. */
 export function customersOf<T extends CustomerOrder>(orders: T[]): Customer<T>[] {

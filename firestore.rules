@@ -76,7 +76,7 @@ service cloud.firestore {
       allow write: if isAdmin();
       // Menyalakan fitur tetap hak admin; pemegang akses self order hanya mengatur isinya.
       allow update: if edits('selfOrder', id) && changed().hasOnly([
-        'tables', 'table_areas', 'self_order_open', 'delivery_mode', 'split_bill_enabled', 'self_order_theme', 'updated_at']);
+        'tables', 'table_areas', 'self_order_open', 'delivery_mode', 'split_bill_enabled', 'self_order_theme', 'ask_whatsapp', 'updated_at']);
     }
 
     match /outlet_products/{id} {

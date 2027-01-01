@@ -33,6 +33,7 @@ export async function open(browser, username, { viewport = TABLET, prefix = user
   const go = async path => { await page.goto(BASE + path); await page.waitForTimeout(1200); };
   if (username) {
     await page.goto(`${BASE}/login`);
+    await page.locator('#boot').waitFor({ state: 'detached' });
     await page.locator('#login-username').fill(username);
     await page.locator('#login-password').fill('password8');
     await page.locator('.login-submit').click();

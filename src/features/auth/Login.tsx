@@ -65,7 +65,7 @@ export default function Login() {
         <div className="flex flex-1 items-center justify-center gap-12 py-6 lg:justify-between">
           <section className="hidden max-w-[520px] lg:block">
             <div className="flex items-center gap-6">
-              <img src="/logo.png" alt="Logo Moora POS" width={92} height={92} className="h-[92px] w-[92px] object-contain drop-shadow-xl" />
+              <img src="/logo.svg" alt="Logo Moora POS" width={92} height={92} className="h-[92px] w-[92px] object-contain drop-shadow-xl" />
               <div>
                 <p className="text-[42px] font-extrabold leading-tight tracking-[1px] text-[#102f58] dark:text-white">Moora POS</p>
                 <p className="mt-1 text-[15px] leading-relaxed text-[#53719a] dark:text-slate-400">Kasir Multi Outlet</p>
@@ -86,7 +86,7 @@ export default function Login() {
 
           <div className="w-full max-w-[460px]">
             <div className="mb-6 flex items-center justify-center gap-3 lg:hidden">
-              <img src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
+              <img src="/logo.svg" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
               <div>
                 <p className="text-xl font-extrabold tracking-[0.5px] text-[#102f58] dark:text-white">Moora POS</p>
                 <p className="text-xs text-[#53719a] dark:text-slate-400">{t('Kasir Multi Outlet')}</p>

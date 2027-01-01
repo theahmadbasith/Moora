@@ -100,6 +100,8 @@ const MODES = [
   { id: 'ambil', label: 'Diambil sendiri', icon: Package },
 ] as const;
 
+const ASK_WHATSAPP = [['tidak', 'Tidak diminta'], ['opsional', 'Boleh diisi'], ['wajib', 'Wajib diisi']] as const;
+
 const TOGGLES = [
   { key: 'selfOrderOpen', label: 'Terima pesanan', note: 'Matikan saat tutup atau terlalu ramai. Menu tetap bisa dilihat.', on: (o: Outlet) => o.selfOrderOpen !== false },
   { key: 'splitBillEnabled', label: 'Split bill', note: 'Satu tagihan bisa dibagi ke beberapa orang.', on: (o: Outlet) => o.splitBillEnabled !== false },
@@ -154,6 +156,12 @@ export default function SelfOrderSettings() {
               className={cn('flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border text-sm font-medium', mode === id ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted')}><Icon className="size-5" />{label}</button>
           ))}
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border bg-card p-4">
+        <div><h2 className="text-sm font-semibold">Nomor WhatsApp pelanggan</h2><p className="text-xs text-muted-foreground">Ditanyakan sebelum memesan. Kasir bisa mengirim struk dan kabar pesanan ke nomor ini, dan riwayat belanjanya tercatat di Pelanggan.</p></div>
+        <div role="group" aria-label="Nomor WhatsApp pelanggan" className="grid grid-cols-3 gap-2">{ASK_WHATSAPP.map(([id, label]) => <button key={id} type="button" disabled={off} aria-pressed={(outlet.askWhatsapp ?? 'tidak') === id} onClick={() => void save({ askWhatsapp: id }, 'Pilihan nomor WhatsApp disimpan.')}
+          className={cn('min-h-12 rounded-xl border px-2 text-sm font-medium', (outlet.askWhatsapp ?? 'tidak') === id ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted')}>{label}</button>)}</div>
       </section>
 
       <section className="space-y-3 rounded-2xl border bg-card p-4">

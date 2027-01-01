@@ -3,17 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
 import { Check, ChefHat, ClipboardList, Pencil, Printer, StickyNote, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { advanceOrder, cancelOrder, updateOrder } from '@/data/order-service';
 import { useModuleAccess } from '@/data/features';
 import { useOrderItems, useOrders } from '@/data/use-orders';
 import { channelName } from '@/domain/channels';
+import { phoneKey } from '@/domain/customers';
 import { isInProgress, SELF_ORDER, stageLabel } from '@/domain/kitchen';
 import { paymentState, type PaymentEntry } from '@/domain/payment';
 import { parseTable, tableLabel, TAKEAWAY } from '@/domain/tables';
 import { fromDb, useDbQuery, type Outlet, type PaymentMethod, type Transaction } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
+import { openExternal } from '@/lib/native';
 import { rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import CancelOrderDialog from './components/CancelOrderDialog';
@@ -24,6 +27,13 @@ import PaymentDialog from './payment/PaymentDialog';
 type Filter = 'semua' | 'bayar' | 'serah';
 const dueOf = (b: Transaction) => b.total - (Number(b.adminFee) || 0);
 const placeOf = (b: Transaction) => channelName(b.channel) ?? (!b.tableNumber || b.tableNumber === TAKEAWAY ? TAKEAWAY : `${tableLabel(b.tableNumber)}${b.tableNumber.includes(' - ') ? `, ${parseTable(b.tableNumber).area}` : ''}`);
+
+/** Membuka WhatsApp dengan pesan yang sudah terisi. Kasir yang menekan kirim. */
+function tell(b: Transaction) {
+  const ready = b.kitchenStatus === 'siap';
+  const text = `Halo ${b.customerName ?? 'Kak'}, pesanan nomor ${b.queueNumber ?? b.receiptNumber} di ${b.outletName ?? 'outlet kami'} ${ready ? 'sudah siap' : 'sedang kami siapkan'}. Terima kasih.`;
+  void openExternal(`https://wa.me/${phoneKey(b.whatsapp)}?text=${encodeURIComponent(text)}`);
+}
 
 export default function ActiveOrders() {
   const { canEdit } = usePermissions();
@@ -127,7 +137,8 @@ export default function ActiveOrders() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end">
                     <span className={cn('text-sm tabular-nums', minutes >= 20 ? 'font-semibold text-red-700 dark:text-red-400' : 'text-muted-foreground')}>{minutes < 60 ? `${minutes} menit` : `${Math.floor(minutes / 60)} jam`}</span>
-                    <Button variant="ghost" className="-mr-2 h-11 w-11 p-0" aria-label={`Cetak ${b.queueNumber ?? b.receiptNumber}`} onClick={() => setPrinting(b)}><Printer className="!size-5" /></Button>
+                    <div className="-mr-2 flex">{b.whatsapp && <Button variant="ghost" className="h-11 w-11 p-0" aria-label={`Kabari ${b.customerName ?? b.receiptNumber} lewat WhatsApp`} onClick={() => tell(b)}><WhatsAppIcon className="!size-5" /></Button>}
+                    <Button variant="ghost" className="h-11 w-11 p-0" aria-label={`Cetak ${b.queueNumber ?? b.receiptNumber}`} onClick={() => setPrinting(b)}><Printer className="!size-5" /></Button></div>
                   </div>
                 </div>
                 <ul className="flex-1 space-y-1 border-y px-4 py-3 text-sm">

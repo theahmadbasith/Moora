@@ -37,6 +37,8 @@ const EN: Record<string, string> = {
   'Tampilkan kata sandi': 'Show password', 'Sembunyikan kata sandi': 'Hide password', 'Memproses…': 'Processing…',
   'Username dan kata sandi wajib diisi.': 'Username and password are required.',
   // Dashboard
+  'Akses cepat': 'Quick access', 'Transaksi terbaru': 'Latest transactions', 'Belum ada transaksi di periode ini.': 'No transactions in this period.', 'Lunas': 'Paid', 'Dibatalkan': 'Voided', 'Belum dibayar': 'Unpaid',
+  'Bentuk grafik': 'Chart type', 'Grafik batang': 'Bar chart', 'Grafik garis': 'Line chart', 'Layar Perangkat': 'Device Screen', 'Selalu menyala': 'Always on', 'Ikuti perangkat': 'Follow device',
   'Hari ini': 'Today', '7 hari': '7 days', '30 hari': '30 days', 'Periode': 'Period', 'Merek atau outlet': 'Brand or outlet',
   'Semua merek & outlet': 'All brands & outlets', 'Merek': 'Brand', 'Memuat data...': 'Loading data...', 'Transaksi': 'Transactions',
   'Rata-rata per transaksi': 'Average per transaction', 'Laba kotor': 'Gross profit', 'Diskon': 'Discounts', 'Grafik penjualan': 'Sales chart',

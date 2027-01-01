@@ -11,6 +11,7 @@ import { useOutletScope } from '@/data/scope';
 import type { OrderItem } from '@/data/orders';
 import { addLine, cartTotals, lineDiscount, linePrice, lineTotal, lineVariants, qtyOf, voucherProblem, voucherRule, type CartLine, type DiscountRule } from '@/domain/cart';
 import { channelMethodId, channelName, channelSetting, commissionOf, isChannel, type ChannelId } from '@/domain/channels';
+import { phoneKey, validPhone } from '@/domain/customers';
 import { needsKitchen, stageAfterSave } from '@/domain/kitchen';
 import { paymentState, type PaymentEntry } from '@/domain/payment';
 import { placeMissing, serviceMode, type ServiceMode } from '@/domain/service-mode';
@@ -22,6 +23,7 @@ export interface Draft {
   lines: Line[];
   editingId: string | null;
   customer: string;
+  whatsapp: string;
   table: string;
   remarks: string;
   channel: ChannelId | null;
@@ -30,7 +32,7 @@ export interface Draft {
   voucherCode: string | null;
   payments: PaymentEntry[];
 }
-const EMPTY: Draft = { outletId: '', lines: [], editingId: null, customer: '', table: TAKEAWAY, remarks: '', channel: null, channelRef: '', discount: null, voucherCode: null, payments: [] };
+const EMPTY: Draft = { outletId: '', lines: [], editingId: null, customer: '', whatsapp: '', table: TAKEAWAY, remarks: '', channel: null, channelRef: '', discount: null, voucherCode: null, payments: [] };
 const OUTLET_KEY = 'moora_active_outlet_id';
 
 function readDraft(): Draft {
@@ -159,6 +161,7 @@ function useCashierState() {
     if (!outlet) return 'Pilih outlet terlebih dahulu.';
     if (!draft.lines.length) return 'Keranjang masih kosong.';
     if (!draft.channel && placeMissing(mode, draft.table)) return 'Pilih nomor meja terlebih dahulu.';
+    if (!draft.channel && draft.whatsapp.trim() && !validPhone(draft.whatsapp)) return 'Nomor WhatsApp pelanggan belum benar.';
     for (const line of draft.lines) {
       const stock = stockOf(line.product.id!);
       if (qtyOf(draft.lines, line.product.id!) > stock) return `Stok ${line.product.name} tinggal ${Math.max(0, stock)}.`;
@@ -189,7 +192,7 @@ function useCashierState() {
       subtotal: totals.subtotal, discountType: draft.discount?.type ?? null, discountValue: draft.discount?.value ?? 0, discountAmount: totals.discount, voucherCode: draft.voucherCode,
       taxAmount: totals.tax, adminFee: pay.fee, taxAndService: totals.tax + pay.fee, total: pay.total, profit: totals.profit - commission,
       payments, paymentAmount: pay.paid, change: paid ? pay.change : 0, paymentMethodId: payments.at(-1)?.methodId ?? null,
-      customerName: draft.customer.trim() || null, tableNumber: draft.channel ? TAKEAWAY : draft.table.trim(), remarks: draft.remarks.trim() || null,
+      customerName: draft.customer.trim() || null, whatsapp: (!draft.channel && phoneKey(draft.whatsapp)) || null, tableNumber: draft.channel ? TAKEAWAY : draft.table.trim(), remarks: draft.remarks.trim() || null,
       channel: draft.channel, channelRef: draft.channel ? draft.channelRef.trim() || null : null, channelCommission: commission,
       status: paid ? 'lunas' : 'belum lunas', kitchenStatus: stageAfterSave(editing?.kitchenStatus, cooks, before !== after),
       ...(editing ? {} : { openedAt: now }), ...(paid ? { closedAt: now } : {}),
@@ -232,7 +235,7 @@ function useCashierState() {
     const rows = billItems.filter(i => String(i.transactionId) === String(bill.id));
     if (!rows.length) { toast.error('Isi pesanan belum termuat. Coba lagi sebentar.'); return false; }
     setDraft({
-      outletId, editingId: String(bill.id), customer: bill.customerName ?? '', table: bill.tableNumber || TAKEAWAY, remarks: bill.remarks ?? '',
+      outletId, editingId: String(bill.id), customer: bill.customerName ?? '', whatsapp: bill.whatsapp ?? '', table: bill.tableNumber || TAKEAWAY, remarks: bill.remarks ?? '',
       channel: isChannel(bill.channel) ? bill.channel : null, channelRef: bill.channelRef ?? '', voucherCode: bill.voucherCode ?? null,
       // Jumlah potongan dikunci sebagai nominal supaya aturan voucher yang berubah tidak mengubah tagihan lama.
       discount: bill.discountAmount > 0 ? (bill.voucherCode || !bill.discountType ? { type: 'nominal', value: bill.discountAmount } : { type: bill.discountType as DiscountRule['type'], value: bill.discountValue }) : null,

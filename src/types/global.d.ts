@@ -11,6 +11,7 @@ interface MooraNativeBridge {
   getInsets?: () => string;
   setSystemBars?: (payloadJson: string) => void;
   hideSplash?: () => void;
+  keepAwake?: (on: boolean) => void;
   vibrate?: (durationMs: number) => void;
 }
 

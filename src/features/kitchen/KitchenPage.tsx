@@ -41,14 +41,6 @@ export default function KitchenPage() {
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);
   }, []);
-  // Layar dapur tidak boleh padam saat menunggu pesanan.
-  useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null;
-    const hold = () => { if (document.visibilityState === 'visible') (navigator as any).wakeLock?.request('screen').then((l: any) => { lock = l; }).catch(() => {}); };
-    hold();
-    document.addEventListener('visibilitychange', hold);
-    return () => { document.removeEventListener('visibilitychange', hold); void lock?.release().catch(() => {}); };
-  }, []);
 
   const today = startOfDay(now).getTime();
   const since = useMemo(() => new Date(today), [today]);

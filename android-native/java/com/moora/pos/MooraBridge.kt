@@ -12,6 +12,7 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
 import android.util.Base64
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -129,6 +130,12 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
   @JavascriptInterface
   fun hideSplash() = activity.hideSplash()
 
+  @JavascriptInterface
+  fun keepAwake(on: Boolean) = activity.runOnUiThread {
+    val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+  }
+
   private fun cacheFile(name: String): File {
     val dir = File(activity.cacheDir, "shared").apply { mkdirs() }
     // Nama berkas berasal dari halaman web; buang jalur agar tidak menulis di luar folder ini.
@@ -157,6 +164,8 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
       .putExtra(Intent.EXTRA_TEXT, input.optString("text"))
       .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     if (input.optString("app") == "whatsapp") {
+      // Langsung membuka percakapan pelanggan bila nomornya dicatat.
+      input.optString("phone").takeIf { it.isNotEmpty() }?.let { intent.putExtra("jid", "$it@s.whatsapp.net") }
       // WhatsApp biasa didahulukan, lalu WhatsApp Business.
       listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { name ->
         runCatching { activity.startActivity(Intent(intent).setPackage(name)) }.isSuccess

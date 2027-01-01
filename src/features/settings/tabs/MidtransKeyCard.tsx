@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +31,7 @@ export default function MidtransKeyCard() {
   return (
     <form className="space-y-3 rounded-2xl border bg-card p-4" onSubmit={e => { e.preventDefault(); void save(); }}>
         <div className="flex items-start gap-3">
-          <KeyRound className="mt-0.5 size-4 shrink-0 text-primary" />
+          <img src="/ico/midtrans.svg" alt="" className="size-10 shrink-0 rounded-lg border bg-white object-contain p-1" />
           <div>
             <Label htmlFor="midtrans-key" className="text-sm font-medium">Kunci server Midtrans</Label>
             <p className="mt-0.5 text-xs text-muted-foreground">

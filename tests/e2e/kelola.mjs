@@ -168,6 +168,24 @@ await step('banner promo', async () => {
   await shot('banner');
 });
 
+await step('geser urutan dan nomor WhatsApp self order', async () => {
+  await go('/admin/settings?tab=pembayaran');
+  const rows = page.locator('[data-urut]');
+  const names = () => rows.locator('p.font-semibold').allTextContents();
+  const before = await names();
+  const from = await rows.nth(0).locator('[aria-hidden=true]').first().boundingBox();
+  const to = await rows.nth(1).boundingBox();
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, to.y + to.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await until('urutan metode', async () => (await names())[1] === before[0]);
+  await go('/admin/self-order/settings');
+  await button('Boleh diisi').click();
+  await until('pilihan nomor', async () => (await allDocs('outlets')).some(o => o.ask_whatsapp === 'opsional'));
+  await shot('self-order-nomor');
+});
+
 await step('info toko', async () => {
   await go('/admin/settings?tab=toko');
   await page.getByLabel('Telepon').fill('081234567890123');
@@ -190,7 +208,15 @@ await step('laporan dan Excel', async () => {
   await button('30 hari').click();
   await page.getByText('Laba bersih').first().waitFor();
   await shot('laporan');
+  await page.getByRole('group', { name: 'Isi grafik' }).getByRole('button', { name: 'Kategori' }).click();
+  await button('Grafik garis').click();
+  await page.getByText('Lima kategori teratas').waitFor();
+  await shot('laporan-garis');
+  await page.getByRole('heading', { name: 'Laba rugi' }).waitFor();
   await button('Cetak atau bagikan').click();
+  await dialog().locator('svg[aria-label="Lima kategori teratas"]').waitFor();
+  await page.getByText('Ubah pesan WhatsApp').click();
+  await page.getByLabel('Pesan WhatsApp', { exact: true }).fill('Laporan untuk pemilik');
   const file = page.waitForEvent('download');
   await button('Simpan Excel').click();
   assert.match((await file).suggestedFilename(), /^Laporan penjualan .*\.xlsx$/);
@@ -207,8 +233,10 @@ await step('voucher, pengeluaran, dan riwayat', async () => {
   await page.getByLabel('Kode').fill('uji10');
   await page.getByLabel('Potongan', { exact: true }).fill('10');
   await page.getByLabel(/^Berlaku sampai/).fill('2030-12-31');
+  await page.getByRole('switch', { name: 'Tampilkan di self order' }).click();
   await button('Simpan').click();
   const voucher = await until('voucher', async () => (await allDocs('vouchers')).find(v => v.code === 'UJI10'));
+  assert.equal(voucher.show_in_customer_app, true);
   assert.equal(voucher.valid_until, '2030-12-31T23:59:59+07:00');
   await shot('voucher');
   await go('/admin/expenses');

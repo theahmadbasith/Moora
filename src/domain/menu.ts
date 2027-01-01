@@ -52,3 +52,23 @@ export function resolveMenu<T extends CatalogProduct>(
   }
   return menu;
 }
+
+/** Batas untuk outlet yang masih memakai stok katalog, karena batasnya belum bisa diatur per outlet. */
+export const LOW_CATALOG_STOCK = 5;
+export interface LowStock { key: string; product: string; outlet: string; stock: number; unit: string }
+
+/** Barang yang sudah menyentuh batas stok di outletnya. Dipakai Beranda dan laporan stok. */
+export function lowStock(products: (Pick<CatalogProduct, 'id' | 'stock' | 'trackStock'> & { name: string; unit?: string })[], settings: OutletProduct[], outlets: { id?: string | number; name: string }[]): LowStock[] {
+  const counted = new Map(products.filter(p => p.trackStock !== false).map(p => [String(p.id), p]));
+  const shown = new Map(outlets.map(o => [String(o.id), o.name]));
+  const own = new Set(settings.map(s => String(s.outletId)));
+  const rows: LowStock[] = [];
+  for (const s of settings) {
+    const product = counted.get(String(s.productId));
+    const outlet = shown.get(String(s.outletId));
+    if (product && outlet && s.isActive && s.stock <= (s.minStock ?? 0)) rows.push({ key: outletProductId(s.outletId, s.productId), product: product.name, outlet, stock: s.stock, unit: product.unit ?? '' });
+  }
+  const shared = outlets.filter(o => !own.has(String(o.id)));
+  if (shared.length) for (const [id, p] of counted) if (p.stock <= LOW_CATALOG_STOCK) rows.push({ key: id, product: p.name, outlet: shared.length === 1 ? shared[0].name : 'Stok bersama', stock: p.stock, unit: p.unit ?? '' });
+  return rows.sort((a, b) => a.stock - b.stock || a.product.localeCompare(b.product));
+}

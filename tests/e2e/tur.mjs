@@ -1,5 +1,5 @@
 /** Membuka setiap menu untuk tiap peran di tablet, lalu memotretnya. */
-import { launch, open, report, PONSEL, TABLET, TEGAK } from './bantu.mjs';
+import { BASE, launch, open, report, PONSEL, TABLET, TEGAK } from './bantu.mjs';
 
 const browser = await launch();
 const problems = [];
@@ -20,7 +20,8 @@ const ALL = ['', '/cashier', '/orders', '/kitchen', '/qris', '/shifts', '/histor
 
 try {
   const login = await open(browser, null, { prefix: 'login' });
-  await login.go('/login'); await login.shot('tablet'); await login.context.close();
+  await login.page.goto(`${BASE}/login`); await login.page.waitForTimeout(600); await login.shot('pembuka');
+  await login.page.locator('#boot').waitFor({ state: 'detached' }); await login.shot('tablet'); await login.context.close();
   await Promise.all([
     tour('admin', ALL, { viewport: TABLET }),
     tour('kasir1', ['/admin/cashier', '/admin/orders', '/admin/shifts', '/admin/history', '/admin/customers', '/admin/qris'], { viewport: TEGAK, prefix: 'kasir-tegak' }),

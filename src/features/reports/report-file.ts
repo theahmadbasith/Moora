@@ -1,10 +1,10 @@
-import type { ReportDoc } from '@/domain/report';
+import type { CellKind, ReportDoc } from '@/domain/report';
 import { saveFile } from '@/lib/native';
 import { rp } from '@/lib/money';
 
 const day = (d: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }) => new Date(`${d}T12:00:00+07:00`).toLocaleDateString('id-ID', options);
 export const periodText = ({ from, to }: { from: string; to: string }) => (from === to ? day(from) : `${day(from)} sampai ${day(to)}`);
-export const cell = (value: string | number, kind?: 'money' | 'number') => (kind === 'money' ? rp(value) : typeof value === 'number' ? value.toLocaleString('id-ID') : value);
+export const cell = (value: string | number, kind?: CellKind) => (kind === 'money' ? rp(value) : kind === 'percent' && typeof value === 'number' ? `${value.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%` : typeof value === 'number' ? value.toLocaleString('id-ID') : value);
 export const reportName = (d: ReportDoc) => `${d.title} ${d.place} ${d.from}${d.to === d.from ? '' : ` - ${d.to}`}`.replace(/[\\/:*?"<>|]/g, '');
 export const reportText = (d: ReportDoc) => [`*${d.title}*`, d.place, periodText(d), '', ...d.facts.filter(f => f.value).map(f => `${f.label}: ${cell(f.value, f.money ? 'money' : 'number')}`)].join('\n');
 
@@ -27,7 +27,7 @@ export async function saveExcel(d: ReportDoc, store: string): Promise<boolean> {
   };
   const intro = [[store], [d.title], [d.place], [periodText(d)], []];
   add('Ringkasan', [...intro, ['Keterangan', 'Nilai'], ...d.facts.map(f => [f.label, f.value])], r => (d.facts[r - intro.length - 1]?.money ? MONEY : undefined), intro.length);
-  for (const t of d.tables) if (t.rows.length) add(t.title, [t.columns.map(c => c.label), ...t.rows, ...(t.total ? [t.total] : [])], (_, c) => (t.columns[c]?.kind === 'money' ? MONEY : undefined), 0);
+  for (const t of d.tables) if (t.rows.length) add(t.title, [t.columns.map(c => c.label), ...t.rows, ...(t.total ? [t.total] : [])], (_, c) => ({ money: MONEY, percent: '0.0"%"', number: undefined })[t.columns[c]?.kind ?? 'number'], 0);
   const bytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
   return saveFile(`${reportName(d)}.xlsx`, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }

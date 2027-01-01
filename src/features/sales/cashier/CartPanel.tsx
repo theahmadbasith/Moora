@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Armchair, Bike, Minus, Plus, ShoppingBag, StickyNote, Tag, Trash2, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { lineDiscount, lineTotal } from '@/domain/cart';
 import { activeChannels, channelName, CHANNELS, type ChannelId } from '@/domain/channels';
@@ -17,6 +18,7 @@ type Kind = 'bawa' | 'sini' | 'online';
 export default function CartPanel({ onEdit, onPay, onHold, className }: { onEdit: (line: Line) => void; onPay: () => void; onHold: () => void; className?: string }) {
   const { draft, patch, totals, count, mode, outlet, tables, bills, taxRate, markup, step, clear, busy, canSell } = useCashier();
   const [discount, setDiscount] = useState(false);
+  const [contact, setContact] = useState(false);
   const channels = activeChannels(outlet?.channels);
   const kind: Kind = draft.channel ? 'online' : draft.table === TAKEAWAY ? 'bawa' : 'sini';
   const editing = bills.find(b => String(b.id) === draft.editingId);
@@ -32,6 +34,7 @@ export default function CartPanel({ onEdit, onPay, onHold, className }: { onEdit
     if (id === 'sini') patch({ table: mode === 'meja' ? '' : DINE_IN, channel: null, channelRef: '' });
     if (id === 'online') patch({ table: TAKEAWAY, channel: draft.channel ?? channels[0] });
   };
+  const showPhone = kind !== 'online' && (contact || !!draft.whatsapp);
   const paid = draft.payments.reduce((n, p) => n + p.amount, 0);
 
   return (
@@ -69,7 +72,9 @@ export default function CartPanel({ onEdit, onPay, onHold, className }: { onEdit
           {kind === 'online'
             ? <Input aria-label={`Nomor pesanan ${channelName(draft.channel)}`} placeholder="No. pesanan" autoComplete="off" autoCapitalize="characters" maxLength={40} value={draft.channelRef} onChange={e => patch({ channelRef: e.target.value.toUpperCase() })} className="h-11 flex-1" />
             : <div className="relative flex-1"><User className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Nama pelanggan" placeholder="Nama pelanggan" autoComplete="off" maxLength={60} value={draft.customer} onChange={e => patch({ customer: e.target.value })} className="h-11 pl-9" /></div>}
+          {kind !== 'online' && !showPhone && <Button variant="outline" className="size-11 shrink-0 p-0" aria-label="Isi nomor WhatsApp pelanggan" onClick={() => setContact(true)}><WhatsAppIcon /></Button>}
         </div>
+        {showPhone && <div className="relative"><WhatsAppIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input autoFocus={contact} aria-label="Nomor WhatsApp pelanggan" placeholder="Nomor WhatsApp, contoh 0812..." type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={draft.whatsapp} onChange={e => patch({ whatsapp: e.target.value })} onBlur={() => setContact(false)} className="h-11 pl-9" /></div>}
       </div>
 
       <ul className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain">

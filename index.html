@@ -24,16 +24,21 @@
   <meta name="format-detection" content="telephone=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="Moora POS" />
-  <meta name="msapplication-TileColor" content="#2354b8" />
+  <meta name="msapplication-TileColor" content="#0983fc" />
   <!-- Tampilan awal: dipakai sampai React siap, dengan warna yang sama seperti splash Android. -->
   <style>
     html, body { margin: 0; background: #f6faff; }
     html.dark, html.dark body { background: #0b1424; }
-    #boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 28px; }
-    #boot img { width: 96px; height: 96px; }
-    #boot i { width: 26px; height: 26px; border: 3px solid rgb(35 84 184 / .2); border-top-color: #2354b8; border-radius: 50%; animation: boot .8s linear infinite; }
+    #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #f6faff; transition: opacity .25s; }
+    #boot.tutup { opacity: 0; pointer-events: none; }
+    #boot img { width: 153px; height: 153px; }
+    /* Splash Android sudah menampilkan kotak biru yang sama, jadi animasi menyambung tanpa kedip. */
+    #boot.native img { border-radius: 21.7%; background: linear-gradient(135deg, #1a95ff, #0670e8); }
+    #boot i { position: absolute; top: calc(50% + 116px); width: 26px; height: 26px; border: 3px solid rgb(35 84 184 / .2); border-top-color: #2354b8; border-radius: 50%; opacity: 0; animation: putar .8s linear infinite, muncul .3s 3.2s forwards; }
+    html.dark #boot { background: #0b1424; }
     html.dark #boot i { border-color: rgb(147 180 252 / .2); border-top-color: #93b4fc; }
-    @keyframes boot { to { transform: rotate(360deg); } }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    @keyframes muncul { to { opacity: 1; } }
   </style>
   <script>
     try {
@@ -45,7 +50,20 @@
   </script>
 </head>
 <body>
-  <div id="root"><div id="boot"><img src="/logo.svg" alt="Moora POS" /><i></i></div></div>
+  <div id="boot"><img src="/splash.svg" alt="Moora POS" /><i></i></div>
+  <div id="root"></div>
+  <script>
+    (function () {
+      var boot = document.getElementById('boot'), image = boot.querySelector('img'), native = window.MooraNative;
+      if (native) {
+        boot.className = 'native';
+        var show = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { native.hideSplash(); }); }); };
+        if (image.complete) show(); else image.onload = image.onerror = show;
+      }
+      // Pesan kesalahan tidak boleh tertutup bila aplikasi gagal mulai.
+      setTimeout(function () { boot.remove(); }, 10000);
+    })();
+  </script>
   <script type="module" src="/src/app/main.tsx"></script>
 </body>
 </html>

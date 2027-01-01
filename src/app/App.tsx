@@ -9,14 +9,15 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 import { readConfig } from '@/lib/app-config';
 import { closeTopLayer } from '@/lib/back';
 import { translate } from '@/lib/i18n';
-import { hideSplashScreen, initNativeShell } from '@/lib/native';
+import { closeBoot } from '@/lib/boot';
+import { initNativeShell } from '@/lib/native';
 
 const AdminApp = lazy(() => import('./AdminApp'));
 const Login = lazy(() => import('@/features/auth/Login'));
 
-/** Dilepas dari layar pembuka hanya setelah halaman pertama benar-benar tampil. */
+/** Layar pembuka ditutup hanya setelah halaman pertama benar-benar tampil. */
 function Ready() {
-  useEffect(() => { requestAnimationFrame(() => requestAnimationFrame(hideSplashScreen)); }, []);
+  useEffect(() => { requestAnimationFrame(() => requestAnimationFrame(closeBoot)); }, []);
   return null;
 }
 

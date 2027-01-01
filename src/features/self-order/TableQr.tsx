@@ -64,7 +64,7 @@ export default function TableQr() {
   const inArea = (area: string) => tables.filter(t => parseTable(t).area === area);
   // Tanpa nomor meja, satu QR dipakai bersama dan pesanan dipanggil dengan nomor antrian.
   const single = serviceMode(outlet) !== 'meja';
-  const cardProps = { single, storeName: store?.storeName || 'Moora POS', outletName: outlet.name, logo: store?.logo || '/logo.png' };
+  const cardProps = { single, storeName: store?.storeName || 'Moora POS', outletName: outlet.name, logo: store?.logo || '/logo.svg' };
 
   const save = async (next: { tables?: string[]; tableAreas?: string[] }, message: string): Promise<boolean> => {
     setBusy('save');
