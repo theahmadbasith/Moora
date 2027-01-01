@@ -54,10 +54,12 @@ export function voucherProblem(voucher: VoucherLike | undefined, lines: CartLine
   if (ids?.length && !lines.some(l => ids.map(String).includes(String(l.product.id)))) return 'Voucher ini tidak berlaku untuk menu di keranjang.';
   return null;
 }
-export function voucherExpired(voucher: VoucherLike, now = Date.now()): boolean {
+export function voucherUntil(voucher: VoucherLike): Date | null {
   const until = (voucher.validUntil as { toDate?: () => Date } | null)?.toDate?.() ?? voucher.validUntil;
-  return !!until && new Date(until as string).getTime() < now;
+  const date = until ? new Date(until as string) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
 }
+export const voucherExpired = (voucher: VoucherLike, now = Date.now()): boolean => (voucherUntil(voucher)?.getTime() ?? Infinity) < now;
 export const voucherRule = (v: VoucherLike): DiscountRule => ({ type: v.type === 'percentage' ? 'percentage' : 'nominal', value: Number(v.value) || 0, productIds: v.applicableProductIds });
 
 const sameVariants = (a: CartVariant[], b: CartVariant[]) => {

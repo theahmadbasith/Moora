@@ -26,7 +26,7 @@ await step('cara melayani dan lokasi outlet', async () => {
   await page.getByLabel('Koordinat atau tautan Google Maps').fill('https://www.google.com/maps/place/X/@-7.5,110.2,17z/data=!3d-7.481!4d110.219');
   await page.getByText('-7.481, 110.219').waitFor();
   await shot('lokasi');
-  await button(/Layanan/).click();
+  await page.getByRole('tab', { name: /Layanan/ }).click();
   await page.getByRole('radio', { name: /Kafe tanpa nomor meja/ }).check();
   await page.getByRole('switch', { name: 'GrabFood' }).click();
   await page.getByLabel('Kenaikan harga GrabFood').fill('15');
@@ -79,8 +79,9 @@ await step('stok keluar tidak boleh melebihi sisa', async () => {
 await step('stok opname', async () => {
   await page.getByRole('tab', { name: 'Stok Opname' }).click();
   await button('Mulai opname').click();
+  await page.getByRole('progressbar', { name: 'Kemajuan opname' }).waitFor();
   for (let i = 0; i < 3; i++) await scan(page, '8996001600269');
-  assert.equal(await page.getByLabel('Hitungan Air Mineral 600 ml', { exact: true }).inputValue(), '3');
+  await until('hitungan scan', async () => (await page.getByLabel('Hitungan Air Mineral 600 ml', { exact: true }).inputValue()) === '3');
   await page.getByLabel('Hitungan Air Mineral 600 ml', { exact: true }).fill('80');
   await page.keyboard.press('Enter');
   await page.getByText('Kurang 6').waitFor();
@@ -103,7 +104,7 @@ await step('label barcode', async () => {
   await go('/admin/barcode');
   await page.getByLabel('Cari barang').fill('air mineral');
   await page.getByRole('button', { name: /^Tambah Air Mineral/ }).first().click();
-  await page.getByLabel('Jumlah Air Mineral 600 ml').fill('12');
+  await page.getByLabel('Jumlah Air Mineral 600 ml', { exact: true }).fill('12');
   await button('Cetak 12 label').waitFor();
   await shot('barcode');
 });
@@ -122,6 +123,32 @@ await step('laporan dan Excel', async () => {
   await page.getByRole('button', { name: 'Stok', exact: true }).click();
   await page.getByText('Semua barang').waitFor();
   await shot('laporan-stok');
+});
+
+await step('voucher, pengeluaran, dan riwayat', async () => {
+  await go('/admin/vouchers');
+  await button('Buat voucher').click();
+  await page.getByLabel('Kode').fill('uji10');
+  await page.getByLabel('Potongan', { exact: true }).fill('10');
+  await page.getByLabel(/^Berlaku sampai/).fill('2030-12-31');
+  await button('Simpan').click();
+  const voucher = await until('voucher', async () => (await allDocs('vouchers')).find(v => v.code === 'UJI10'));
+  assert.equal(voucher.valid_until, '2030-12-31T23:59:59+07:00');
+  await shot('voucher');
+  await go('/admin/expenses');
+  await button('Catat pengeluaran').click();
+  await page.getByLabel('Untuk apa').fill('Beli es batu');
+  await page.getByLabel('Jumlah (Rp)').fill('35000');
+  await shot('pengeluaran-isi');
+  await button('Simpan').click();
+  const spent = await until('pengeluaran', async () => (await allDocs('expenses')).find(e => e.title === 'Beli es batu'));
+  assert.equal(spent.amount, 35000);
+  await shot('pengeluaran');
+  await go('/admin/history');
+  await page.getByRole('button', { name: /^Lihat / }).first().click();
+  await button('Struk dan cetak').waitFor();
+  await shot('riwayat');
+  await page.keyboard.press('Escape');
 });
 
 await step('tampilan struk', async () => {

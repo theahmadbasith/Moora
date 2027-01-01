@@ -150,7 +150,7 @@ try {
     await page.getByLabel('Uang di laci').fill('270000');
     await page.getByText('Uang pas').first().waitFor();
     await button('Tutup shift').click();
-    await page.getByText('Laporan tutup shift').waitFor();
+    await page.getByRole('heading', { name: 'Laporan tutup shift' }).waitFor();
     await shot('laporan-shift');
     const [shift] = await allDocs('shifts');
     assert.equal(shift.status, 'closed');

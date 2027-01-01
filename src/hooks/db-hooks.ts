@@ -156,25 +156,3 @@ export async function dbWriteMany(name: string, changes: { id?: string | number;
 
 /** Unggah gambar ke Cloudinary dan kembalikan alamatnya. */
 export const dbUploadFile = uploadToCloudinary;
-
-// ══════════════════════════════════════════════════════════
-//  Riwayat transaksi, dimuat bertahap
-// ══════════════════════════════════════════════════════════
-
-export function usePaginatedTransactions(step = 20) {
-  const scope = useOutletScope();
-  const [count, setCount] = useState(step);
-  const [data, setData] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    const source = query(collection(db, 'transactions'), ...(scope ? [where('outlet_id', '==', scope)] : []), orderBy('date', 'desc'), limit(count));
-    return onSnapshot(source, snap => {
-      setData(snap.docs.map(d => mapSnakeToCamel({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }) as Transaction));
-      setLoading(false);
-    }, error => { console.error('[riwayat]', error.message); setLoading(false); });
-  }, [scope, count]);
-
-  return { data, loading, hasMore: data.length >= count, loadMore: () => setCount(n => n + step) };
-}

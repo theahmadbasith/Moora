@@ -1,510 +1,111 @@
-import { useDbQuery, dbInsert, dbUpdate, dbDelete, type Expense, type ExpenseCategory, type PaymentMethod } from '@/hooks/db-hooks';
-import { useState, useMemo } from 'react';
-import {
-Wallet, Plus, Edit2, Trash2, Calendar as CalendarIcon, FilterX, Tag, Loader2
-} from 'lucide-react';
-import { RpIcon } from '@/components/ui/RpIcon';
-import ExpenseCategories from './ExpenseCategories';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-
-import { cn } from '@/lib/utils';
+import { useMemo, useState } from 'react';
+import { Loader2, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { format, startOfDay, subDays } from 'date-fns';
-import { id as idLocale } from 'date-fns/locale';
+import RangePicker from '@/components/RangePicker';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { CASH } from '@/data/payment-methods';
+import { useOutletScope } from '@/data/scope';
+import { jakartaDate } from '@/domain/dates';
+import { inRange, presets, type Range } from '@/domain/report';
+import { dbDelete, dbInsert, dbUpdate, useDbQuery, type Expense, type ExpenseCategory, type Outlet, type PaymentMethod } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
+import { digits, rp } from '@/lib/money';
+import ExpenseCategories, { sortCategories } from './ExpenseCategories';
 
-// ── Types & Helpers ────────────────────────────────────────────
-type RangePreset = 'today' | '7' | '30' | 'all';
-const RANGE_LABELS: Record<RangePreset, string> = {
-  today: 'Hari ini',
-  '7': '7 Hari',
-  '30': '30 Hari',
-  all: 'Semua',
-};
+const FIELD = 'mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base';
+const PICK = 'h-12 min-w-44 flex-1 rounded-xl border bg-card px-3 text-sm sm:flex-none';
 
-function rangeStart(r: RangePreset): Date | null {
-  const now = new Date();
-  switch (r) {
-    case 'today': return startOfDay(now);
-    case '7':     return startOfDay(subDays(now, 6));
-    case '30':    return startOfDay(subDays(now, 29));
-    default:      return null;
-  }
+export default function Expenses() {
+  const { canEdit } = usePermissions();
+  const edit = canEdit('expenses');
+  const scope = useOutletScope();
+  const all = useDbQuery<Expense>('expenses');
+  const rawCategories = useDbQuery<ExpenseCategory>('expenseCategories');
+  const categories = useMemo(() => sortCategories(rawCategories), [rawCategories]);
+  const methods = useDbQuery<PaymentMethod>('paymentMethods');
+  const outlets = useDbQuery<Outlet>('outlets');
+  const [range, setRange] = useState<Range>(() => presets()[3].range);
+  const [category, setCategory] = useState('');
+  const [outlet, setOutlet] = useState('');
+  const [form, setForm] = useState<Expense | 'baru' | null>(null);
+  const [remove, setRemove] = useState<Expense | null>(null);
+  const [manage, setManage] = useState(false);
+
+  const categoryOf = (e: Expense) => categories.find(c => String(c.id) === String(e.categoryId));
+  const list = all.filter(e => !e.isDeleted && inRange(e.date, range) && (!category || String(e.categoryId) === category) && (!outlet || String(e.outletId ?? '') === outlet))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  const drop = async () => {
+    try { await dbDelete('expenses', remove!.id!); toast.success('Pengeluaran dihapus.'); } catch (e) { toast.error((e as Error).message || 'Pengeluaran gagal dihapus.'); }
+  };
+  return (
+    <div className="space-y-4 pb-10">
+      <RangePicker value={range} onChange={setRange} />
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Kategori" className={PICK} value={category} onChange={e => setCategory(e.target.value)}><option value="">Semua kategori</option>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}</select>
+        {!scope && outlets.length > 1 && <select aria-label="Outlet" className={PICK} value={outlet} onChange={e => setOutlet(e.target.value)}><option value="">Semua outlet</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
+        {edit && <><Button variant="outline" className="h-12 sm:ml-auto" onClick={() => setManage(true)}><Tags />Kategori</Button><Button className="h-12" onClick={() => setForm('baru')}><Plus />Catat pengeluaran</Button></>}
+      </div>
+      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total pengeluaran, {list.length} catatan</p><p className="mt-1 text-3xl font-semibold tabular-nums">{rp(list.reduce((n, e) => n + (Number(e.amount) || 0), 0))}</p></div>
+      {!list.length ? <p className="rounded-2xl border border-dashed p-14 text-center text-sm text-muted-foreground">{all.length ? 'Tidak ada pengeluaran di periode atau saringan ini.' : 'Belum ada pengeluaran yang dicatat.'}</p> : (
+        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{list.map(e => {
+          const c = categoryOf(e);
+          return <li key={String(e.id)} className="flex flex-wrap items-center gap-3 p-3.5">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${c?.color ?? '#6B7280'}22` }}>{c?.icon ?? '📦'}</span>
+            <div className="min-w-44 flex-1"><p className="font-semibold">{e.title}</p><p className="text-sm text-muted-foreground">{[new Date(`${e.date.slice(0, 10)}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), c?.name ?? 'Lainnya', methods.find(m => String(m.id) === String(e.paymentMethodId))?.name, outlets.find(o => String(o.id) === String(e.outletId))?.name].filter(Boolean).join(', ')}</p>{e.notes && <p className="text-sm">{e.notes}</p>}</div>
+            <b className="tabular-nums">{rp(e.amount)}</b>
+            {edit && <div className="flex gap-2"><Button variant="outline" className="size-11 p-0" aria-label={`Ubah ${e.title}`} onClick={() => setForm(e)}><Pencil /></Button><Button variant="outline" className="size-11 p-0 text-destructive" aria-label={`Hapus ${e.title}`} onClick={() => setRemove(e)}><Trash2 /></Button></div>}
+          </li>;
+        })}</ul>
+      )}
+      {form && <Form expense={form === 'baru' ? null : form} categories={categories} methods={methods.length ? methods : [CASH]} outlets={outlets} scope={scope} onClose={() => setForm(null)} />}
+      {manage && <ExpenseCategories categories={categories} onClose={() => setManage(false)} />}
+      <AlertDialog open={!!remove} onOpenChange={on => !on && setRemove(null)}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus {remove?.title}?</AlertDialogTitle><AlertDialogDescription>Pengeluaran {rp(remove?.amount)} tidak lagi dihitung di laporan.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Kembali</AlertDialogCancel><AlertDialogAction onClick={() => void drop()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }
 
-const rp = (n: number) => `Rp ${(n || 0).toLocaleString('id-ID')}`;
+interface FormProps { expense: Expense | null; categories: ExpenseCategory[]; methods: PaymentMethod[]; outlets: Outlet[]; scope: string | null; onClose: () => void }
 
-// Preset colors/icons and seeding are managed by the ExpenseCategories component.
-
-export default function ExpensesPage() {
-  const { isAdmin, canView, canEdit } = usePermissions();
-  const canManage = isAdmin || canEdit('expenses');
-  const canViewExpenses = isAdmin || canView('expenses');
-
-  // ── Data ──────────────────────────────────────────────────────
-  const allExpenses = useDbQuery<Expense>('expenses') || [];
-  const allCategories = useDbQuery<ExpenseCategory>('expenseCategories') || [];
-  const paymentMethods = useDbQuery<PaymentMethod>('paymentMethods') || [];
-  const outlets = useDbQuery<any>('outlets') || [];
-
-  const activeCategories = useMemo(() => {
-    return allCategories
-      .filter(c => !c.isDeleted)
-      .sort((a, b) => {
-        if (a.order !== undefined && b.order !== undefined) return a.order - b.order;
-        if (a.createdAt && b.createdAt) return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        return String(a.id!).localeCompare(String(b.id!));
-      });
-  }, [allCategories]);
-
-  // ── Filter state ──────────────────────────────────────────────
-  const [range, setRange] = useState<RangePreset>('30');
-  const [filterCatId, setFilterCatId] = useState<string>('all');
-  const [filterOutlet, setFilterOutlet] = useState<string>('all');
-
-  // ── O(1) Lookup Maps ──────────────────────────────────────────
-  const categoryMap = useMemo(() => {
-    const map = new Map<string, ExpenseCategory>();
-    for (const c of activeCategories) map.set(String(c.id), c);
-    return map;
-  }, [activeCategories]);
-
-  const paymentMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of paymentMethods) map.set(String(p.id), p.name);
-    return map;
-  }, [paymentMethods]);
-
-  const getCat = (id: string | number) => categoryMap.get(String(id));
-  const getPaymentName = (id: string | number) => paymentMap.get(String(id)) ?? '-';
-
-  const filteredExpenses = useMemo(() => {
-    const start = rangeStart(range);
-    return allExpenses
-      .filter((e: any) => {
-        // Compare date strings directly — avoids new Date() timezone conversion.
-        // rangeStart returns a Date at local midnight; e.date is stored as 'yyyy-MM-dd'.
-        if (start && e.date < format(start, 'yyyy-MM-dd')) return false;
-        if (filterCatId !== 'all' && String(e.categoryId) !== filterCatId) return false;
-        if (filterOutlet !== 'all' && String(e.outletId || '') !== filterOutlet) return false;
-        return true;
-      })
-      .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0));
-  }, [allExpenses, range, filterCatId, filterOutlet]);
-
-  const totalAmount = useMemo(() => filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0), [filteredExpenses]);
-
-  // Pre-computed for empty-state check — avoids inline .filter() in JSX.
-  const activeExpensesCount = useMemo(() => allExpenses.length, [allExpenses]);
-
-  // ── Expense CRUD State ────────────────────────────────────────
-  const [expDialogOpen, setExpDialogOpen] = useState(false);
-  const [editingExp, setEditingExp] = useState<Expense | null>(null);
-  const [expTitle, setExpTitle] = useState('');
-  const [expCatId, setExpCatId] = useState('');
-  const [expAmount, setExpAmount] = useState('');
-  const [expPmId, setExpPmId] = useState('');
-  const [expDate, setExpDate] = useState('');
-  const [expNotes, setExpNotes] = useState('');
-  const [expOutletId, setExpOutletId] = useState<string>(() => localStorage.getItem('moora_active_outlet_id') || '');
-  const [expSaving, setExpSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
-
-  const openAddExp = () => {
-    setEditingExp(null);
-    setExpTitle('');
-    setExpCatId(activeCategories[0]?.id?.toString() ?? '');
-    setExpAmount('');
-    setExpPmId(paymentMethods[0]?.id?.toString() ?? '');
-    setExpDate(format(new Date(), 'yyyy-MM-dd'));
-    setExpNotes('');
-    setExpOutletId(localStorage.getItem('moora_active_outlet_id') || '');
-    setExpDialogOpen(true);
-  };
-
-  const openEditExp = (exp: any) => {
-    setEditingExp(exp);
-    setExpTitle(exp.title);
-    setExpCatId(String(exp.categoryId));
-    setExpAmount(String(exp.amount));
-    setExpPmId(String(exp.paymentMethodId));
-    // exp.date is stored as 'yyyy-MM-dd'; parse it as local date to avoid UTC shift.
-    setExpDate(exp.date?.slice(0, 10) ?? format(new Date(), 'yyyy-MM-dd'));
-    setExpNotes(exp.notes ?? '');
-    setExpOutletId(exp.outletId ? String(exp.outletId) : '');
-    setExpDialogOpen(true);
-  };
-
-  const handleSaveExp = async () => {
-    const trimTitle = expTitle.trim();
-    const numAmount = Number(expAmount);
-    if (!trimTitle) { toast.error('Judul wajib diisi'); return; }
-    if (!expCatId) { toast.error('Pilih kategori'); return; }
-    if (!numAmount || numAmount <= 0) { toast.error('Nominal harus lebih dari 0'); return; }
-    if (!expPmId) { toast.error('Pilih metode pembayaran'); return; }
-    if (!expDate) { toast.error('Pilih tanggal'); return; }
-    setExpSaving(true);
+function Form({ expense: old, categories, methods, outlets, scope, onClose }: FormProps) {
+  const [f, setF] = useState(() => ({
+    title: old?.title ?? '', amount: old?.amount ?? 0, date: old?.date.slice(0, 10) ?? jakartaDate(), notes: old?.notes ?? '',
+    categoryId: String(old?.categoryId ?? categories[0]?.id ?? ''), paymentMethodId: String(old?.paymentMethodId ?? methods[0].id),
+    outletId: String((old ? old.outletId : scope ?? localStorage.getItem('moora_active_outlet_id')) ?? ''),
+  }));
+  const [busy, setBusy] = useState(false);
+  const set = (part: Partial<typeof f>) => setF({ ...f, ...part });
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!f.amount) return void toast.error('Isi jumlah uangnya.');
+    const data = { ...f, title: f.title.trim(), notes: f.notes.trim(), outletId: f.outletId || null };
+    setBusy(true);
     try {
-      const payload: any = {
-        title: trimTitle,
-        categoryId: expCatId,
-        amount: numAmount,
-        paymentMethodId: expPmId,
-        // Store as a plain 'yyyy-MM-dd' string to avoid timezone conversion bugs.
-        // Converting to ISO (UTC) causes dates to shift for users in UTC+x timezones.
-        date: expDate.slice(0, 10),
-        notes: expNotes.trim() || undefined,
-        outletId: expOutletId || null,
-      };
-      if (editingExp?.id) {
-        await dbUpdate('expenses', editingExp.id, payload);
-        toast.success('Pengeluaran diperbarui');
-      } else {
-        await dbInsert('expenses', { ...payload, createdAt: new Date().toISOString() });
-        toast.success('Pengeluaran dicatat');
-      }
-      setExpDialogOpen(false);
-    } catch {
-      toast.error('Gagal menyimpan pengeluaran');
-    } finally {
-      setExpSaving(false);
-    }
+      await (old ? dbUpdate('expenses', old.id!, data) : dbInsert('expenses', { ...data, createdAt: new Date().toISOString() }));
+      toast.success('Pengeluaran disimpan.');
+      onClose();
+    } catch (err) { toast.error((err as Error).message || 'Pengeluaran gagal disimpan.'); } finally { setBusy(false); }
   };
-
-  const handleDeleteExp = async () => {
-    if (!deleteTarget?.id) return;
-    await dbDelete('expenses', deleteTarget.id);
-    toast.success('Pengeluaran dihapus');
-    setDeleteTarget(null);
-  };
-
-  // ── Category Management State ─────────────────────────────────
-  const [catModalOpen, setCatModalOpen] = useState(false);
-
-  if (!canViewExpenses) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center gap-4">
-        <div className="w-20 h-20 rounded-full bg-muted/50 flex items-center justify-center">
-          <Wallet className="w-10 h-10 text-muted-foreground/30" strokeWidth={1.5} />
-        </div>
-        <p className="text-muted-foreground text-sm">Anda tidak memiliki akses ke halaman ini.</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="pb-24 space-y-4 w-full animate-in fade-in duration-300">
-
-      {/* ── Actions ── */}
-      <div className={cn("grid gap-3 w-full", canManage ? "grid-cols-2 sm:flex sm:justify-end" : "grid-cols-1 sm:flex sm:justify-end")}>
-        <Button 
-          variant="outline" 
-          onClick={() => setCatModalOpen(true)} 
-          className="h-11 px-3 sm:px-4 rounded-xl font-bold border-primary/20 hover:bg-primary/5 hover:text-primary transition-all duration-200 text-foreground w-full sm:w-auto"
-        >
-          <Tag className="w-4 h-4 mr-2 text-primary shrink-0" />
-          <span className="truncate">Kelola Kategori</span>
-        </Button>
-        {canManage && (
-          <Button onClick={openAddExp} className="h-11 px-3 sm:px-5 rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-[0.98] w-full sm:w-auto">
-            <Plus className="w-5 h-5 mr-1.5 sm:mr-2 shrink-0" strokeWidth={3} />
-            <span className="truncate">Tambah Pengeluaran</span>
-          </Button>
-        )}
-      </div>
-
-      {/* ── Range Filter ── */}
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(RANGE_LABELS) as RangePreset[]).map(r => (
-          <button
-            key={r}
-            onClick={() => setRange(r)}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all',
-              range === r
-                ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                : 'border-border/60 bg-background text-muted-foreground hover:border-primary/40'
-            )}
-          >{RANGE_LABELS[r]}</button>
-        ))}
-      </div>
-
-      {/* ── Summary Card ── */}
-      <Card className="border-0 shadow-sm overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-warning/8 to-warning/3 pointer-events-none" />
-        <CardContent className="p-4 flex items-center gap-4 relative">
-          <div className="w-12 h-12 rounded-2xl bg-warning/15 text-warning flex items-center justify-center shrink-0 shadow-sm">
-            <RpIcon className="w-6 h-6" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-widest font-bold mb-0.5">
-              Total Pengeluaran · {RANGE_LABELS[range]}
-            </p>
-            <p className="text-2xl font-black text-foreground leading-none">{rp(totalAmount)}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{filteredExpenses.length} catatan</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Category / Outlet Filter ── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <Select value={filterCatId} onValueChange={setFilterCatId}>
-          <SelectTrigger className="h-10 flex-1 rounded-xl bg-background border-border/60">
-            <SelectValue placeholder="Filter kategori" />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl">
-            <SelectItem value="all">Semua Kategori</SelectItem>
-            {activeCategories.map(c => (
-              <SelectItem key={c.id} value={String(c.id)}>
-                {c.icon} {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {outlets.length > 0 && (
-          <Select value={filterOutlet} onValueChange={setFilterOutlet}>
-            <SelectTrigger className="h-10 w-full sm:w-56 rounded-xl bg-background border-border/60">
-              <SelectValue placeholder="Semua Outlet" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value="all">Semua Outlet</SelectItem>
-              {outlets.map((o: any) => (<SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>))}
-            </SelectContent>
-          </Select>
-        )}
-        {(filterCatId !== 'all' || filterOutlet !== 'all') && (
-          <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-xl" onClick={() => { setFilterCatId('all'); setFilterOutlet('all'); }}>
-            <FilterX className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-
-      {/* ── Expense List ── */}
-      {filteredExpenses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
-          <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center">
-            <Wallet className="w-8 h-8 text-muted-foreground/30" strokeWidth={1.5} />
-          </div>
-          <p className="text-sm text-muted-foreground font-medium">
-            {activeExpensesCount === 0
-              ? 'Belum ada pengeluaran tercatat'
-              : 'Tidak ada pengeluaran sesuai filter'}
-          </p>
-          {canManage && (
-            <Button variant="outline" size="sm" className="mt-2 rounded-xl border-primary/20 text-primary hover:bg-primary/5" onClick={openAddExp}>
-              <Plus className="w-4 h-4 mr-1.5" /> Catat Pengeluaran
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          {filteredExpenses.map(exp => {
-            const cat = getCat(exp.categoryId);
-            return (
-              <Card key={exp.id} className="border border-border/50 shadow-sm hover:shadow-md transition-all duration-200 rounded-2xl overflow-hidden">
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex items-start gap-3">
-                    {/* Icon */}
-                    <div
-                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-lg"
-                      style={{ backgroundColor: (cat?.color ?? '#6B7280') + '25' }}
-                    >
-                      {cat?.icon ?? '📦'}
-                    </div>
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold truncate">{exp.title}</p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
-                            {cat?.name ?? '—'} · {getPaymentName(exp.paymentMethodId)}{(exp as any).outletId ? ` · ${(outlets.find((o:any)=>String(o.id)===String((exp as any).outletId))?.name || 'Outlet')}` : ''}
-                          </p>
-                        </div>
-                        <p className="text-sm font-black text-warning shrink-0">-{rp(exp.amount)}</p>
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <CalendarIcon className="w-3.5 h-3.5" />
-                          <span>{format(new Date(exp.date), 'dd MMM yyyy', { locale: idLocale })}</span>
-                        </div>
-                        {canManage && (
-                          <div className="flex gap-1">
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 rounded-lg hover:bg-primary/10 hover:text-primary" onClick={() => openEditExp(exp)}>
-                              <Edit2 className="w-3 h-3" /> Edit
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 rounded-lg text-destructive hover:bg-destructive/10" onClick={() => setDeleteTarget(exp)}>
-                              <Trash2 className="w-3 h-3" /> Hapus
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                      {exp.notes && (
-                        <p className="text-[11px] text-muted-foreground mt-1.5 italic line-clamp-2">{exp.notes}</p>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ── Add/Edit Expense Dialog ── */}
-      <Dialog open={expDialogOpen} onOpenChange={setExpDialogOpen}>
-        <DialogContent className="max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-extrabold">
-              <div className="p-1.5 bg-warning/10 rounded-lg text-warning">
-                {editingExp ? <Edit2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              </div>
-              {editingExp ? 'Edit Pengeluaran' : 'Catat Pengeluaran'}
-            </DialogTitle>
-          </DialogHeader>
-
-          {(activeCategories.length === 0 || paymentMethods.length === 0) && (
-            <div className="rounded-xl bg-warning/10 border border-warning/30 p-3 text-xs text-foreground space-y-1">
-              {activeCategories.length === 0 && <p>⚠️ Belum ada kategori pengeluaran. Tambahkan via "Kelola Kategori".</p>}
-              {paymentMethods.length === 0 && <p>⚠️ Belum ada metode pembayaran. Tambahkan di Pengaturan.</p>}
-            </div>
-          )}
-
-          <div className="space-y-4 mt-1">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Judul *</Label>
-              <Input value={expTitle} onChange={e => setExpTitle(e.target.value)} placeholder="Contoh: Bayar listrik bulan ini" className="h-11 rounded-xl" maxLength={120} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Kategori *</Label>
-              <Select value={expCatId} onValueChange={setExpCatId}>
-                <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Pilih kategori" /></SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {activeCategories.map(c => (
-                    <SelectItem key={c.id} value={String(c.id)}>{c.icon} {c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5 flex flex-col">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Tanggal *</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      type="button"
-                      className={cn(
-                        "h-11 text-sm font-medium gap-2 rounded-xl border-border/60 bg-background shadow-sm hover:bg-muted w-full px-3 justify-start",
-                        expDate && "border-primary/50 text-primary bg-primary/5"
-                      )}
-                    >
-                      <CalendarIcon className="w-4 h-4 text-muted-foreground shrink-0" />
-                      <span className="truncate">
-                        {expDate ? (() => {
-                          const [y, m, d] = expDate.split('-').map(Number);
-                          return format(new Date(y, m - 1, d), 'dd MMM yyyy', { locale: idLocale });
-                        })() : 'Pilih Tanggal'}
-                      </span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 rounded-xl z-[10000]" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={expDate ? (() => {
-                        const [y, m, d] = expDate.split('-').map(Number);
-                        return new Date(y, m - 1, d);
-                      })() : undefined}
-                      onSelect={(date) => {
-                        if (date) {
-                          setExpDate(format(date, 'yyyy-MM-dd'));
-                        }
-                      }}
-                      initialFocus
-                      className="p-3"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nominal *</Label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">Rp</span>
-                  <Input type="number" inputMode="numeric" min={0} value={expAmount} onChange={e => setExpAmount(e.target.value)} placeholder="0" className="h-11 pl-10 rounded-xl font-mono" />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Metode Pembayaran *</Label>
-              <Select value={expPmId} onValueChange={setExpPmId}>
-                <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Pilih metode" /></SelectTrigger>
-                <SelectContent className="rounded-xl">
-                  {paymentMethods.map(pm => (
-                    <SelectItem key={pm.id} value={String(pm.id)}>{pm.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {outlets.length > 0 && (
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Outlet</Label>
-                <Select value={expOutletId || 'none'} onValueChange={(v) => setExpOutletId(v === 'none' ? '' : v)}>
-                  <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Pilih outlet" /></SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="none">Tanpa outlet / Umum</SelectItem>
-                    {outlets.map((o: any) => (<SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Catatan</Label>
-              <Textarea value={expNotes} onChange={e => setExpNotes(e.target.value)} placeholder="Opsional" rows={2} className="resize-none rounded-xl" />
-            </div>
-          </div>
-
-          <DialogFooter className="mt-2 gap-2 sm:gap-0">
-            <Button variant="outline" className="rounded-xl h-11 font-bold border-border/60" onClick={() => setExpDialogOpen(false)} disabled={expSaving}>Batal</Button>
-            <Button className="rounded-xl h-11 font-bold px-8 shadow-md active:scale-[0.98]" onClick={handleSaveExp} disabled={expSaving || activeCategories.length === 0 || paymentMethods.length === 0}>
-              {expSaving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Menyimpan...</> : (editingExp ? 'Simpan Perubahan' : 'Catat Pengeluaran')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Delete Expense AlertDialog ── */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={o => !o && setDeleteTarget(null)}>
-        <AlertDialogContent className="max-w-[360px] rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus pengeluaran?</AlertDialogTitle>
-            <AlertDialogDescription>
-              "{deleteTarget?.title}" ({deleteTarget && rp(deleteTarget.amount)}) akan dihapus dan tidak masuk laporan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="rounded-xl">Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteExp} className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground">Hapus</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* ── Kategori Pengeluaran Component (Drag & Drop) ── */}
-      <ExpenseCategories open={catModalOpen} onOpenChange={setCatModalOpen} />
-
-    </div>
+    <Dialog open onOpenChange={on => !on && onClose()}>
+      <DialogContent className="max-h-[94dvh] max-w-lg overflow-y-auto">
+        <DialogHeader className="text-left"><DialogTitle>{old ? 'Ubah pengeluaran' : 'Catat pengeluaran'}</DialogTitle><DialogDescription>Uang yang diambil dari laci saat shift dicatat di Shift & Kas.</DialogDescription></DialogHeader>
+        <form onSubmit={save} className="grid grid-cols-2 gap-4 text-sm font-medium">
+          <label className="col-span-2">Untuk apa<Input required maxLength={120} className={FIELD} value={f.title} onChange={e => set({ title: e.target.value })} /></label>
+          <label>Jumlah (Rp)<Input required inputMode="numeric" className={FIELD} value={f.amount ? f.amount.toLocaleString('id-ID') : ''} onChange={e => set({ amount: digits(e.target.value) })} /></label>
+          <label>Tanggal<Input required type="date" max={jakartaDate()} className={FIELD} value={f.date} onChange={e => set({ date: e.target.value })} /></label>
+          <label>Kategori<select className={FIELD} value={f.categoryId} onChange={e => set({ categoryId: e.target.value })}>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}<option value="">Lainnya</option></select></label>
+          <label>Dibayar dengan<select className={FIELD} value={f.paymentMethodId} onChange={e => set({ paymentMethodId: e.target.value })}>{methods.map(m => <option key={String(m.id)} value={String(m.id)}>{m.name}</option>)}</select></label>
+          {!scope && <label className="col-span-2">Outlet<select className={FIELD} value={f.outletId} onChange={e => set({ outletId: e.target.value })}><option value="">Umum, bukan outlet tertentu</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select></label>}
+          <label className="col-span-2">Catatan<Textarea rows={2} className="mt-1.5 text-base" value={f.notes} onChange={e => set({ notes: e.target.value })} /></label>
+          <Button type="submit" className="col-span-2 h-12 text-base" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Share2 } from 'lucide-react';
+import RangePicker, { segment } from '@/components/RangePicker';
 import SalesChart from '@/components/SalesChart';
 import { Button } from '@/components/ui/button';
 import { cashLookup } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
 import { useStock } from '@/data/stock';
 import { useOrderItems, useOrders } from '@/data/use-orders';
-import { jakartaDate } from '@/domain/dates';
 import { daysIn, endNoon, inRange, presets, salesReport, startOf, stockReport, type Range, type ReportDoc, type ReportItem, type ReportSale, type ReportTable } from '@/domain/report';
 import { salesSeries } from '@/domain/sales';
 import { useDbQuery, type Category, type Expense, type ExpenseCategory, type Outlet, type PaymentMethod, type Product } from '@/hooks/db-hooks';
@@ -20,32 +20,21 @@ const ROWS = 8;
 export default function Reports() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'stock' ? 'stock' : 'sales';
-  const choices = useMemo(() => presets(), []);
-  const [range, setRange] = useState<Range>(choices[2].range);
+  const [range, setRange] = useState<Range>(() => presets()[2].range);
   const scope = useOutletScope();
   const [chosen, setChosen] = useState('');
   const outlets = useDbQuery<Outlet>('outlets');
   const outletId = scope ?? chosen;
-  const today = jakartaDate();
   const place = outlets.find(o => String(o.id) === outletId)?.name ?? 'Semua outlet';
-  const pick = (part: Partial<Range>) => {
-    const next = { ...range, ...part };
-    // Tanggal yang terbalik digeser, bukan ditolak.
-    if (next.from && next.to) setRange(next.from > next.to ? (part.from ? { from: part.from, to: part.from } : { from: next.to, to: next.to }) : next);
-  };
   const view = { range, outletId, place, outlets };
-  const button = (on: boolean) => cn('h-10 whitespace-nowrap rounded-lg px-4 text-sm font-medium', on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted');
 
   return (
     <div className="space-y-4 pb-10">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Jenis laporan" className="flex rounded-xl border bg-card p-1">{(['sales', 'stock'] as const).map(k => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setParams({ tab: k }, { replace: true })} className={button(tab === k)}>{k === 'sales' ? 'Penjualan' : 'Stok'}</button>)}</div>
+        <div role="group" aria-label="Jenis laporan" className="flex rounded-xl border bg-card p-1">{(['sales', 'stock'] as const).map(k => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setParams({ tab: k }, { replace: true })} className={segment(tab === k)}>{k === 'sales' ? 'Penjualan' : 'Stok'}</button>)}</div>
         {!scope && outlets.length > 1 && <select aria-label="Outlet" value={chosen} onChange={e => setChosen(e.target.value)} className="h-12 min-w-48 rounded-xl border bg-card px-3 text-sm"><option value="">Semua outlet</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Periode" className="flex max-w-full overflow-x-auto rounded-xl border bg-card p-1">{choices.map(c => <button key={c.label} type="button" aria-pressed={c.range.from === range.from && c.range.to === range.to} onClick={() => setRange(c.range)} className={button(c.range.from === range.from && c.range.to === range.to)}>{c.label}</button>)}</div>
-        <div className="flex items-center gap-2 text-sm"><input type="date" aria-label="Dari tanggal" max={today} value={range.from} onChange={e => pick({ from: e.target.value })} className="h-12 rounded-xl border bg-card px-3" />sampai<input type="date" aria-label="Sampai tanggal" max={today} value={range.to} onChange={e => pick({ to: e.target.value })} className="h-12 rounded-xl border bg-card px-3" /></div>
-      </div>
+      <RangePicker value={range} onChange={setRange} />
       {tab === 'sales' ? <Sales {...view} /> : <Stock {...view} />}
     </div>
   );

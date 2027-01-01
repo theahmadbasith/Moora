@@ -71,11 +71,11 @@ export function salesReport(head: Head, sales: ReportSale[], items: ReportItem[]
     title: 'Laporan penjualan', ...head,
     facts: [
       { label: 'Penjualan', value: s.total, money: true, main: true }, { label: 'Laba bersih', value: s.profit - fee - expenses, money: true, main: true },
-      { label: 'Transaksi', value: s.count }, { label: 'Rata-rata per transaksi', value: s.average, money: true },
+      { label: 'Transaksi', value: s.count }, { label: 'Menu terjual', value: sum(products, p => p.qty) }, { label: 'Rata-rata per transaksi', value: s.average, money: true },
       { label: 'Harga menu', value: sum(paid, o => o.subtotal), money: true }, { label: 'Diskon', value: s.discount, money: true },
       { label: 'Pajak', value: sum(paid, o => o.taxAmount), money: true }, { label: 'Biaya layanan', value: sum(paid, o => o.adminFee ?? o.taxAndService), money: true },
       { label: 'Laba kotor', value: s.profit, money: true }, { label: 'Komisi ojek online', value: fee, money: true },
-      { label: 'Pengeluaran', value: expenses, money: true }, { label: 'Nilai dibatalkan', value: s.voidTotal, money: true },
+      { label: 'Pengeluaran', value: expenses, money: true }, { label: 'Transaksi dibatalkan', value: s.voids.length }, { label: 'Nilai dibatalkan', value: s.voidTotal, money: true },
     ],
     tables: [
       ranked('Metode pembayaran', 'Metode', s.methods),
