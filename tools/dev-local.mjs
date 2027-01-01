@@ -20,7 +20,7 @@ const server = await createServer({
 const { cleanAccess, grantList } = await server.ssrLoadModule('/src/domain/roles.ts');
 for (const { uid, outlets, ...account } of DEMO_ACCOUNTS) {
   const access = cleanAccess(account.role, outlets, {});
-  const email = `${uid}@akun.moora.invalid`;
+  const email = `${uid}@akun.moora`;
   await getAuth(app).createUser({ uid, email, password: 'password8' });
   seed[`accounts/${uid}`] = { ...account, outlet_ids: outlets, access, grants: grantList(access), whatsapp: '', is_active: true };
   seed[`usernames/${account.username}`] = { uid, email };

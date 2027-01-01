@@ -39,7 +39,7 @@ beforeEach(async () => {
   await root.doc('outlets/a').set({ name: 'A', code: 'A', is_active: true });
   await root.doc('outlets/b').set({ name: 'B', code: 'B', is_active: true });
   for (const [uid, username, role, outlets] of [['own', 'bos', 'owner', []], ['adm', 'admin', 'admin', []], ['k1', 'kasir1', 'kasir', ['a']]] as const) {
-    const email = `${uid}@akun.moora.invalid`;
+    const email = `${uid}@akun.moora`;
     await getAuth(app).createUser({ uid, email, password: PASSWORD });
     await root.doc(`accounts/${uid}`).set({ ...accountDoc(role, [...outlets]), username, name: username });
     await root.doc(`usernames/${username}`).set({ uid, email });
@@ -123,7 +123,7 @@ describe('accounts', () => {
       await login(name, PASSWORD);
       await expect(saveAccount({ ...account, outletIds: ['a'] })).rejects.toThrow('Akses ditolak.');
       await expect(updateDoc(doc(db, `accounts/${auth.currentUser!.uid}`), { role: 'admin' })).rejects.toThrow();
-      await expect(setDoc(doc(db, 'usernames/admin'), { uid: auth.currentUser!.uid, email: 'x@akun.moora.invalid' })).rejects.toThrow();
+      await expect(setDoc(doc(db, 'usernames/admin'), { uid: auth.currentUser!.uid, email: 'x@akun.moora' })).rejects.toThrow();
     }
     expect(await logins()).toBe(3);
   });
@@ -158,7 +158,7 @@ describe('accounts', () => {
     await expect(getDocs(collection(db, 'products'))).rejects.toThrow();
     const batch = writeBatch(db);
     batch.set(doc(db, 'accounts/k1'), { ...accountDoc('admin'), username: 'x' });
-    batch.set(doc(db, 'usernames/x'), { uid: 'k1', email: 'x@akun.moora.invalid' });
+    batch.set(doc(db, 'usernames/x'), { uid: 'k1', email: 'x@akun.moora' });
     await expect(batch.commit()).rejects.toThrow();
   });
   it('replaces a forgotten password and cuts off the old login', async () => {

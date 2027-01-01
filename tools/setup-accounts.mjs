@@ -83,7 +83,7 @@ for (const [uid, user] of users) {
   if (!hashed && (stored.startsWith('sha256:') || stored.length < 6)) { skip('format kata sandi lama tidak didukung. Buat ulang akunnya'); continue; }
   taken.add(username);
   if (apply) {
-    const email = `${randomUUID()}@akun.moora.invalid`;
+    const email = `${randomUUID()}@akun.moora`;
     if (hashed) {
       const result = await auth.importUsers([{ uid, email, passwordHash: Buffer.from(stored) }], { hash: { algorithm: 'BCRYPT' } });
       if (result.failureCount) { skip(result.errors[0].error.message); continue; }
@@ -101,7 +101,7 @@ for (const [uid, user] of users) {
 if (ownerName) {
   if (taken.has(ownerName)) stop(`Username ${ownerName} sudah dipakai.`);
   if (apply) {
-    const email = `${randomUUID()}@akun.moora.invalid`;
+    const email = `${randomUUID()}@akun.moora`;
     const { uid } = await auth.createUser({ email, password: ownerPassword });
     await save(uid, email, accountData('owner', [], { username: ownerName, name: ownerName, is_active: true }));
   }

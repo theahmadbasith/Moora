@@ -56,7 +56,7 @@ interface NewLogin { uid: string; email: string }
  */
 function withNewLogin<T>(password: string, save: (login: NewLogin) => Promise<T>): Promise<T> {
   return withSecondAuth(async second => {
-    const email = `${crypto.randomUUID()}@akun.moora.invalid`;
+    const email = `${crypto.randomUUID()}@akun.moora`;
     const { user } = await createUserWithEmailAndPassword(second, email, password);
     try { return await save({ uid: user.uid, email }); } catch (e) {
       await user.delete().catch(err => console.error('[accounts] login sisa', err));
