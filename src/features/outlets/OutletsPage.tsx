@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Segmented } from '@/components/ui/segmented';
 import { Card, EmptyState, StatusPill } from '@/components/ui/surface';
-import { readableOn } from '@/domain/color';
+import { badgeInk } from '@/domain/color';
 import { mapsUrl, pointOf } from '@/domain/geo';
 import { channelName, activeChannels } from '@/domain/channels';
 import { SERVICE_MODES, serviceMode } from '@/domain/service-mode';
@@ -97,7 +97,7 @@ export default function OutletsPage() {
       {groups.map(({ brand, items }) => (
         <section key={brand?.id ?? 'none'} aria-label={brand?.name ?? 'Belum punya merek'}>
           <header className="mb-2 flex items-center gap-3 px-1">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl text-base font-bold" style={{ background: brand?.color ?? '#64748b', color: readableOn(brand?.color ?? '#64748b') }}>{brand?.name[0]?.toUpperCase() ?? '?'}</span>
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl text-base font-bold" style={{ background: brand?.color ?? '#64748b', color: badgeInk(brand?.color ?? '#64748b') }}>{brand?.name[0]?.toUpperCase() ?? '?'}</span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-semibold leading-tight">{brand?.name ?? 'Belum punya merek'}</h2>
               <p className="truncate text-sm text-muted-foreground">{brand ? `${items.length} outlet` : 'Buka tiap outlet untuk memilih mereknya'}</p>

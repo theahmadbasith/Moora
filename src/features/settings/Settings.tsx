@@ -42,11 +42,11 @@ export default function Settings() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tabs.map(tab => (
           <button key={tab.id} type="button" onClick={() => setParams({ tab: tab.id })}
-            className="flex items-center gap-4 rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-primary/5">
+            className="flex items-center gap-3.5 rounded-2xl border bg-card p-4 text-left shadow-card transition-colors hover:border-primary/40 hover:bg-primary/5">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><tab.icon className="size-5" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{t(tab.label)}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{t(tab.note)}</span>
+              <span className="block font-semibold">{t(tab.label)}</span>
+              <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{t(tab.note)}</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </button>
@@ -56,12 +56,12 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 pb-10">
       <div className="flex items-center gap-3">
-        <button type="button" aria-label={t('Kembali ke pengaturan')} onClick={() => setParams({})} className="grid size-10 shrink-0 place-items-center rounded-lg border bg-card hover:bg-muted"><ArrowLeft className="size-5" /></button>
+        <button type="button" aria-label={t('Kembali ke pengaturan')} onClick={() => setParams({})} className="grid size-11 shrink-0 place-items-center rounded-xl border bg-card hover:bg-accent"><ArrowLeft className="size-5" /></button>
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold">{t(active.label)}</h2>
-          <p className="truncate text-xs text-muted-foreground">{t(active.note)}</p>
+          <h2 className="truncate text-lg font-semibold leading-tight">{t(active.label)}</h2>
+          <p className="truncate text-sm text-muted-foreground">{t(active.note)}</p>
         </div>
       </div>
       <Suspense key={active.id} fallback={<PageSkeleton />}>

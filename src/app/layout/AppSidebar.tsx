@@ -9,7 +9,7 @@ import { useBackClose } from '@/lib/back';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { isActivePath, useNavGroups, type NavGroup, type NavItem } from './nav';
-import { initials } from './initials';
+import { initials } from '@/lib/initials';
 import { useDrawerDrag } from './use-drawer-drag';
 
 interface Props {
@@ -119,8 +119,8 @@ export default function AppSidebar({ hidden, mini, light, mobileOpen, storeName,
                 enterKeyHint="go"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label={t('Cari menu')}
-                placeholder={t('Cari menu')}
+                aria-label={t('Cari halaman')}
+                placeholder={t('Cari halaman')}
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 onKeyDown={event => {

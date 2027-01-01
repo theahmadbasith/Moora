@@ -1,8 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardCheck, MinusCircle, PlusCircle, Truck } from 'lucide-react';
+import { Segmented } from '@/components/ui/segmented';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useT } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import Opname from './stock/Opname';
 import StockMoves from './stock/StockMoves';
 import SupplierPage from './Supplier';
@@ -21,13 +21,15 @@ export default function Inventory() {
   const tabs = TABS.filter(tab => canView(tab.module));
   const active = tabs.find(tab => tab.id === params.get('tab')) ?? tabs[0];
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label="Manajemen stok" className="flex gap-1 overflow-x-auto rounded-2xl bg-muted p-1.5 scrollbar-hide">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" role="tab" aria-selected={active?.id === id} onClick={() => setParams({ tab: id })}
-            className={cn('flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-medium', active?.id === id ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground')}><Icon className="size-4 shrink-0" />{t(label)}</button>
-        ))}
-      </div>
+    <div className="space-y-4 pb-10">
+      <Segmented
+        as="tab"
+        fill
+        label="Manajemen stok"
+        value={active?.id ?? 'stock-in'}
+        onChange={id => setParams({ tab: id })}
+        options={tabs.map(({ id, label, icon: Icon }) => ({ value: id, label: t(label), icon: <Icon /> }))}
+      />
       {active?.id === 'stock-in' && <StockMoves key="in" kind="in" />}
       {active?.id === 'stock-out' && <StockMoves key="out" kind="out" />}
       {active?.id === 'opname' && <Opname />}

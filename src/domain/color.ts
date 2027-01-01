@@ -54,3 +54,6 @@ export function contrast(a: string, b: string): number {
 
 /** Warna tulisan yang paling terbaca di atas warna ini. */
 export const readableOn = (background: string): '#ffffff' | '#0f172a' => (contrast('#ffffff', background) >= contrast('#0f172a', background) ? '#ffffff' : '#0f172a');
+
+/** Warna huruf besar di lencana merek. Batas kontrasnya lebih longgar daripada tulisan biasa, jadi putih dipakai lebih sering. */
+export const badgeInk = (background: string): '#ffffff' | '#0f172a' => (contrast('#ffffff', background) >= 3 ? '#ffffff' : '#0f172a');

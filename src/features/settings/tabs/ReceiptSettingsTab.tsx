@@ -1,10 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Bold, ImagePlus, Italic, Loader2, Printer, Trash2, Underline } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { SwitchRow } from '@/components/ui/field';
+import { FileButton } from '@/components/ui/file-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ChoiceTiles } from '@/components/ui/segmented';
 import { Slider } from '@/components/ui/slider';
+import { SectionCard } from '@/components/ui/surface';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { readReceiptConfig, storeReceiptConfig, type FooterBlock, type LineStyle, type ReceiptConfig } from '@/domain/receipt';
@@ -25,11 +29,12 @@ const SAMPLE_ITEMS = [
   { productName: 'Nasi Goreng Kampung', quantity: 1, price: 28000, subtotal: 28000 },
 ];
 
-function Choice<T extends string>({ legend, value, options, onChange }: { legend: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+function Choice<T extends string>({ legend, value, options, onChange }: { legend: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
   return (
-    <fieldset><legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-2">{options.map(([id, label]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={cn('h-11 min-w-20 flex-1 whitespace-nowrap rounded-xl border px-3 text-sm font-medium', value === id ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent')}>{label}</button>)}</div>
-    </fieldset>
+    <div>
+      <p className="mb-2 text-sm font-medium">{legend}</p>
+      <ChoiceTiles label={legend} columns={options.length as 2 | 3 | 4} value={value} onChange={onChange} options={options.map(([id, label]) => ({ value: id, label }))} />
+    </div>
   );
 }
 
@@ -40,7 +45,6 @@ export default function ReceiptSettings({ storeSettings, hasEditAccess }: { stor
   const set = (patch: Partial<ReceiptConfig>) => setDraft({ ...c, ...patch });
   const [saving, setSaving] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const slip = useSlip('Contoh-Struk', receiptPrinter);
 
   const save = async () => {
@@ -75,8 +79,8 @@ export default function ReceiptSettings({ storeSettings, hasEditAccess }: { stor
             {c.footerType === 'qrcode' ? <div className="space-y-2"><Label htmlFor="qr-struk">Tautan di QR</Label><Input id="qr-struk" inputMode="url" className="h-12 text-base" placeholder="https://instagram.com/tokoanda" value={c.footerQr} onChange={e => set({ footerQr: e.target.value })} /></div> : (
               <div className="flex items-center gap-2">
                 {c.footerImage && <img src={c.footerImage} alt="Gambar bawah struk" className="h-14 w-14 rounded-lg border bg-white object-contain" />}
-                <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => picker.current?.click()}><ImagePlus />{c.footerImage ? 'Ganti gambar' : 'Pilih gambar'}</Button>
-                {c.footerImage && <Button type="button" variant="outline" className="h-11 w-11 p-0 text-destructive" aria-label="Hapus gambar" onClick={() => set({ footerImage: '' })}><Trash2 /></Button>}
+                <FileButton label={c.footerImage ? 'Ganti gambar' : 'Pilih gambar'} icon={<ImagePlus />} className="flex-1" onPick={setFile} />
+                {c.footerImage && <Button type="button" variant="outline" className="size-12 p-0 text-destructive" aria-label="Hapus gambar" onClick={() => set({ footerImage: '' })}><Trash2 /></Button>}
               </div>
             )}
           </div>
@@ -86,17 +90,17 @@ export default function ReceiptSettings({ storeSettings, hasEditAccess }: { stor
   };
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[1fr_29rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_29rem]">
       <fieldset disabled={!hasEditAccess || saving} className="min-w-0 space-y-4">
-        <section className="space-y-5 rounded-2xl border bg-card p-5">
+        <SectionCard title="Tampilan" bodyClassName="space-y-5">
           <Choice legend="Tata letak" value={c.template} options={[['fnb', 'Kafe'], ['classic', 'Klasik'], ['minimarket', 'Minimarket'], ['minimalis', 'Ringkas']]} onChange={template => set({ template })} />
           <Choice legend="Lebar kertas" value={c.paper} options={[['58mm', '58 mm'], ['80mm', '80 mm']]} onChange={paper => set({ paper })} />
           <Choice legend="Huruf" value={c.font} options={[['monospace', 'Mono'], ['courier', 'Courier'], ['sans-serif', 'Biasa'], ['receipt-font', 'Rapat']]} onChange={font => set({ font })} />
           <div><Label id="ukuran-huruf" className="mb-3 block">Ukuran huruf {c.size}</Label><Slider aria-labelledby="ukuran-huruf" min={9} max={18} step={1} value={[c.size]} onValueChange={([size]) => set({ size })} /></div>
           <Choice legend="Jarak baris" value={c.lineHeight} options={[['tight', 'Rapat'], ['normal', 'Sedang'], ['relaxed', 'Longgar']]} onChange={lineHeight => set({ lineHeight })} />
-          <label className="flex items-center justify-between gap-4 text-sm"><span><b className="block">Logo toko</b><span className="text-muted-foreground">{storeSettings.logo ? 'Dicetak hitam putih di bagian atas' : 'Unggah logo di Informasi Toko'}</span></span><Switch aria-label="Logo toko" checked={c.showLogo} disabled={!storeSettings.logo} onCheckedChange={showLogo => set({ showLogo })} /></label>
-        </section>
-        <section className="space-y-3 rounded-2xl border bg-card p-5"><h3 className="font-semibold">Bagian bawah struk</h3><ul className="space-y-3">{c.order.map(block)}</ul></section>
+          <SwitchRow label="Logo toko" note={storeSettings.logo ? 'Dicetak hitam putih di bagian atas' : 'Unggah logo di Informasi Toko'} checked={c.showLogo} disabled={!storeSettings.logo} onChange={showLogo => set({ showLogo })} />
+        </SectionCard>
+        <SectionCard title="Bagian bawah struk"><ul className="space-y-3">{c.order.map(block)}</ul></SectionCard>
       </fieldset>
       <section aria-label="Pratinjau struk" className="space-y-3 rounded-2xl border bg-card p-4 lg:sticky lg:top-0">
         <div className="max-h-[60vh] overflow-auto rounded-xl bg-muted p-3 lg:max-h-[calc(100dvh-16rem)]"><ReceiptPaper ref={slip.ref} config={c} store={storeSettings} order={SAMPLE} items={SAMPLE_ITEMS} methodName="Tunai" /></div>
@@ -105,7 +109,6 @@ export default function ReceiptSettings({ storeSettings, hasEditAccess }: { stor
           <Button className="h-12 flex-1" disabled={!hasEditAccess || !draft || saving} onClick={() => void save()}>{saving && <Loader2 className="animate-spin" />}Simpan</Button>
         </div>
       </section>
-      <input ref={picker} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f); }} />
       <PhotoCropModal open={!!file} onOpenChange={open => !open && setFile(null)} file={file} onCropped={footerImage => { set({ footerImage, footerType: 'image' }); setFile(null); }} />
     </div>
   );

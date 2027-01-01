@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
+import { AmountField } from '@/components/ui/amount-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,10 +67,7 @@ export default function LineDialog({ product, line, onClose }: { product: Produc
           </div>
           <div>
             <Label htmlFor="potongan-menu" className="mb-2 block font-semibold">Potongan untuk menu ini</Label>
-            <div className="flex gap-2">
-              <div className="flex shrink-0 rounded-lg border p-1">{(['nominal', 'percentage'] as const).map(k => <button key={k} type="button" aria-pressed={type === k} onClick={() => { setType(k); setValue(0); }} className={cn('h-10 w-12 rounded-md text-sm font-semibold', type === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}>{k === 'nominal' ? 'Rp' : '%'}</button>)}</div>
-              <Input id="potongan-menu" inputMode="numeric" className="h-12 text-base" placeholder="0" value={value ? value.toLocaleString('id-ID') : ''} onChange={e => setValue(type === 'percentage' ? Math.min(100, digits(e.target.value)) : digits(e.target.value))} />
-            </div>
+            <AmountField id="potongan-menu" label="Potongan untuk menu ini" type={type} value={value} onChange={(unit, amount) => { setType(unit); setValue(amount); }} />
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3 border-t p-4">

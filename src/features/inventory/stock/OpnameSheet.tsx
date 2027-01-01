@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CheckCheck, Loader2, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCheck, Loader2, Minus, PackageSearch, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Segmented } from '@/components/ui/segmented';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
+import { EmptyState } from '@/components/ui/surface';
 import { dropOpname, finishOpname, saveCount, type Opname } from '@/data/stock';
 import { lineGap, opnameLines, opnameSummary, type OpnameLine } from '@/domain/opname';
 import { useDbQuery, type Category, type Product } from '@/hooks/db-hooks';
@@ -70,12 +72,12 @@ export default function OpnameSheet({ opname, products, place, editable, onClose
       </header>
       <div role="progressbar" aria-valuenow={s.counted} aria-valuemax={s.total} aria-label="Kemajuan opname" className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-[width]" style={{ width: `${s.total ? (s.counted / s.total) * 100 : 0}%` }} /></div>
       <ProductFinder products={products} onPick={scanned} filter={text} onFilter={setText} />
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide">
-        {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={cn('h-11 shrink-0 rounded-full border px-4 text-sm', view === id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card')}>{label}{id === 'gap' && s.less + s.more > 0 && ` ${s.less + s.more}`}</button>)}
-        <SelectBox label="Saring kategori" className="ml-auto shrink-0" value={category} onChange={value => setCategory(value)} options={optionsOf(categories, 'Semua kategori')} />
+      <div className="flex flex-wrap gap-2">
+        <Segmented label="Saring hitungan" value={view} onChange={setView} options={VIEWS.map(([value, label]) => ({ value, label, count: value === 'all' ? s.total : value === 'todo' ? s.total - s.counted : s.less + s.more }))} />
+        <SelectBox label="Saring kategori" className="sm:ml-auto sm:w-56" value={category} onChange={value => setCategory(value)} options={optionsOf(categories, 'Semua kategori')} />
       </div>
-      {!shown.length ? <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">{view === 'todo' ? 'Semua barang sudah dihitung.' : view === 'gap' ? 'Belum ada selisih.' : 'Barang tidak ditemukan.'}</p>
-        : <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{shown.map(l => <CountRow key={l.productId} line={l} active={last === l.productId} editable={editable} onCount={n => count(l.productId, n)} />)}</ul>}
+      {!shown.length ? <EmptyState icon={PackageSearch} title={view === 'todo' ? 'Semua barang sudah dihitung' : view === 'gap' ? 'Belum ada selisih' : 'Barang tidak ditemukan'} />
+        : <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">{shown.map(l => <CountRow key={l.productId} line={l} active={last === l.productId} editable={editable} onCount={n => count(l.productId, n)} />)}</ul>}
 
       <Dialog open={confirm === 'finish'} onOpenChange={o => !o && setConfirm(null)}>
         <DialogContent className="max-w-md">
@@ -87,10 +89,7 @@ export default function OpnameSheet({ opname, products, place, editable, onClose
           <Button className="h-14 text-base" disabled={busy} onClick={() => void finish()}>{busy && <Loader2 className="animate-spin" />}Selesaikan dan betulkan stok</Button>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={confirm === 'drop'} onOpenChange={o => !o && setConfirm(null)}>
-        <AlertDialogContent className="max-w-sm"><AlertDialogHeader><AlertDialogTitle>Buang opname ini?</AlertDialogTitle><AlertDialogDescription>{s.counted} hitungan akan hilang. Stok tidak berubah.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => void dropOpname(opname.id).then(onClose, e => toast.error(e.message))}>Buang</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-      </AlertDialog>
+      {confirm === 'drop' && <ConfirmDialog title="Buang opname ini?" note={`${s.counted} hitungan akan hilang. Stok tidak berubah.`} action="Buang" onConfirm={() => dropOpname(opname.id).then(onClose)} onClose={() => setConfirm(null)} />}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Banknote, Check, CreditCard, Delete, Landmark, Loader2, Minus, Plus, QrCode, Smartphone, Trash2 } from 'lucide-react';
+import { Check, Delete, Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import PaymentLogo from '@/components/PaymentLogo';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CASH, isCashMethod } from '@/data/payment-methods';
@@ -29,7 +30,6 @@ interface Props {
   onClose: () => void;
 }
 type Split = 'penuh' | 'rata' | 'menu';
-const ICONS: Record<string, typeof Banknote> = { tunai: Banknote, qris: QrCode, transfer: Landmark, 'e-wallet': Smartphone };
 
 export default function PaymentDialog({ due, subtotal, lines, initialPayments, methods, outlet, customerName, busy, onPayments, onSettle, onHold, onClose }: Props) {
   const choices = useMemo(() => (methods.some(isCashMethod) ? methods : [CASH, ...methods]), [methods]);
@@ -154,10 +154,10 @@ export default function PaymentDialog({ due, subtotal, lines, initialPayments, m
           </div>
           {!state.settled && (
             <div className="space-y-4 p-5 max-md:pt-0">
-              <div role="radiogroup" aria-label="Metode pembayaran" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div role="radiogroup" aria-label="Metode pembayaran" className={cn('grid grid-cols-2 gap-2', choices.length % 2 && 'sm:grid-cols-3')}>
                 {choices.map(m => {
-                  const Icon = ICONS[m.category] ?? CreditCard; const on = String(m.id) === methodId;
-                  return <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => { setMethodId(String(m.id)); setReceived(''); }} className={cn('flex h-14 items-center gap-2.5 rounded-xl border px-3.5 text-left text-sm font-medium leading-tight', on ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent')}><Icon className="size-5 shrink-0" /><span className="line-clamp-2">{m.name}</span></button>;
+                  const on = String(m.id) === methodId;
+                  return <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => { setMethodId(String(m.id)); setReceived(''); }} className={cn('flex h-14 items-center gap-3 rounded-xl border px-3 text-left text-sm font-medium leading-tight', on ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent')}><PaymentLogo method={m} /><span className="line-clamp-2">{m.name}</span></button>;
                 })}
               </div>
               {cash ? (

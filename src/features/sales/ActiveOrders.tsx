@@ -1,24 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
-import { Check, ChefHat, ClipboardList, Pencil, Printer, StickyNote, Trash2 } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
-import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
+import { EmptyState } from '@/components/ui/surface';
 import { advanceOrder, cancelOrder, updateOrder } from '@/data/order-service';
 import { useModuleAccess } from '@/data/features';
 import { useOrderItems, useOrders } from '@/data/use-orders';
-import { channelName } from '@/domain/channels';
-import { phoneKey } from '@/domain/customers';
-import { isInProgress, SELF_ORDER, stageLabel } from '@/domain/kitchen';
+import { isInProgress } from '@/domain/kitchen';
 import { paymentState, type PaymentEntry } from '@/domain/payment';
-import { parseTable, tableLabel, TAKEAWAY } from '@/domain/tables';
 import { fromDb, useDbQuery, type Outlet, type PaymentMethod, type Transaction } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
-import { openExternal } from '@/lib/native';
 import { rp } from '@/lib/money';
-import { cn } from '@/lib/utils';
+import ActiveOrderCard from './components/ActiveOrderCard';
 import CancelOrderDialog from './components/CancelOrderDialog';
 import PrintActionModal from './components/PrintActionModal';
 import SaleDone from './components/SaleDone';
@@ -26,14 +21,6 @@ import PaymentDialog from './payment/PaymentDialog';
 
 type Filter = 'semua' | 'bayar' | 'serah';
 const dueOf = (b: Transaction) => b.total - (Number(b.adminFee) || 0);
-const placeOf = (b: Transaction) => channelName(b.channel) ?? (!b.tableNumber || b.tableNumber === TAKEAWAY ? TAKEAWAY : `${tableLabel(b.tableNumber)}${b.tableNumber.includes(' - ') ? `, ${parseTable(b.tableNumber).area}` : ''}`);
-
-/** Membuka WhatsApp dengan pesan yang sudah terisi. Kasir yang menekan kirim. */
-function tell(b: Transaction) {
-  const ready = b.kitchenStatus === 'siap';
-  const text = `Halo ${b.customerName ?? 'Kak'}, pesanan nomor ${b.queueNumber ?? b.receiptNumber} di ${b.outletName ?? 'outlet kami'} ${ready ? 'sudah siap' : 'sedang kami siapkan'}. Terima kasih.`;
-  void openExternal(`https://wa.me/${phoneKey(b.whatsapp)}?text=${encodeURIComponent(text)}`);
-}
 
 export default function ActiveOrders() {
   const { canEdit } = usePermissions();
@@ -108,59 +95,40 @@ export default function ActiveOrders() {
   });
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-10">
       {!canManage && <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">Akun ini hanya bisa melihat pesanan. Hak mengelola diatur admin di menu Akun.</p>}
-      <div role="tablist" aria-label="Saring pesanan" className="scrollbar-hide flex gap-2 overflow-x-auto">
-        {([['semua', 'Semua', bills.length], ['bayar', 'Belum dibayar', unpaid.length], ['serah', 'Belum diserahkan', toHand.length]] as [Filter, string, number][]).map(([id, label, n]) => (
-          <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)} className={cn('flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium', filter === id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card')}>{label}<span className="tabular-nums opacity-80">{n}</span></button>
-        ))}
-      </div>
-      {loading ? <div aria-label="Memuat pesanan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map(i => <div key={i} className="h-56 animate-pulse rounded-2xl bg-muted" />)}</div> : !shown.length ? (
-        <div className="grid place-items-center gap-3 rounded-2xl border border-dashed py-20 text-center"><ClipboardList className="size-10 text-muted-foreground" /><p className="text-sm text-muted-foreground">{bills.length ? 'Tidak ada pesanan di bagian ini.' : 'Semua pesanan sudah dibayar dan diserahkan.'}</p></div>
+      <Segmented
+        as="tab"
+        label="Saring pesanan"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'semua', label: 'Semua', count: bills.length },
+          { value: 'bayar', label: 'Belum dibayar', count: unpaid.length },
+          { value: 'serah', label: 'Belum diserahkan', count: toHand.length },
+        ]}
+      />
+      {loading ? (
+        <div aria-label="Memuat pesanan" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map(index => <div key={index} className="h-56 animate-pulse rounded-2xl bg-muted" />)}</div>
+      ) : !shown.length ? (
+        <EmptyState icon={ClipboardList} title={bills.length ? 'Tidak ada pesanan di bagian ini' : 'Semua pesanan sudah beres'} note={bills.length ? 'Lihat bagian lain di atas.' : 'Pesanan yang belum dibayar atau belum diserahkan muncul di sini.'} />
       ) : (
-        <ul className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map(b => {
-            const minutes = Math.max(0, Math.floor((Date.now() - new Date(b.date).getTime()) / 60_000));
-            const waiting = outletOf(b)?.kitchenEnabled === true && b.kitchenStatus !== 'siap';
-            const paid = b.status === 'lunas' ? b.total : Number(b.paymentAmount) || 0;
-            return (
-              <li key={b.id} className="flex flex-col rounded-2xl border bg-card">
-                <div className="flex items-start gap-3 p-4 pb-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-baseline gap-2"><b className="text-2xl leading-none tabular-nums">{b.queueNumber ?? b.receiptNumber}</b><span className="truncate text-sm font-medium">{b.customerName}</span></p>
-                    <p className="mt-1.5 text-sm text-muted-foreground">{placeOf(b)}{b.channelRef && ` ${b.channelRef}`}{many && `. ${b.outletName}`}</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Badge variant={b.status === 'lunas' ? 'secondary' : 'outline'}>{b.status === 'lunas' ? 'Lunas' : paid > 0 ? 'Dibayar sebagian' : 'Belum dibayar'}</Badge>
-                      {b.source === SELF_ORDER && <Badge variant="outline">Self order</Badge>}
-                      {stageLabel(b.kitchenStatus) && <Badge variant="outline">{stageLabel(b.kitchenStatus)}</Badge>}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end">
-                    <span className={cn('text-sm tabular-nums', minutes >= 20 ? 'font-semibold text-red-700 dark:text-red-400' : 'text-muted-foreground')}>{minutes < 60 ? `${minutes} menit` : `${Math.floor(minutes / 60)} jam`}</span>
-                    <div className="-mr-2 flex">{b.whatsapp && <Button variant="ghost" className="h-11 w-11 p-0" aria-label={`Kabari ${b.customerName ?? b.receiptNumber} lewat WhatsApp`} onClick={() => tell(b)}><WhatsAppIcon className="!size-5" /></Button>}
-                    <Button variant="ghost" className="h-11 w-11 p-0" aria-label={`Cetak ${b.queueNumber ?? b.receiptNumber}`} onClick={() => setPrinting(b)}><Printer className="!size-5" /></Button></div>
-                  </div>
-                </div>
-                <ul className="flex-1 space-y-1 border-y px-4 py-3 text-sm">
-                  {itemsOf(b).map((i, n) => <li key={n} className="flex gap-2"><b className="w-6 shrink-0 tabular-nums">{i.quantity}</b><span className="min-w-0">{i.productName}{!!i.selectedVariants?.length && <span className="text-muted-foreground"> {i.selectedVariants.map(v => v.optionName).join(', ')}</span>}{i.notes && <span className="block text-amber-700 dark:text-amber-400">{i.notes}</span>}</span></li>)}
-                  {b.remarks && <li className="flex gap-2 pt-1 text-amber-700 dark:text-amber-400"><StickyNote className="mt-0.5 size-4 shrink-0" />{b.remarks}</li>}
-                </ul>
-                <div className="space-y-3 p-4">
-                  <p className="flex items-baseline justify-between text-sm text-muted-foreground">{b.status !== 'lunas' && paid > 0 ? `Sisa dari ${rp(b.total)}` : 'Total'}<b className="text-lg tabular-nums text-foreground">{rp(b.status === 'lunas' ? b.total : b.total - paid)}</b></p>
-                  {canManage && (b.status === 'lunas' ? (
-                    <Button className="h-12 w-full" variant={waiting ? 'outline' : 'default'} disabled={waiting || busy} onClick={() => void moveTo(b, 'diantarkan')}>{waiting ? <><ChefHat />Menunggu dapur</> : <><Check />Sudah diserahkan</>}</Button>
-                  ) : (
-                    <div className="flex gap-2">
-                      <Button variant="outline" className="h-12 w-12 shrink-0 p-0 text-destructive" aria-label={`Batalkan ${b.queueNumber ?? b.receiptNumber}`} disabled={busy} onClick={() => setCancelling(b)}><Trash2 className="!size-5" /></Button>
-                      {canOpenCashier && !paid && <Button variant="outline" className="h-12 w-12 shrink-0 p-0" aria-label={`Ubah ${b.queueNumber ?? b.receiptNumber}`} onClick={() => { localStorage.setItem('moora_active_outlet_id', String(b.outletId)); navigate('/admin/cashier', { state: { billId: String(b.id) } }); }}><Pencil className="!size-5" /></Button>}
-                      {b.kitchenStatus === 'pending' && <Button variant="outline" className="h-12 px-3" disabled={busy} onClick={() => void moveTo(b, 'diproses')}>Terima</Button>}
-                      <Button className="h-12 flex-1 text-base" disabled={busy} onClick={() => setPaying(b)}>Bayar</Button>
-                    </div>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
+        <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map(bill => (
+            <ActiveOrderCard
+              key={bill.id}
+              order={bill}
+              items={itemsOf(bill)}
+              showOutlet={many}
+              hasKitchen={outletOf(bill)?.kitchenEnabled === true}
+              busy={busy}
+              onPrint={() => setPrinting(bill)}
+              onPay={canManage ? () => setPaying(bill) : undefined}
+              onCancel={() => setCancelling(bill)}
+              onMove={stage => void moveTo(bill, stage)}
+              onEdit={canOpenCashier ? () => { localStorage.setItem('moora_active_outlet_id', String(bill.outletId)); navigate('/admin/cashier', { state: { billId: String(bill.id) } }); } : undefined}
+            />
+          ))}
         </ul>
       )}
       {printing && <PrintActionModal transaction={printing} items={itemsOf(printing)} showKitchen={outletOf(printing)?.kitchenEnabled === true} onClose={() => setPrinting(null)} />}

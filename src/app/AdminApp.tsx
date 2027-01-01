@@ -24,11 +24,11 @@ const BarcodePrint = lazy(() => import("@/features/inventory/BarcodePrint"));
 const Expenses = lazy(() => import("@/features/finance/Expenses"));
 const KitchenPage = lazy(() => import("@/features/kitchen/KitchenPage"));
 const QrisDinamisMenu = lazy(() => import("@/features/sales/QrisDinamisMenu"));
-const TableQr = lazy(() => import("@/features/self-order/TableQr"));
+const TableQr = lazy(() => import("@/features/self-order/tables/TableQr"));
 const SelfOrderSettings = lazy(() => import("@/features/self-order/SelfOrderSettings"));
 const BannerPromo = lazy(() => import("@/features/self-order/banner/BannerPromo"));
 const BannerEditor = lazy(() => import("@/features/self-order/banner/BannerEditor"));
-const Customers = lazy(() => import("@/features/sales/Customers"));
+const Customers = lazy(() => import("@/features/sales/customers/Customers"));
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {

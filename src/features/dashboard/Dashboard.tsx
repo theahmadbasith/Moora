@@ -27,14 +27,14 @@ import { cn } from '@/lib/utils';
 const PERIODS = [{ value: '1', label: 'Hari ini' }, { value: '7', label: '7 hari' }, { value: '30', label: '30 hari' }] as const;
 type Period = (typeof PERIODS)[number]['value'];
 
-const QUICK: { path: string; label: string; icon: typeof Clock; modules: Module[] }[] = [
-  { path: '/admin/cashier', label: 'Kasir', icon: ShoppingCart, modules: ['cashier'] },
-  { path: '/admin/orders', label: 'Pesanan Aktif', icon: Clock, modules: ['activeOrders'] },
-  { path: '/admin/history', label: 'Riwayat Transaksi', icon: History, modules: ['history'] },
-  { path: '/admin/reports', label: 'Laporan Bisnis', icon: FileText, modules: ['reports'] },
-  { path: '/admin/products', label: 'Daftar Produk', icon: Package, modules: ['products'] },
-  { path: '/admin/inventory', label: 'Manajemen Stok', icon: Boxes, modules: ['stockIn', 'stockOut', 'stockOpname'] },
-  { path: '/admin/expenses', label: 'Pengeluaran', icon: Wallet, modules: ['expenses'] },
+const QUICK: { path: string; label: string; /** Nama satu kata untuk ponsel. */ short: string; icon: typeof Clock; modules: Module[] }[] = [
+  { path: '/admin/cashier', label: 'Kasir', short: 'Kasir', icon: ShoppingCart, modules: ['cashier'] },
+  { path: '/admin/orders', label: 'Pesanan Aktif', short: 'Pesanan', icon: Clock, modules: ['activeOrders'] },
+  { path: '/admin/history', label: 'Riwayat Transaksi', short: 'Riwayat', icon: History, modules: ['history'] },
+  { path: '/admin/reports', label: 'Laporan Bisnis', short: 'Laporan', icon: FileText, modules: ['reports'] },
+  { path: '/admin/products', label: 'Daftar Produk', short: 'Produk', icon: Package, modules: ['products'] },
+  { path: '/admin/inventory', label: 'Manajemen Stok', short: 'Stok', icon: Boxes, modules: ['stockIn', 'stockOut', 'stockOpname'] },
+  { path: '/admin/expenses', label: 'Pengeluaran', short: 'Biaya', icon: Wallet, modules: ['expenses'] },
 ];
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   lunas: { label: 'Lunas', tone: 'hijau' },
@@ -150,11 +150,12 @@ export default function Dashboard() {
       </div>
 
       {quick.length > 1 && (
-        <nav aria-label={t('Akses cepat')} className="scrollbar-hide -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:auto-cols-fr sm:grid-flow-col sm:px-0">
+        <nav aria-label={t('Akses cepat')} className={cn('grid gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none', quick.length === 5 ? 'grid-cols-5' : quick.length === 3 || quick.length === 6 ? 'grid-cols-3' : 'grid-cols-4')}>
           {quick.map(item => (
-            <Link key={item.path} to={item.path} className="flex w-[5.5rem] shrink-0 flex-col items-center gap-2 rounded-2xl border bg-card px-1.5 py-3 text-center text-xs font-medium leading-tight shadow-card transition-colors hover:border-primary/50 hover:text-primary sm:w-auto">
+            <Link key={item.path} to={item.path} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border bg-card px-1 py-3 text-center text-xs font-medium leading-tight shadow-card transition-colors hover:border-primary/50 hover:text-primary">
               <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><item.icon className="size-5" /></span>
-              {t(item.label)}
+              <span className="max-w-full truncate sm:hidden">{t(item.short)}</span>
+              <span className="max-sm:hidden">{t(item.label)}</span>
             </Link>
           ))}
         </nav>

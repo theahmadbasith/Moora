@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        uji: [tur, kasir, kelola]
+        uji: [tur, kasir, kelola, banner]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

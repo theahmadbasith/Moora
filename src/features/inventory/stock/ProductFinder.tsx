@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScanBarcode, Search } from 'lucide-react';
+import { ScanBarcode } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import CodeScanner from '@/components/CodeScanner';
 import type { Product } from '@/hooks/db-hooks';
 import { useScanner } from '@/hooks/use-scanner';
@@ -39,10 +38,22 @@ export default function ProductFinder({ products, onPick, filter, onFilter }: { 
   const pick = (p: Product) => { setText(''); setOpen(false); onPick(p); };
   return (
     <div ref={box} className="relative flex gap-2">
-      <div className="relative flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input aria-label="Cari barang" placeholder="Cari nama, SKU, atau barcode" className="h-12 pl-10 text-base" value={text} onFocus={() => setOpen(true)} onChange={e => { setText(e.target.value); setOpen(true); }}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const one = findByCode(products, text) ?? (found.length === 1 ? found[0] : undefined); if (one) pick(one); } if (e.key === 'Escape') setOpen(false); }} /></div>
-      <Button type="button" variant="outline" className="h-12 w-12 p-0" aria-label="Pindai dengan kamera" onClick={() => setCamera(true)}><ScanBarcode /></Button>
+      <SearchField
+        className="flex-1"
+        label="Cari barang"
+        placeholder="Cari nama, SKU, atau barcode"
+        value={text}
+        onFocus={() => setOpen(true)}
+        onChange={value => { setText(value); setOpen(true); }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') setOpen(false);
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          const only = findByCode(products, text) ?? (found.length === 1 ? found[0] : undefined);
+          if (only) pick(only);
+        }}
+        end={<button type="button" aria-label="Pindai dengan kamera" className="grid size-10 place-items-center rounded-lg text-primary hover:bg-accent" onClick={() => setCamera(true)}><ScanBarcode className="size-5" /></button>}
+      />
       {suggests && open && (
         <ul className="absolute inset-x-0 top-full z-30 mt-2 max-h-80 divide-y overflow-y-auto rounded-xl border bg-popover shadow-lg">
           {found.map(p => <li key={String(p.id)}><button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-sm hover:bg-accent" onClick={() => pick(p)}><span className="min-w-0 truncate font-medium">{p.name}</span><span className="shrink-0 text-muted-foreground">Sisa {p.stock} {p.unit}</span></button></li>)}

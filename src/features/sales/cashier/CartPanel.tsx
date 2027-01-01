@@ -3,7 +3,7 @@ import { Armchair, Bike, Minus, Plus, ShoppingBag, StickyNote, Tag, Trash2, User
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SelectBox } from '@/components/ui/select-box';
 import { lineDiscount, lineTotal } from '@/domain/cart';
 import { activeChannels, channelName, CHANNELS, type ChannelId } from '@/domain/channels';
 import { DINE_IN } from '@/domain/service-mode';
@@ -55,26 +55,31 @@ export default function CartPanel({ onEdit, onPay, onHold, className }: { onEdit
         )}
         <div className="flex gap-2">
           {kind === 'sini' && mode === 'meja' && (
-            <Select value={draft.table} onValueChange={table => patch({ table })}>
-              <SelectTrigger aria-label="Nomor meja" className={cn('h-11 flex-1', !draft.table && 'border-amber-500')}><SelectValue placeholder="Pilih meja" /></SelectTrigger>
-              <SelectContent className="max-h-80">
-                {tables.length === 0 && <p className="p-3 text-sm text-muted-foreground">Meja belum diatur di Self Order, Meja & QR.</p>}
-                {tables.map(t => <SelectItem key={t} value={t} className="py-2.5">{tableLabel(t)}, {parseTable(t).area}{busyTables.has(t) && ' (terisi)'}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <SelectBox
+              label="Nomor meja"
+              placeholder={tables.length ? 'Pilih meja' : 'Meja belum diatur'}
+              className={cn('h-11 flex-1', !draft.table && 'border-amber-500')}
+              disabled={!tables.length}
+              value={draft.table}
+              onChange={table => patch({ table })}
+              options={tables.map(table => ({ value: table, label: `${tableLabel(table)}, ${parseTable(table).area}`, hint: busyTables.has(table) ? 'Terisi' : undefined }))}
+            />
           )}
           {kind === 'online' && (
-            <Select value={draft.channel ?? ''} onValueChange={id => patch({ channel: id as ChannelId })}>
-              <SelectTrigger aria-label="Aplikasi" className="h-11 flex-1"><SelectValue /></SelectTrigger>
-              <SelectContent>{(Object.keys(CHANNELS) as ChannelId[]).filter(id => channels.includes(id) || id === draft.channel).map(id => <SelectItem key={id} value={id} className="py-2.5">{CHANNELS[id].name}</SelectItem>)}</SelectContent>
-            </Select>
+            <SelectBox
+              label="Aplikasi"
+              className="h-11 flex-1"
+              value={draft.channel ?? ''}
+              onChange={id => patch({ channel: id as ChannelId })}
+              options={(Object.keys(CHANNELS) as ChannelId[]).filter(id => channels.includes(id) || id === draft.channel).map(id => ({ value: id, label: CHANNELS[id].name }))}
+            />
           )}
           {kind === 'online'
             ? <Input aria-label={`Nomor pesanan ${channelName(draft.channel)}`} placeholder="No. pesanan" autoComplete="off" autoCapitalize="characters" maxLength={40} value={draft.channelRef} onChange={e => patch({ channelRef: e.target.value.toUpperCase() })} className="h-11 flex-1" />
             : <div className="relative flex-1"><User className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Nama pelanggan" placeholder="Nama pelanggan" autoComplete="off" maxLength={60} value={draft.customer} onChange={e => patch({ customer: e.target.value })} className="h-11 pl-9" /></div>}
           {kind !== 'online' && !showPhone && <Button variant="outline" className="size-11 shrink-0 p-0" aria-label="Isi nomor WhatsApp pelanggan" onClick={() => setContact(true)}><WhatsAppIcon /></Button>}
         </div>
-        {showPhone && <div className="relative"><WhatsAppIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input autoFocus={contact} aria-label="Nomor WhatsApp pelanggan" placeholder="Nomor WhatsApp, contoh 0812..." type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={draft.whatsapp} onChange={e => patch({ whatsapp: e.target.value })} onBlur={() => setContact(false)} className="h-11 pl-9" /></div>}
+        {showPhone && <div className="relative"><WhatsAppIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Nomor WhatsApp pelanggan" placeholder="Nomor WhatsApp, contoh 0812..." type="tel" inputMode="tel" autoComplete="off" maxLength={20} value={draft.whatsapp} onChange={e => patch({ whatsapp: e.target.value })} onBlur={() => setContact(false)} className="h-11 pl-9" /></div>}
       </div>
 
       <ul className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain">

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { PackageMinus, PackagePlus, Plus, Trash2 } from 'lucide-react';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
+import { EmptyState } from '@/components/ui/surface';
 import { removeStock } from '@/data/stock';
 import { useDbTable, useDbQuery, type Outlet, type Product, type Supplier } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -43,26 +43,24 @@ export default function StockMoves({ kind }: { kind: 'in' | 'out' }) {
   }, [list, limit]);
 
   if (adding) return <StockForm kind={kind} onDone={() => setAdding(false)} />;
-  const select = 'h-12 rounded-xl border bg-card px-3 text-sm';
-  const remove = async () => {
-    const m = removing!;
-    setRemoving(null);
-    try { await removeStock(kind, m); toast.success('Catatan dihapus dan stok dikembalikan.'); } catch (e) { toast.error((e as Error).message); }
-  };
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-52 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari catatan stok" placeholder="Cari barang atau catatan" className="h-12 bg-card pl-10 text-base" value={text} onChange={e => setText(e.target.value)} /></div>
-        {names.outlets.length > 1 && <SelectBox label="Saring outlet" className="min-w-0 sm:w-48" value={outletId} onChange={value => setOutletId(value)} options={optionsOf(names.outlets, 'Semua outlet')} />}
-        <SelectBox label={incoming ? 'Saring supplier' : 'Saring alasan'} className="min-w-0 sm:w-48" value={group} onChange={value => setGroup(value)} options={incoming ? optionsOf(names.suppliers, 'Semua supplier') : [{ value: '', label: 'Semua alasan' }, ...REASONS.map(r => ({ value: r, label: r }))]} />
-        {editable && <Button className="h-12" onClick={() => setAdding(true)}><Plus />{incoming ? 'Stok masuk' : 'Stok keluar'}</Button>}
+      <div className="grid grid-cols-2 gap-2 lg:flex">
+        <SearchField className="col-span-2 lg:flex-1" label="Cari catatan stok" placeholder="Cari barang atau catatan" value={text} onChange={setText} />
+        {names.outlets.length > 1 && <SelectBox label="Saring outlet" className="lg:w-48" value={outletId} onChange={setOutletId} options={optionsOf(names.outlets, 'Semua outlet')} />}
+        <SelectBox label={incoming ? 'Saring supplier' : 'Saring alasan'} className="lg:w-48" value={group} onChange={setGroup} options={incoming ? optionsOf(names.suppliers, 'Semua supplier') : [{ value: '', label: 'Semua alasan' }, ...REASONS.map(item => ({ value: item, label: item }))]} />
+        {editable && <Button className={cn('h-12', names.outlets.length > 1 && 'max-lg:col-span-2')} onClick={() => setAdding(true)}><Plus />{incoming ? 'Stok masuk' : 'Stok keluar'}</Button>}
       </div>
       {loading ? <div aria-label="Memuat catatan stok" className="h-60 animate-pulse rounded-2xl bg-muted" /> : !list.length ? (
-        <p className="rounded-2xl border border-dashed p-12 text-center text-sm text-muted-foreground">{rows.length ? 'Tidak ada catatan yang cocok.' : incoming ? 'Belum ada stok masuk. Catat belanja pertama Anda.' : 'Belum ada stok keluar.'}</p>
+        <EmptyState
+          icon={incoming ? PackagePlus : PackageMinus}
+          title={rows.length ? 'Tidak ada catatan yang cocok' : incoming ? 'Belum ada stok masuk' : 'Belum ada stok keluar'}
+          note={rows.length ? 'Ubah pencarian atau saringannya.' : incoming ? 'Catat belanja barang supaya stok dan HPP ikut dihitung.' : 'Catat barang rusak, hilang, atau dipakai sendiri di sini.'}
+        />
       ) : days.map(([label, moves]) => (
         <div key={label}>
           <h3 className="mb-2 flex justify-between px-1 text-sm font-medium text-muted-foreground"><span>{label}</span>{incoming && <span className="tabular-nums">{rp(moves.reduce((n, m) => n + (m.totalPrice ?? 0), 0))}</span>}</h3>
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{moves.map(m => (
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">{moves.map(m => (
             <li key={m.id} className="flex items-center gap-3 p-3.5 text-sm">
               <b className={cn('w-16 shrink-0 text-base tabular-nums', incoming ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive')}>{incoming ? '+' : '-'}{m.quantity.toLocaleString('id-ID')}</b>
               <div className="min-w-0 flex-1"><p className="truncate font-semibold">{names.product(m.productId)}</p>
@@ -74,10 +72,15 @@ export default function StockMoves({ kind }: { kind: 'in' | 'out' }) {
         </div>
       ))}
       {list.length > limit && <Button variant="outline" className="h-12 w-full" onClick={() => setLimit(limit + STEP)}>Tampilkan lagi</Button>}
-      <AlertDialog open={!!removing} onOpenChange={o => !o && setRemoving(null)}>
-        <AlertDialogContent className="max-w-sm"><AlertDialogHeader><AlertDialogTitle>Hapus catatan ini?</AlertDialogTitle><AlertDialogDescription>{removing && `Stok ${names.product(removing.productId)} akan ${incoming ? 'berkurang' : 'bertambah'} ${removing.quantity}.${incoming ? ' HPP tidak ikut dihitung ulang.' : ''}`}</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => void remove()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-      </AlertDialog>
+      {removing && (
+        <ConfirmDialog
+          title="Hapus catatan ini?"
+          note={`Stok ${names.product(removing.productId)} akan ${incoming ? 'berkurang' : 'bertambah'} ${removing.quantity}.${incoming ? ' HPP tidak ikut dihitung ulang.' : ''}`}
+          done="Catatan dihapus dan stok dikembalikan."
+          onConfirm={() => removeStock(kind, removing)}
+          onClose={() => setRemoving(null)}
+        />
+      )}
     </section>
   );
 }

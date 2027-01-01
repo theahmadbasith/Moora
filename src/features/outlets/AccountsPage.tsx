@@ -6,7 +6,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { listAccounts, saveAccount, type Account, type AccountInput } from '@/data/accounts';
 import { cleanAccess, isOutletRole, ROLE_LABEL, type AccessMap, type Role } from '@/domain/roles';
 import { cn } from '@/lib/utils';
-import { initials } from '@/app/layout/initials';
+import { initials } from '@/lib/initials';
 import AccessEditor from './AccessEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

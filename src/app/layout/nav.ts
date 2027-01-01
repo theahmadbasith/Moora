@@ -10,7 +10,7 @@ export interface NavItem { path: string; label: string; note: string; icon: Luci
 export interface NavGroup { label: string; icon: LucideIcon; items: NavItem[] }
 
 /** Satu-satunya daftar menu: dipakai sidebar, menu mendatar, dan judul halaman. */
-const NAV: NavGroup[] = [
+export const NAV: NavGroup[] = [
   { label: 'Beranda', icon: House, items: [
     { path: '/admin', label: 'Beranda', note: 'Ringkasan penjualan', icon: House, modules: ['dashboard'] },
   ] },

@@ -5,9 +5,11 @@ import CodeScanner from '@/components/CodeScanner';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Disclosure } from '@/components/ui/disclosure';
 import { FileButton } from '@/components/ui/file-button';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
+import PaymentLogo from '@/components/PaymentLogo';
 import { EmptyState, SectionCard } from '@/components/ui/surface';
 import { useOutletFeatures } from '@/data/features';
 import { dbDelete, dbInsert, dbUpdate, dbWriteMany, useDbQuery, type PaymentMethod } from '@/hooks/db-hooks';
@@ -23,7 +25,6 @@ const BRANDS: Record<string, [string, string][]> = {
   'e-wallet': [['dana', 'DANA'], ['gopay', 'GoPay'], ['ovo', 'OVO'], ['shopeepay', 'ShopeePay'], ['linkaja', 'LinkAja']],
 };
 const online = (m: PaymentMethod) => m.category !== 'tunai' && m.provider === 'midtrans';
-const icon = (m: PaymentMethod) => `/ico/${(!online(m) && m.iconName) || KINDS.find(k => k[0] === m.category)?.[2] || 'lainnya'}.svg`;
 function detail(m: PaymentMethod): string {
   if (online(m)) return 'Lewat Midtrans, lunas otomatis';
   if (m.category === 'qris') return m.qrisString ? 'QRIS toko, nominal terisi otomatis' : 'QRIS toko belum diisi';
@@ -49,7 +50,7 @@ export default function PaymentMethodsTab({ hasEditAccess: edit }: { hasEditAcce
             {methods.map((method, index) => (
               <li key={String(method.id)} {...drag.item(index)} className={cn('flex items-center gap-3 bg-card px-3.5 py-3 sm:px-5', TARGET)}>
                 {edit && <span {...drag.handle(index)} className={cn(HANDLE, '-mx-2.5')}><GripVertical className="size-5" /></span>}
-                <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg border bg-white p-1.5"><img src={icon(method)} alt="" className="size-full min-h-0 object-contain" /></span>
+                <PaymentLogo method={method} className="h-10 w-14 p-1.5" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold leading-snug">{method.name}</p>
                   <p className={cn('line-clamp-2 text-sm leading-snug text-muted-foreground', method.category === 'qris' && !online(method) && !method.qrisString && 'font-medium text-destructive')}>{detail(method)}</p>
@@ -130,7 +131,7 @@ function Form({ method: old, order, onClose }: { method: PaymentMethod | null; o
             <p className="font-medium">QRIS toko</p>
             {merchant ? <p className="rounded-lg bg-emerald-100 p-2.5 text-emerald-950">Terbaca atas nama <b>{merchant}</b></p> : <p className={cn('text-muted-foreground', problem && 'text-destructive')}>{problem ?? 'Pindai QRIS statis yang ditempel di toko, atau seret gambarnya ke sini. Nominal diisi otomatis tiap transaksi.'}</p>}
             <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-12" onClick={() => setCamera(true)}><ScanLine />Pindai</Button><FileButton label="Unggah gambar" icon={<Upload />} className="h-12" onPick={file => void upload(file)} /></div>
-            <details><summary className="cursor-pointer text-muted-foreground">Isi kodenya sendiri</summary><Input aria-label="Kode QRIS" className="mt-2 h-11 font-mono" value={f.qrisString} onChange={e => set({ qrisString: e.target.value })} /></details>
+            <Disclosure title="Isi kodenya sendiri" className="bg-card"><Input aria-label="Kode QRIS" className="h-11 font-mono" value={f.qrisString} onChange={e => set({ qrisString: e.target.value })} /></Disclosure>
           </div>}
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
         </form>

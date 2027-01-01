@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import type { Product } from '@/hooks/db-hooks';
 import { lineTotal } from '@/domain/cart';
@@ -55,10 +55,7 @@ function Till() {
     <div className="flex h-full min-h-0 flex-col gap-2 sm:gap-3">
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {!c.locked && (
-          <Select value={c.outletId} onValueChange={c.chooseOutlet}>
-            <SelectTrigger aria-label="Outlet" className="h-11 w-full bg-card sm:w-64"><SelectValue placeholder="Pilih outlet" /></SelectTrigger>
-            <SelectContent>{c.outlets.map(o => <SelectItem key={o.id} value={String(o.id)} className="py-2.5">{o.name}</SelectItem>)}</SelectContent>
-          </Select>
+          <SelectBox label="Outlet" placeholder="Pilih outlet" className="h-11 sm:w-64" value={c.outletId} onChange={c.chooseOutlet} options={optionsOf(c.outlets)} />
         )}
         {c.outletId && <ShiftBar outletId={c.outletId} outletName={c.outlet?.name ?? ''} />}
         {c.outletId && <div className="ml-auto"><OpenBills onOpened={() => setSheet(!wide.matches)} /></div>}

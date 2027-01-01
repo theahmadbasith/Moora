@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, ClipboardCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EmptyState, StatusPill } from '@/components/ui/surface';
 import { startOpname, type Opname as OpnameDoc } from '@/data/stock';
 import { opnameSummary } from '@/domain/opname';
 import { useDbTable } from '@/hooks/db-hooks';
@@ -32,19 +32,19 @@ export default function Opname() {
   if (current?.status === 'draft') return <OpnameSheet opname={current} products={at.products} place={at.place} editable={editable} onClose={() => setOpenId(null)} />;
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <OutletSelect {...at} onChoose={at.choose} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-44 sm:max-w-xs"><OutletSelect {...at} onChoose={at.choose} /></div>
         {editable && !draft && <Button className="h-12" disabled={starting || loading || !at.products.length} onClick={() => void start()}>{starting ? <Loader2 className="animate-spin" /> : <ClipboardCheck />}Mulai opname</Button>}
       </div>
       {loading ? <div aria-label="Memuat opname" className="h-60 animate-pulse rounded-2xl bg-muted" /> : !list.length ? (
-        <div className="rounded-2xl border border-dashed p-12 text-center"><ClipboardCheck className="mx-auto mb-3 size-10 text-muted-foreground" /><p className="font-semibold">Belum pernah opname di outlet ini</p><p className="mx-auto max-w-md text-sm text-muted-foreground">Hitung barang di rak, lalu Moora membetulkan stok sesuai hitungan. Penjualan boleh tetap berjalan.</p></div>
-      ) : <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{list.map(o => {
+        <EmptyState icon={ClipboardCheck} title="Belum pernah opname di outlet ini" note="Hitung barang di rak, lalu Moora membetulkan stok sesuai hitungan. Penjualan boleh tetap berjalan." />
+      ) : <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">{list.map(o => {
         const s = opnameSummary(o.lines ?? []);
         const counted = Object.keys(o.counts ?? {}).length;
         return (
           <li key={o.id}><button type="button" onClick={() => setOpenId(o.id)} className="flex min-h-16 w-full items-center gap-4 p-4 text-left text-sm hover:bg-accent">
             <span className="min-w-0 flex-1"><b className="block">{when(o.startedAt)}</b><span className="text-muted-foreground">{o.status === 'draft' ? `${counted} barang sudah dihitung, dimulai ${o.startedBy}` : `${s.counted} barang, ${s.less} kurang, ${s.more} lebih, oleh ${o.closedBy}`}</span></span>
-            {o.status === 'draft' ? <Badge>Lanjutkan</Badge> : s.lossValue > 0 ? <span className="font-semibold tabular-nums text-destructive">-{rp(s.lossValue)}</span> : <Badge variant="outline">Tidak ada yang kurang</Badge>}
+            {o.status === 'draft' ? <StatusPill tone="biru">Lanjutkan</StatusPill> : s.lossValue > 0 ? <span className="font-semibold tabular-nums text-destructive">-{rp(s.lossValue)}</span> : <StatusPill tone="hijau">Cocok</StatusPill>}
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </button></li>
         );

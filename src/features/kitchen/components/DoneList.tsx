@@ -1,46 +1,70 @@
 import { useState } from 'react';
-import { Printer, RotateCcw, Search } from 'lucide-react';
+import { ClipboardCheck, Clock, Printer, RotateCcw, SearchX, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { SelectBox } from '@/components/ui/select-box';
+import { Card, EmptyState, StatCard, StatGrid } from '@/components/ui/surface';
 import { channelName } from '@/domain/channels';
 import type { Transaction, TransactionItemRecord } from '@/hooks/db-hooks';
 import { formatReceiptTable } from '@/lib/utils';
 
 interface Row extends Transaction { kitchenAt?: string }
-const SELECT = 'h-12 max-w-full rounded-xl border bg-card px-3 text-sm';
-const clock = (v?: string | Date) => (v ? new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-');
+interface Props { orders: Row[]; items: TransactionItemRecord[]; onPrint: (order: Transaction) => void; onUndo: (order: Transaction) => void }
+
+const clock = (value?: string | Date) => (value ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-');
+const hourOf = (order: Row) => clock(order.date).slice(0, 2);
+const placeOf = (order: Row) => channelName(order.channel) ?? formatReceiptTable(order.tableNumber);
+const waitOf = (order: Row) => (order.kitchenAt ? (new Date(order.kitchenAt).getTime() - new Date(order.date).getTime()) / 60_000 : -1);
 
 /** Pesanan yang selesai hari ini. Yang terlanjur ditandai bisa dikembalikan. */
-export default function DoneList({ orders, items, onPrint, onUndo }: { orders: Row[]; items: TransactionItemRecord[]; onPrint: (o: Transaction) => void; onUndo: (o: Transaction) => void }) {
+export default function DoneList({ orders, items, onPrint, onUndo }: Props) {
   const [text, setText] = useState('');
   const [hour, setHour] = useState('');
-  const [table, setTable] = useState('');
+  const [place, setPlace] = useState('');
   const word = text.trim().toLowerCase();
-  const itemsOf = (o: Row) => items.filter(i => String(i.transactionId) === String(o.id));
-  const hourOf = (o: Row) => clock(o.date).slice(0, 2);
-  const placeOf = (o: Row) => channelName(o.channel) ?? formatReceiptTable(o.tableNumber);
-  const choices = (of: (o: Row) => string) => [...new Set(orders.map(of))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
-  const list = orders.filter(o => (!hour || hourOf(o) === hour) && (!table || placeOf(o) === table)).filter(o => !word || [o.queueNumber, o.customerName, o.receiptNumber, formatReceiptTable(o.tableNumber), ...itemsOf(o).map(i => i.productName)].some(v => v?.toLowerCase().includes(word)));
-  const waits = orders.filter(o => o.kitchenAt).map(o => (new Date(o.kitchenAt!).getTime() - new Date(o.date).getTime()) / 60_000).filter(m => m >= 0);
-  const portions = items.filter(i => orders.some(o => String(o.id) === String(i.transactionId))).reduce((n, i) => n + i.quantity, 0);
+  const itemsOf = (order: Row) => items.filter(item => String(item.transactionId) === String(order.id));
+  const choices = (of: (order: Row) => string) => [...new Set(orders.map(of))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  const list = orders
+    .filter(order => (!hour || hourOf(order) === hour) && (!place || placeOf(order) === place))
+    .filter(order => !word || [order.queueNumber, order.customerName, order.receiptNumber, placeOf(order), ...itemsOf(order).map(item => item.productName)].some(value => value?.toLowerCase().includes(word)));
+  const waits = orders.map(waitOf).filter(minutes => minutes >= 0);
+  const ids = new Set(orders.map(order => String(order.id)));
+  const portions = items.reduce((sum, item) => sum + (ids.has(String(item.transactionId)) ? item.quantity : 0), 0);
+
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
-      <dl className="grid grid-cols-3 gap-3 text-center">{[['Pesanan', orders.length], ['Porsi', portions], ['Rata-rata selesai', waits.length ? `${Math.round(waits.reduce((a, b) => a + b, 0) / waits.length)} mnt` : '-']].map(([k, v]) => <div key={k} className="rounded-2xl border bg-card p-4"><dd className="text-2xl font-semibold tabular-nums">{v}</dd><dt className="text-sm text-muted-foreground">{k}</dt></div>)}</dl>
-      <div className="flex flex-wrap gap-2"><div className="relative min-w-60 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari pesanan selesai" placeholder="Cari nomor, nama, meja, atau menu" className="h-12 bg-card pl-10 text-base" value={text} onChange={e => setText(e.target.value)} /></div>
-        <SelectBox label="Jam masuk" className="min-w-0 sm:w-48" value={hour} onChange={value => setHour(value)} options={[{ value: '', label: 'Semua jam' }, ...choices(hourOf).map(h => ({ value: h, label: `Jam ${h}.00 - ${h}.59` }))]} />
-        <SelectBox label="Meja atau tempat" className="min-w-0 sm:w-48" value={table} onChange={value => setTable(value)} options={[{ value: '', label: 'Semua meja' }, ...choices(placeOf).map(p => ({ value: p, label: p }))]} />
+      <StatGrid>
+        <StatCard icon={ClipboardCheck} tone="hijau" label="Pesanan selesai" value={orders.length} />
+        <StatCard icon={UtensilsCrossed} tone="biru" label="Porsi" value={portions} />
+        <StatCard icon={Clock} tone="kuning" label="Rata-rata selesai" value={waits.length ? `${Math.round(waits.reduce((a, b) => a + b, 0) / waits.length)} menit` : '-'} />
+      </StatGrid>
+      <div className="grid grid-cols-2 gap-2 sm:flex">
+        <SearchField label="Cari pesanan selesai" placeholder="Cari nomor, nama, atau menu" className="col-span-2 sm:flex-1" value={text} onChange={setText} />
+        <SelectBox label="Jam masuk" className="min-w-0 sm:w-44" value={hour} onChange={setHour} options={[{ value: '', label: 'Semua jam' }, ...choices(hourOf).map(value => ({ value, label: `Jam ${value}.00` }))]} />
+        <SelectBox label="Meja atau tempat" className="min-w-0 sm:w-44" value={place} onChange={setPlace} options={[{ value: '', label: 'Semua meja' }, ...choices(placeOf).map(value => ({ value, label: value }))]} />
       </div>
-      {!list.length ? <p className="rounded-2xl border border-dashed p-12 text-center text-sm text-muted-foreground">{orders.length ? 'Pesanan tidak ditemukan.' : 'Belum ada pesanan selesai hari ini.'}</p> : (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{list.map(o => (
-          <li key={o.id} className="flex flex-wrap items-center gap-3 p-3.5">
-            <b className="w-16 text-xl tabular-nums">{o.queueNumber ?? o.receiptNumber.slice(-4)}</b>
-            <div className="min-w-48 flex-1 text-sm"><p className="font-semibold">{[placeOf(o), o.customerName].filter(Boolean).join(', ')}</p><p className="text-muted-foreground">{itemsOf(o).map(i => `${i.quantity} ${i.productName}`).join(', ')}</p></div>
-            <span className="text-sm tabular-nums text-muted-foreground">{clock(o.date)} sampai {clock(o.kitchenAt)}</span>
-            <Button variant="outline" className="h-11 w-11 p-0" aria-label={`Cetak tiket ${o.queueNumber ?? o.receiptNumber}`} onClick={() => onPrint(o)}><Printer /></Button>
-            <Button variant="outline" className="h-11" onClick={() => onUndo(o)}><RotateCcw />Kembalikan</Button>
-          </li>
-        ))}</ul>
+      {!list.length ? (orders.length
+        ? <EmptyState icon={SearchX} title="Pesanan tidak ditemukan" note="Ubah pencarian atau saringannya." />
+        : <EmptyState icon={ClipboardCheck} title="Belum ada yang selesai hari ini" note="Pesanan yang sudah diserahkan muncul di sini." />
+      ) : (
+        <Card>
+          <ul className="divide-y">
+            {list.map(order => (
+              <li key={order.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 p-3.5 sm:grid-cols-[4rem_minmax(0,1fr)_auto_auto] sm:px-4">
+                <b className="text-xl tabular-nums">{order.queueNumber ?? order.receiptNumber.slice(-4)}</b>
+                <div className="min-w-0 text-sm">
+                  <p className="truncate font-semibold">{[placeOf(order), order.customerName].filter(Boolean).join(', ')}</p>
+                  <p className="line-clamp-2 text-muted-foreground">{itemsOf(order).map(item => `${item.quantity} ${item.productName}`).join(', ')}</p>
+                </div>
+                <p className="text-right text-sm tabular-nums text-muted-foreground">{clock(order.kitchenAt)}{waitOf(order) >= 0 && <span className="block text-xs">{Math.round(waitOf(order))} menit</span>}</p>
+                <div className="flex gap-2 max-sm:col-span-3">
+                  <Button variant="outline" size="icon" className="size-11" aria-label={`Cetak tiket ${order.queueNumber ?? order.receiptNumber}`} onClick={() => onPrint(order)}><Printer /></Button>
+                  <Button variant="outline" className="h-11 max-sm:flex-1" onClick={() => onUndo(order)}><RotateCcw />Kembalikan</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );

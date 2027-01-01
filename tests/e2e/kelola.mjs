@@ -1,11 +1,13 @@
 /** Pekerjaan admin dari awal sampai tersimpan: outlet, stok, opname, struk, dan printer. */
 import assert from 'node:assert/strict';
-import { allDocs, launch, open, report, scan, TABLET } from './bantu.mjs';
+import { allDocs, chosen, launch, open, report, scan, TABLET } from './bantu.mjs';
 
 const browser = await launch();
 const { page, errors, shot, fits, go } = await open(browser, 'admin', { viewport: TABLET, prefix: 'kelola' });
 const button = (name, root = page) => root.getByRole('button', { name });
 const dialog = () => page.getByRole('dialog');
+/** Memilih isi dropdown buatan sendiri. */
+const pick = async (label, option) => { await page.getByRole('combobox', { name: label }).click(); await page.getByRole('option', { name: option }).click(); };
 const row = async (collection, id) => (await allDocs(collection)).find(d => d.id === id);
 /** Tulisan sampai ke server sesaat setelah layar berubah. */
 const until = async (what, check) => {
@@ -13,21 +15,23 @@ const until = async (what, check) => {
   throw new Error(`tidak tersimpan: ${what}`);
 };
 const step = async (name, work) => {
+  if (!chosen(name)) return;
   try { await work(); await fits(); console.log(`ok   ${name}`); } catch (e) { await shot(`gagal-${name.replaceAll(' ', '-')}`); errors.push(`${name}: ${e.message}`); }
 };
 
 await step('cara melayani dan lokasi outlet', async () => {
   await go('/admin/outlets');
   await page.getByRole('button', { name: 'Peta', exact: true }).click();
-  await page.locator('.leaflet-marker-icon').first().waitFor();
+  await page.locator('.moora-pin').first().waitFor();
   await shot('peta-outlet');
   await page.getByRole('button', { name: 'Daftar', exact: true }).click();
   await button(/^Atur .*Gerobak/).click();
-  await page.getByLabel('Koordinat atau tautan Google Maps').fill('https://www.google.com/maps/place/X/@-7.5,110.2,17z/data=!3d-7.481!4d110.219');
-  await page.getByText('-7.481, 110.219').waitFor();
+  await page.getByPlaceholder('Cari alamat atau tempel tautan Maps').fill('https://www.google.com/maps/place/X/@-7.5,110.2,17z/data=!3d-7.481!4d110.219');
+  await page.keyboard.press('Enter');
+  await page.locator('.moora-pin').first().waitFor();
   await shot('lokasi');
   await page.getByRole('tab', { name: /Layanan/ }).click();
-  await page.getByRole('radio', { name: /Kafe tanpa nomor meja/ }).check();
+  await page.getByRole('radio', { name: /Kafe tanpa nomor meja/ }).click();
   await page.getByRole('switch', { name: 'GrabFood' }).click();
   await page.getByLabel('Kenaikan harga GrabFood').fill('15');
   await page.getByLabel('Potongan aplikasi GrabFood').fill('18');
@@ -45,13 +49,13 @@ await step('stok masuk dengan scanner', async () => {
   await button('Stok masuk').click();
   await scan(page, '8996001600269');
   await scan(page, '8996001600269');
-  const qty = page.getByLabel('Jumlah Air Mineral 600 ml');
+  const qty = page.getByLabel('Jumlah Air Mineral 600 ml', { exact: true });
   assert.equal(await qty.inputValue(), '2');
   await qty.fill('24');
   await page.getByLabel('Harga beli Air Mineral 600 ml').fill('3500');
   await page.getByLabel('Cari barang').fill('cookies');
-  await page.getByRole('button', { name: /^Cookies Cokelat/ }).click();
-  await page.getByLabel('Supplier').selectOption('roastery');
+  await page.getByRole('button', { name: /^Cookies Cokelat/ }).first().click();
+  await pick('Supplier', /Roastery/i);
   await shot('stok-masuk');
   await button(/^Simpan 2 barang/).click();
   await page.getByText('+24').waitFor();
@@ -66,11 +70,11 @@ await step('stok keluar tidak boleh melebihi sisa', async () => {
   await page.getByRole('tab', { name: 'Stok Keluar' }).click();
   await button('Stok keluar').click();
   await scan(page, '8991234567890');
-  await button('Rusak').click();
-  await page.getByLabel('Jumlah Cookies Cokelat').fill('9999');
+  await page.getByRole('radio', { name: 'Rusak' }).click();
+  await page.getByLabel('Jumlah Cookies Cokelat', { exact: true }).fill('9999');
   await button(/^Simpan 1 barang/).click();
   await page.getByText(/hanya tersisa/).waitFor();
-  await page.getByLabel('Jumlah Cookies Cokelat').fill('2');
+  await page.getByLabel('Jumlah Cookies Cokelat', { exact: true }).fill('2');
   await button(/^Simpan 1 barang/).click();
   // 59 + 1 - 2
   await until('stok keluar', async () => (await row('outlet_products', 'pusat_cookies')).stock === 58);
@@ -102,13 +106,13 @@ await step('stok opname', async () => {
 
 await step('produk baru dengan varian', async () => {
   await go('/admin/products');
-  await page.getByText(/^\d+ produk$/).waitFor();
+  await button('Ubah Americano').waitFor();
   await shot('produk');
   await button('Tambah produk').click();
   await page.getByLabel('Nama', { exact: true }).fill('Kopi Uji Varian');
-  await page.getByLabel('Harga jual (Rp)').fill('24000');
-  await page.getByLabel('Harga modal atau HPP (Rp)').fill('9000');
-  await page.getByText('Untung Rp 15.000 per pcs.').waitFor();
+  await page.getByLabel('Harga jual').fill('24000');
+  await page.getByLabel('Harga modal').fill('9000');
+  await page.getByText(/^Untung Rp 15.000 per pcs/).waitFor();
   await button('Tambah varian').click();
   await page.getByLabel('Nama varian 1').fill('Ukuran');
   await page.getByLabel('Pilihan 1 Ukuran').fill('Besar');
@@ -137,37 +141,6 @@ await step('metode pembayaran', async () => {
   await shot('metode');
 });
 
-await step('banner promo', async () => {
-  await go('/admin/self-order/banners');
-  await button('Buat banner').click();
-  const title = page.getByRole('textbox', { name: 'Judul', exact: true });
-  await title.fill('Kopi hemat pagi');
-  const layer = page.locator('[data-layer="title"]');
-  await layer.getByText('Kopi hemat pagi').waitFor();
-  const before = await layer.boundingBox();
-  await page.mouse.move(before.x + 20, before.y + before.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(before.x + 140, before.y + before.height / 2 + 10, { steps: 6 });
-  await page.mouse.up();
-  assert.ok((await layer.boundingBox()).x > before.x + 60, 'judul ikut bergeser');
-  await button('Urungkan').click();
-  assert.ok(Math.abs((await layer.boundingBox()).x - before.x) < 2, 'geseran bisa diurungkan');
-  await button('Ulangi').click();
-  await page.getByLabel('Tautan tombol').fill('javascript:alert(1)');
-  await button('Simpan').click();
-  await page.getByText('Tautan tombol harus alamat web').waitFor();
-  await page.getByLabel('Tautan tombol').fill('');
-  await shot('banner-editor');
-  await page.getByRole('tab', { name: 'Latar' }).click();
-  await button('Warna awal #15803d').click();
-  await button('Simpan').click();
-  const saved = await until('banner', async () => (await allDocs('banners')).find(b => b.title === 'Kopi hemat pagi'));
-  assert.match(saved.bg_gradient, /#15803d/);
-  assert.equal(saved.is_active, true);
-  await page.getByRole('switch', { name: 'Tampilkan Kopi hemat pagi' }).waitFor();
-  await shot('banner');
-});
-
 await step('geser urutan dan nomor WhatsApp self order', async () => {
   await go('/admin/settings?tab=pembayaran');
   const rows = page.locator('[data-urut]');
@@ -182,16 +155,17 @@ await step('geser urutan dan nomor WhatsApp self order', async () => {
   await page.mouse.up();
   await until('urutan metode', async () => (await names())[1] === before[0]);
   await go('/admin/self-order/settings');
-  await button('Boleh diisi').click();
+  await page.getByRole('radio', { name: 'Boleh diisi' }).click();
   await until('pilihan nomor', async () => (await allDocs('outlets')).some(o => o.ask_whatsapp === 'opsional'));
   await shot('self-order-nomor');
 });
 
 await step('info toko', async () => {
   await go('/admin/settings?tab=toko');
-  await page.getByLabel('Telepon').fill('081234567890123');
+  await page.getByLabel('Telepon atau WhatsApp').fill('081234567890123');
+  await page.getByLabel('Instagram').fill('https://www.instagram.com/Moora.Coffee/');
   await button('Simpan').click();
-  await until('telepon', async () => (await allDocs('store_settings')).some(s => s.phone === '081234567890123'));
+  await until('telepon', async () => (await allDocs('store_settings')).some(s => s.phone === '081234567890123' && s.instagram === 'moora.coffee'));
   await shot('info-toko');
 });
 
@@ -221,8 +195,10 @@ await step('laporan dan Excel', async () => {
   await page.getByRole('group', { name: 'Isi grafik' }).getByRole('button', { name: 'Kategori' }).click();
   await button('Grafik garis').click();
   await page.getByText('Lima kategori teratas').waitFor();
-  await page.getByText('Lihat sebagai tabel').scrollIntoViewIfNeeded();
   await shot('laporan-garis');
+  await button('Lihat sebagai tabel').click();
+  await page.getByRole('table').first().waitFor();
+  await shot('laporan-tabel');
   await page.getByRole('heading', { name: 'Laba rugi' }).waitFor();
   await button('Cetak atau bagikan').click();
   await dialog().locator('svg[aria-label="Lima kategori teratas"]').scrollIntoViewIfNeeded();
@@ -234,7 +210,7 @@ await step('laporan dan Excel', async () => {
   assert.match((await file).suggestedFilename(), /^Laporan penjualan .*\.xlsx$/);
   await shot('laporan-cetak');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Stok', exact: true }).click();
+  await page.getByRole('tab', { name: 'Stok', exact: true }).click();
   await page.getByText('Semua barang').waitFor();
   await shot('laporan-stok');
 });
@@ -242,14 +218,16 @@ await step('laporan dan Excel', async () => {
 await step('voucher, pengeluaran, dan riwayat', async () => {
   await go('/admin/vouchers');
   await button('Buat voucher').click();
-  await page.getByLabel('Kode').fill('uji10');
+  await page.getByRole('textbox', { name: 'Kode', exact: true }).fill('uji10');
   await page.getByLabel('Potongan', { exact: true }).fill('10');
-  await page.getByLabel(/^Berlaku sampai/).fill('2030-12-31');
+  await button(/^Berlaku sampai/).click();
+  await button('Berikutnya').click();
+  await page.locator('[data-day$="-15"]').click();
   await page.getByRole('switch', { name: 'Tampilkan di self order' }).click();
   await button('Simpan').click();
   const voucher = await until('voucher', async () => (await allDocs('vouchers')).find(v => v.code === 'UJI10'));
   assert.equal(voucher.show_in_customer_app, true);
-  assert.equal(voucher.valid_until, '2030-12-31T23:59:59+07:00');
+  assert.match(voucher.valid_until, /-15T23:59:59\+07:00$/);
   await shot('voucher');
   await go('/admin/expenses');
   await button('Catat pengeluaran').click();
@@ -269,15 +247,15 @@ await step('voucher, pengeluaran, dan riwayat', async () => {
 
 await step('tampilan struk', async () => {
   await go('/admin/settings?tab=struk');
-  await button('80 mm').click();
-  await button('Minimarket').click();
+  await page.getByRole('radio', { name: '80 mm' }).click();
+  await page.getByRole('radio', { name: 'Minimarket' }).click();
   await page.getByLabel('Teks 1', { exact: true }).fill('Terima kasih, ditunggu lagi');
   await page.getByRole('region', { name: 'Pratinjau struk' }).getByText('Terima kasih, ditunggu lagi').waitFor();
   await shot('struk');
   await page.getByRole('button', { name: 'Simpan', exact: true }).click();
   await until('struk', async () => JSON.stringify(await allDocs('store_settings')).includes('ditunggu lagi'));
   await page.reload();
-  await page.getByRole('button', { name: '80 mm', pressed: true }).waitFor();
+  await page.getByRole('radio', { name: '80 mm', checked: true }).waitFor();
 });
 
 await step('produk dari Excel dan cadangan', async () => {

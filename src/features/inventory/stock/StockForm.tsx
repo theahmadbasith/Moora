@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { ArrowLeft, Loader2, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, PackagePlus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ChoiceTiles } from '@/components/ui/segmented';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
+import { Stepper } from '@/components/ui/stepper';
+import { EmptyState } from '@/components/ui/surface';
 import { recordStock, useStock, type StockEntry } from '@/data/stock';
 import { useDbQuery, type Product, type Supplier } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -63,29 +66,25 @@ export default function StockForm({ kind, onDone }: { kind: 'in' | 'out'; onDone
   return (
     <section className="space-y-4">
       <header className="flex items-center gap-3"><Button variant="outline" className="h-11 w-11 p-0" aria-label="Kembali" onClick={onDone}><ArrowLeft /></Button><h2 className="text-lg font-semibold">{incoming ? 'Catat stok masuk' : 'Catat stok keluar'}</h2></header>
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-3">
           <ProductFinder products={at.products} onPick={add} />
-          {!lines.length && <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">Cari atau pindai barang untuk menambahkannya.</p>}
+          {!lines.length && <EmptyState icon={PackagePlus} title="Belum ada barang" note="Cari atau pindai barang untuk menambahkannya." />}
           <ul className="space-y-2">{lines.map(l => (
-            <li key={String(l.product.id)} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3.5">
+            <li key={String(l.product.id)} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3.5 shadow-card">
               <div className="min-w-40 flex-1"><p className="text-sm font-semibold">{l.product.name}</p><p className={cn('text-sm text-muted-foreground', !incoming && l.qty > left(l.product) && 'text-destructive')}>Sisa {left(l.product)} {l.product.unit}</p></div>
-              <div className="flex items-center rounded-xl border">
-                <button type="button" aria-label={`Kurangi ${l.product.name}`} className="grid size-11 place-items-center disabled:opacity-40" disabled={l.qty <= 1} onClick={() => set(l.product.id, { qty: l.qty - 1 })}><Minus className="size-4" /></button>
-                <input aria-label={`Jumlah ${l.product.name}`} inputMode="numeric" className="h-11 w-16 bg-transparent text-center text-base font-semibold tabular-nums outline-none focus:bg-accent" value={l.qty || ''} onFocus={e => e.target.select()} onChange={e => set(l.product.id, { qty: Math.min(digits(e.target.value), 999_999) })} />
-                <button type="button" aria-label={`Tambah ${l.product.name}`} className="grid size-11 place-items-center" onClick={() => set(l.product.id, { qty: l.qty + 1 })}><Plus className="size-4" /></button>
-              </div>
+              <Stepper name={l.product.name} value={l.qty} onChange={qty => set(l.product.id, { qty })} />
               {incoming && <div className="relative w-36"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span><Input aria-label={`Harga beli ${l.product.name}`} inputMode="numeric" placeholder="Harga beli" className="h-11 pl-9 text-base tabular-nums" value={l.price ? l.price.toLocaleString('id-ID') : ''} onChange={e => set(l.product.id, { price: Math.min(digits(e.target.value), 999_999_999) })} /></div>}
               <Button variant="ghost" className="h-11 w-11 p-0 text-destructive" aria-label={`Hapus ${l.product.name}`} onClick={() => setLines(lines.filter(x => x !== l))}><Trash2 /></Button>
             </li>
           ))}</ul>
         </div>
-        <aside className="space-y-4 rounded-2xl border bg-card p-4 lg:sticky lg:top-0">
+        <aside className="space-y-4 rounded-2xl border bg-card p-4 shadow-card lg:sticky lg:top-0">
           <OutletSelect {...at} onChoose={id => { at.choose(id); setLines([]); }} />
           {incoming ? (
             <div className="space-y-2"><Label htmlFor="stok-supplier">Supplier</Label><SelectBox id="stok-supplier" label="Supplier" value={supplierId} onChange={value => setSupplierId(value)} options={optionsOf(suppliers, 'Tanpa supplier')} /></div>
           ) : (
-            <fieldset><legend className="mb-2 text-sm font-medium">Alasan</legend><div className="flex flex-wrap gap-2">{REASONS.map(r => <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={cn('h-11 rounded-xl border px-3 text-sm', reason === r && 'border-primary bg-primary/10 font-medium text-primary')}>{r}</button>)}</div></fieldset>
+            <div className="space-y-2"><Label>Alasan</Label><ChoiceTiles label="Alasan" value={reason} onChange={setReason} options={REASONS.map(item => ({ value: item, label: item }))} /></div>
           )}
           <div className="space-y-2"><Label htmlFor="stok-catatan">Catatan</Label><Input id="stok-catatan" className="h-12 text-base" maxLength={200} placeholder={incoming ? 'Nomor nota' : 'Opsional'} value={notes} onChange={e => setNotes(e.target.value)} /></div>
           {incoming && total > 0 && <p className="flex items-baseline justify-between border-t pt-3"><span className="text-sm text-muted-foreground">Total belanja</span><b className="text-xl tabular-nums">{rp(total)}</b></p>}

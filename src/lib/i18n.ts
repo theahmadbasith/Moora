@@ -1,7 +1,7 @@
 /** Teks bahasa Indonesia adalah kuncinya; yang belum diterjemahkan tetap tampil dalam bahasa Indonesia. */
 import { useAppConfig } from './app-config';
 
-const EN: Record<string, string> = {
+export const EN: Record<string, string> = {
   // Menu
   'Beranda': 'Dashboard', 'Penjualan': 'Sales', 'Kasir': 'Cashier', 'Pesanan Aktif': 'Open Orders', 'Shift & Kas': 'Shifts & Cash',
   'Riwayat Transaksi': 'Transaction History', 'Pelanggan': 'Customers', 'Voucher Diskon': 'Discount Vouchers', 'Inventori': 'Inventory',
@@ -9,16 +9,22 @@ const EN: Record<string, string> = {
   'Merek & Outlet': 'Brands & Outlets', 'Akun': 'Accounts', 'Keuangan': 'Finance', 'Pengeluaran': 'Expenses', 'Laporan Bisnis': 'Business Reports',
   'Pengaturan': 'Settings',
   // Keterangan halaman
-  'Ringkasan penjualan semua outlet': 'Sales summary for all outlets', 'Catat transaksi penjualan': 'Record sales transactions',
-  'Pesanan yang belum dibayar': 'Orders waiting for payment', 'Buka dan tutup shift dengan hitung uang laci': 'Open and close shifts with a cash count',
+  'Ringkasan penjualan': 'Sales summary', 'Catat transaksi penjualan': 'Record sales transactions',
+  'Pesanan yang belum dibayar atau belum diserahkan': 'Orders not yet paid or handed over', 'Buka dan tutup shift dengan hitung uang laci': 'Open and close shifts with a cash count',
   'Daftar transaksi yang sudah tercatat': 'All recorded transactions', 'Riwayat belanja pelanggan': 'Customer purchase history',
   'Atur diskon dan potongan harga': 'Manage discounts and price cuts', 'Kelola produk, varian, harga, dan HPP': 'Manage products, variants, prices, and cost',
-  'Stok masuk, stok keluar, dan supplier': 'Stock in, stock out, and suppliers', 'Buat dan cetak label produk': 'Create and print product labels',
+  'Stok masuk, keluar, opname, dan supplier': 'Stock in, out, counts, and suppliers', 'Buat dan cetak label produk': 'Create and print product labels',
   'Atur outlet, akun login, menu, harga, dan stoknya': 'Manage outlets with their logins, menus, prices, and stock',
-  'Kelola akun owner, admin, dan outlet': 'Manage owner, admin, and outlet accounts', 'Catat biaya operasional': 'Record operating costs',
-  'Laba, penjualan, dan pergerakan stok': 'Profit, sales, and stock movement', 'Toko, struk, printer, dan pembayaran': 'Store, receipts, printers, and payments',
+  'Kelola akun dan hak akses tiap outlet': 'Manage accounts and access for each outlet', 'Catat biaya operasional': 'Record operating costs',
+  'Laba, penjualan, dan pergerakan stok': 'Profit, sales, and stock movement', 'Toko, fitur outlet, struk, printer, dan pembayaran': 'Store, outlet features, receipts, printers, and payments',
+  'Dapur': 'Kitchen', 'Papan pesanan yang sedang disiapkan': 'Board of orders being prepared', 'QRIS Dinamis': 'Dynamic QRIS', 'Ubah QRIS statis menjadi QRIS dengan nominal': 'Turn a static QRIS into one with an amount',
+  'Self Order': 'Self Order', 'Meja & QR': 'Tables & QR', 'Banner Promo': 'Promo Banners', 'Pengaturan Self Order': 'Self Order Settings', 'Buka tutup, pengantaran, split bill, dan tema': 'Opening, delivery, split bill, and theme',
+  'Kelola area, meja, dan QR pemesanan tiap meja': 'Manage areas, tables, and the ordering QR for each table', 'Desain banner di halaman self order': 'Design banners for the self-order page',
+  // Grafik dan pintasan beranda
+  'Jam ramai': 'Busy hours', 'dari sebelumnya': 'from previous', 'Periode ini': 'This period', 'Periode sebelumnya': 'Previous period', 'Sebelumnya': 'Previous', 'Semua': 'All',
+  'Habis': 'Sold out', 'Waktu': 'Time', 'Jumlah': 'Amount', 'Pesanan': 'Orders', 'Riwayat': 'History', 'Laporan': 'Reports', 'Produk': 'Products', 'Stok': 'Stock', 'Biaya': 'Expenses',
   // Kerangka
-  'Kasir Multi Outlet': 'Multi-Outlet POS', 'Langsung ke konten': 'Skip to content', 'Navigasi utama': 'Main navigation', 'Tutup menu': 'Close menu', 'Menu aplikasi': 'App menu', 'Cari menu': 'Search menu', 'Hapus pencarian': 'Clear search',
+  'Kasir Multi Outlet': 'Multi-Outlet POS', 'Langsung ke konten': 'Skip to content', 'Navigasi utama': 'Main navigation', 'Tutup menu': 'Close menu', 'Menu aplikasi': 'App menu', 'Cari halaman': 'Search menu', 'Hapus pencarian': 'Clear search',
   'Menu tidak ditemukan.': 'No menu found.', 'Keluar dari akun': 'Sign out of account', 'Lebarkan menu': 'Expand menu', 'Ciutkan menu': 'Collapse menu',
   'Buka atau tutup menu': 'Toggle menu', 'Pilih bahasa': 'Choose language', 'Mode terang': 'Light mode', 'Mode gelap': 'Dark mode',
   'Layar penuh': 'Full screen', 'Keluar layar penuh': 'Exit full screen', 'Menu pengguna': 'User menu', 'Profil Saya': 'My Profile', 'Keluar': 'Log out',

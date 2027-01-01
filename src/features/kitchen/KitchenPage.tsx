@@ -3,6 +3,7 @@ import { startOfDay } from 'date-fns';
 import { Flame, History, Maximize, Minimize } from 'lucide-react';
 import { toast } from 'sonner';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
+import { Segmented } from '@/components/ui/segmented';
 import { advanceOrder } from '@/data/order-service';
 import { useOutletFeatures } from '@/data/features';
 import { useOutletScope } from '@/data/scope';
@@ -76,7 +77,9 @@ export default function KitchenPage() {
         <h2 className="flex h-14 shrink-0 items-center gap-2.5 px-4 font-semibold"><Icon className="size-5" /><span className="flex-1">{label}</span><span className={cn('grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm tabular-nums', byStep[key].length ? badge : 'text-muted-foreground')}>{byStep[key].length}</span></h2>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2.5 pb-2.5">
           {byStep[key].map(o => <OrderCard key={String(o.id)} order={o} items={byOrder.get(String(o.id)) ?? NO_ITEMS} stage={stages[key]} now={now.getTime()} onPrint={setTicket} onNext={o => void advance(o)} />)}
-          {!byStep[key].length && <p className="px-4 py-12 text-center text-sm text-muted-foreground">{empty}</p>}
+          {!byStep[key].length && (
+            <div className="grid place-items-center gap-3 px-4 py-14 text-center text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-9 opacity-40" strokeWidth={1.5} />{empty}</div>
+          )}
         </div>
       </section>
     );
@@ -85,14 +88,7 @@ export default function KitchenPage() {
   return (
     <div ref={board} className={cn('flex min-h-0 flex-col gap-4', full ? 'h-screen bg-background p-4' : 'h-[calc(100dvh-10rem)]')}>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border bg-card p-1" role="tablist">
-          {([['aktif', 'Pesanan', Flame, active], ['riwayat', 'Riwayat hari ini', History, done.length]] as const).map(([id, label, Icon, count]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-              className={cn('flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium', tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted')}>
-              <Icon className="size-4" />{label}<span className="tabular-nums">{count}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented label="Tampilan dapur" as="tab" value={tab} onChange={setTab} className="max-sm:flex-1" fill options={[{ value: 'aktif', label: 'Pesanan', icon: <Flame />, count: active }, { value: 'riwayat', label: 'Selesai', icon: <History />, count: done.length }]} />
         {!scope && kitchens.length > 1 && (
           <SelectBox label="Outlet" value={String(outlet?.id ?? '')} onChange={value => setChosen(value)} options={optionsOf(kitchens)} />
         )}
@@ -107,13 +103,14 @@ export default function KitchenPage() {
         <>
           <div className="hidden min-h-0 flex-1 gap-3 md:grid md:grid-cols-4">{STEP_ORDER.map(column)}</div>
           <div className="flex min-h-0 flex-1 flex-col gap-3 md:hidden">
-            <div className="flex shrink-0 gap-1.5 overflow-x-auto" role="tablist">
+            <div role="tablist" aria-label="Tahap pesanan" className="grid shrink-0 grid-cols-4 gap-1.5">
               {STEP_ORDER.map(key => {
-                const { icon: Icon, label, badge } = stages[key];
+                const { icon: Icon, short, badge, label } = stages[key];
                 return (
-                  <button key={key} type="button" role="tab" aria-selected={step === key} onClick={() => setStep(key)}
-                    className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium', step === key ? badge : 'bg-card text-muted-foreground')}>
-                    <Icon className="size-4" />{label}{byStep[key].length > 0 && <span className="tabular-nums">{byStep[key].length}</span>}
+                  <button key={key} type="button" role="tab" aria-label={label} aria-selected={step === key} onClick={() => setStep(key)} className={cn('relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-medium', step === key ? badge : 'bg-card text-muted-foreground')}>
+                    <Icon className="size-5" />
+                    <span className="max-w-full truncate px-1">{short}</span>
+                    {byStep[key].length > 0 && <span className="absolute right-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-foreground px-1 text-[11px] font-bold tabular-nums text-background">{byStep[key].length}</span>}
                   </button>
                 );
               })}

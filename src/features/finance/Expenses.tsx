@@ -72,7 +72,7 @@ export default function Expenses() {
         </>}
       </div>
       {!list.length ? <EmptyState icon={Wallet} title={all.length ? 'Tidak ada pengeluaran' : 'Belum ada pengeluaran'} note={all.length ? 'Ubah periode, kategori, atau outlet.' : 'Catat biaya operasional supaya laba bersih di laporan tepat.'} /> : (
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="space-y-4 max-lg:order-2">
             {[...days].map(([day, rows]) => (
               <section key={day}>

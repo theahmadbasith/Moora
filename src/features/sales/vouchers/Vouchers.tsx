@@ -44,7 +44,7 @@ export default function Vouchers() {
       {rows.length > 0 && (
         <div className="grid gap-2 md:flex md:items-center">
           <div className="flex min-w-0 gap-2 md:flex-1">
-            <SearchField label="Cari voucher" placeholder="Cari kode atau judul" className="flex-1" value={text} onChange={setText} />
+            <SearchField label="Cari voucher" placeholder="Cari voucher" className="flex-1" value={text} onChange={setText} />
             {create}
           </div>
           <Segmented label="Status voucher" value={filter} options={FILTERS.filter(name => name === 'Semua' || count(name)).map(name => ({ value: name, label: name, count: count(name) }))} onChange={setFilter} />

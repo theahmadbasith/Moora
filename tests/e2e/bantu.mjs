@@ -20,7 +20,7 @@ export async function open(browser, username, { viewport = TABLET, prefix = user
   const context = await browser.newContext({ viewport, locale: 'id-ID', timezoneId: 'Asia/Jakarta', hasTouch: true });
   await context.route(url => !LOCAL.test(url.href), route => route.abort());
   const page = await context.newPage();
-  page.setDefaultTimeout(40_000);
+  page.setDefaultTimeout(Number(process.env.MOORA_TUNGGU) || 40_000);
   // Muatan pertama server pengembangan bisa lama di komputer yang lambat.
   page.setDefaultNavigationTimeout(90_000);
   const errors = [];
@@ -59,6 +59,10 @@ export async function allDocs(collection) {
   const response = await fetch(`${FIRESTORE}/${collection}?pageSize=300`, { headers: { Authorization: 'Bearer owner' } });
   return ((await response.json()).documents ?? []).map(d => ({ ...fields(d.fields), id: d.name.split('/').at(-1) }));
 }
+
+/** `MOORA_LANGKAH='banner|voucher'` hanya menjalankan langkah yang namanya cocok. */
+const CHOSEN = new RegExp(process.env.MOORA_LANGKAH || '', 'i');
+export const chosen = name => CHOSEN.test(name);
 
 export function report(errors) {
   if (!errors.length) return;

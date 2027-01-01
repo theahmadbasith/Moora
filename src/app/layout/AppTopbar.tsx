@@ -11,7 +11,7 @@ import OfflineSyncStatus from '@/features/settings/components/OfflineSyncStatus'
 import NotificationCenter from '@/features/notifications/NotificationCenter';
 import LanguageMenu from './LanguageMenu';
 import OutletSwitcher from './OutletSwitcher';
-import { initials } from './initials';
+import { initials } from '@/lib/initials';
 import { findNavItem } from './nav';
 
 const round = 'grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';

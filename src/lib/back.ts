@@ -13,7 +13,8 @@ export function useBackClose(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
     const close = () => latest.current();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && closers[closers.length - 1] === close) close(); };
+    // Escape yang sudah dipakai dialog di atasnya tidak boleh ikut menutup lapisan ini.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && closers[closers.length - 1] === close) close(); };
     closers.push(close);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -30,9 +31,11 @@ function pressEscape(): true {
   return true;
 }
 
-/** true bila ada lapisan yang ditutup. Menu dan pilihan selalu berada paling atas. */
+/** true bila ada lapisan yang ditutup. Menu paling atas, lalu dialog, lalu lapisan lain di bawahnya. */
 export function closeTopLayer(): boolean {
   if (isOpen('menu', 'listbox')) return pressEscape();
-  if (closers.length) { closers[closers.length - 1](); return true; }
-  return isOpen('dialog', 'alertdialog') && pressEscape();
+  if (isOpen('dialog', 'alertdialog')) return pressEscape();
+  if (!closers.length) return false;
+  closers[closers.length - 1]();
+  return true;
 }

@@ -1,6 +1,6 @@
 /** Satu hari kerja kasir di tablet: buka shift, berbagai cara jual dan bayar, tanpa internet, lalu tutup shift. */
 import assert from 'node:assert/strict';
-import { allDocs, launch, open, report, scan, TABLET } from './bantu.mjs';
+import { allDocs, chosen, launch, open, report, scan, TABLET } from './bantu.mjs';
 
 const browser = await launch();
 const { page, errors, shot, fits, go, context } = await open(browser, 'kasir1', { viewport: TABLET, prefix: 'jual' });
@@ -11,6 +11,7 @@ const pick = id => page.locator(`[data-product="${id}"]`).click();
 const text = id => page.getByTestId(id).innerText();
 const finish = async () => { await page.getByText('lunas', { exact: false }).first().waitFor(); await button('Transaksi baru').click(); await dialog().waitFor({ state: 'hidden' }); };
 const step = async (name, work) => {
+  if (!chosen(name)) return;
   try { await work(); console.log(`ok   ${name}`); } catch (e) { await shot(`gagal-${name.replaceAll(' ', '-')}`); throw new Error(`${name}: ${e.message}`); }
 };
 
@@ -53,7 +54,9 @@ try {
     await shot('bayar-tunai');
     await button(/^Terima/, dialog()).click();
     assert.equal(await text('kembalian'), 'Rp 5.000');
-    assert.ok((await allDocs('transactions')).some(o => o.whatsapp === '628123456789'), 'nomor pelanggan tersimpan');
+    let known = false;
+    for (let i = 0; i < 20 && !known; i++) { known = (await allDocs('transactions')).some(o => o.whatsapp === '628123456789'); if (!known) await page.waitForTimeout(300); }
+    assert.ok(known, 'nomor pelanggan tersimpan');
     await shot('selesai');
     await button(/Lihat struk/).click();
     await button(/Struk pelanggan/).click();
@@ -85,7 +88,7 @@ try {
     await page.getByRole('combobox', { name: 'Nomor meja' }).filter({ visible: true }).click();
     await page.getByRole('option', { name: /Meja 1, Lantai 1/ }).click();
     await button('Simpan', cart).click();
-    await button(/^Belum dibayar 1/).click();
+    await button(/^Belum dibayar \d/).click();
     await page.getByRole('dialog').getByText('Cafe Latte').click();
     await button(/^Bayar/, cart).click();
     await page.getByRole('radio', { name: 'Per menu' }).click();

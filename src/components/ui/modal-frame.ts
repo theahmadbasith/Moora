@@ -9,7 +9,7 @@ export const MODAL_FRAME = [
   'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
   'max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:!max-w-none max-sm:max-h-[calc(100dvh-var(--sat)-0.75rem)] max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0',
   'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom',
-  'sm:left-1/2 sm:top-[calc(50%+(var(--sat)-var(--sab))/2)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[calc(100dvh-var(--sat)-var(--sab)-2rem)] sm:rounded-2xl',
+  'sm:left-1/2 sm:top-[calc(50%+(var(--sat)-var(--sab))/2)] sm:w-[calc(100%-2rem)] max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-h-[calc(100dvh-var(--sat)-var(--sab)-2rem)] sm:rounded-2xl',
   'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
 ].join(' ');
 

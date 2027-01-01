@@ -1,121 +1,190 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, Loader2, Redo2, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Download, Eye, Grid3x3, ImageIcon, Layers, LayoutTemplate, Loader2, Maximize, Palette, Redo2, Settings2, Shapes, SlidersHorizontal, Type, Undo2, X, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import BannerView from '@/components/BannerView';
+import { heightOf, type BannerDesign } from '@/banner/model';
+import { bannerRow, readBanner } from '@/banner/read';
+import { safeLink } from '@/banner/text';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { PageSkeleton } from '@/components/SkeletonLoaders';
 import { Button } from '@/components/ui/button';
-import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { useOutletScope } from '@/data/scope';
-import { NEW_BANNER, bannerRow, change, plainText, readBanner, redo, safeLink, undo, type BannerDesign, type TextPart, type Timeline } from '@/domain/banner';
 import { dbInsert, dbUpdate, dbUploadFile, useDbQuery, type Banner, type Outlet } from '@/hooks/db-hooks';
+import { useMedia } from '@/hooks/use-media';
 import { useBackClose } from '@/lib/back';
-import { compressImage } from '@/lib/image-utils';
+import { shareOrSaveFile } from '@/lib/native';
 import { cn } from '@/lib/utils';
-import { BackgroundPanel, StickerPanel, TextPanel } from './panels';
+import { ElementPanel, PhotoPanel, TemplatePanel, TextAddPanel } from './editor/AddPanels';
+import Inspector from './editor/Inspector';
+import PreviewDialog from './editor/PreviewDialog';
+import { BackgroundPanel, LayersPanel, SetupPanel, type Publish } from './editor/SetupPanels';
+import Stage from './editor/Stage';
+import { layerName } from './editor/layer-name';
+import { STARTER } from './editor/templates';
+import { useEditor, type PanelId } from './editor/use-editor';
+import { useShortcuts } from './editor/use-shortcuts';
 
 const LIST = '/admin/self-order/banners';
-const SNAP = [8, 50, 92];
-const TABS = [['teks', 'Teks'], ['latar', 'Latar'], ['gambar', 'Gambar']] as const;
-type Tab = (typeof TABS)[number][0];
-
-const between = (n: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, n)) * 10) / 10;
-const snap = (n: number) => SNAP.find(p => Math.abs(p - n) < 1.5) ?? n;
+const PANELS: { id: PanelId; label: string; icon: LucideIcon }[] = [
+  { id: 'templat', label: 'Templat', icon: LayoutTemplate }, { id: 'teks', label: 'Teks', icon: Type }, { id: 'elemen', label: 'Elemen', icon: Shapes }, { id: 'foto', label: 'Foto', icon: ImageIcon },
+  { id: 'latar', label: 'Latar', icon: Palette }, { id: 'lapisan', label: 'Lapisan', icon: Layers }, { id: 'atur', label: 'Atur', icon: Settings2 },
+];
+const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
 
 export default function BannerEditor() {
   const { id } = useParams();
   const banners = useDbQuery<Banner>('banners');
   const [late, setLate] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setLate(true), 6000); return () => clearTimeout(t); }, []);
-  const row = banners.find(b => String(b.id) === id);
+  useEffect(() => { const timer = setTimeout(() => setLate(true), 6000); return () => clearTimeout(timer); }, []);
+  const row = banners.find(banner => String(banner.id) === id);
   if (id !== 'new' && !row) return late ? <Navigate to={LIST} replace /> : <PageSkeleton />;
   return <Editor key={id} row={row} />;
+}
+
+/** Ruang yang tersedia untuk kanvas, supaya ukuran pas layar selalu benar saat jendela berubah. */
+function useSpace() {
+  const box = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setSpace({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+  return [box, space] as const;
+}
+
+/** Foto baru diunggah saat menyimpan, satu kali untuk tiap foto, supaya isi database tetap kecil. */
+async function uploadPhotos(design: BannerDesign): Promise<BannerDesign> {
+  const sent = new Map<string, Promise<string>>();
+  const online = (url: string): Promise<string> => {
+    if (!url.startsWith('data:')) return Promise.resolve(url);
+    if (!sent.has(url)) sent.set(url, fetch(url).then(response => response.blob()).then(blob => dbUploadFile('banners', blob)));
+    return sent.get(url)!;
+  };
+  const [background, layers] = await Promise.all([online(design.background.url), Promise.all(design.layers.map(async layer => (layer.kind === 'gambar' ? { ...layer, url: await online(layer.url) } : layer)))]);
+  return { ...design, background: { ...design.background, url: background }, layers };
 }
 
 function Editor({ row }: { row?: Banner }) {
   const navigate = useNavigate();
   const scope = useOutletScope();
   const outlets = useDbQuery<Outlet>('outlets');
-  const [time, setTime] = useState<Timeline<BannerDesign>>(() => ({ past: [], now: row ? readBanner(row) : NEW_BANNER, next: [] }));
-  const [outletId, setOutletId] = useState(String((row ? row.outletId : scope) ?? ''));
-  const [tab, setTab] = useState<Tab>('teks');
-  const [selected, setSelected] = useState<string | null>(null);
+  const editor = useEditor(() => (row ? readBanner(row) : STARTER()));
+  const { design, layers, panel } = editor;
+  const [publish, setPublish] = useState<Publish>({ outletId: String((row ? row.outletId : scope) ?? ''), startsAt: row?.startsAt ?? null, endsAt: row?.endsAt ?? null });
+  const [changedPublish, setChangedPublish] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [grid, setGrid] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const canvas = useRef<HTMLDivElement>(null);
-  const design = time.now;
-  const dirty = time.past.length > 0 || outletId !== String((row ? row.outletId : scope) ?? '');
-  const set = (part: Partial<BannerDesign> | ((d: BannerDesign) => Partial<BannerDesign>), tag?: string) => setTime(t => change(t, { ...t.now, ...(typeof part === 'function' ? part(t.now) : part) }, tag));
+  const [busy, setBusy] = useState<'simpan' | 'unduh' | null>(null);
+  const [box, space] = useSpace();
+  const wide = useMedia('(min-width: 1280px)');
+  const dirty = editor.dirty || changedPublish;
   const leave = () => (dirty ? setLeaving(true) : navigate(LIST));
   useBackClose(dirty && !leaving, () => setLeaving(true));
 
-  const onDown = (e: PointerEvent, layer: string, size: boolean) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const box = canvas.current!.getBoundingClientRect();
-    const sticker = design.stickers.find(s => s.id === layer);
-    const start = sticker ?? design.places[layer as TextPart];
-    const wide = sticker ? sticker.scale * 20 : design.places[layer as TextPart].w;
-    const tag = `geser-${crypto.randomUUID()}`;
-    const from = { x: e.clientX, y: e.clientY };
-    setSelected(layer);
-    setTab(sticker ? 'gambar' : 'teks');
-    const onMove = (m: globalThis.PointerEvent) => {
-      const dx = ((m.clientX - from.x) / box.width) * 100;
-      const dy = ((m.clientY - from.y) / box.height) * 100;
-      // Ketukan kecil hanya memilih lapisan.
-      if (Math.hypot(m.clientX - from.x, m.clientY - from.y) < 4) return;
-      const width = between(wide + dx * (sticker ? 2 : 1), sticker ? 4 : 10, sticker ? 100 : 96);
-      const place = size ? (sticker ? { scale: width / 20 } : { w: width }) : { x: between(snap(start.x + dx), 0, 100), y: between(snap(start.y + dy), 0, 100) };
-      set(d => (sticker ? { stickers: d.stickers.map(s => (s.id === layer ? { ...s, ...place } : s)) } : { places: { ...d.places, [layer]: { ...d.places[layer as TextPart], ...place } } }), tag);
-    };
-    const onEnd = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onEnd); window.removeEventListener('pointercancel', onEnd); };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onEnd);
-    window.addEventListener('pointercancel', onEnd);
-  };
+  const fit = Math.max(120, Math.min(space.width, space.height / heightOf(design.ratio)));
+  const width = fit * zoom;
+  const step = (way: 1 | -1) => setZoom(current => (way > 0 ? ZOOMS.find(value => value > current) : [...ZOOMS].reverse().find(value => value < current)) ?? current);
 
   const save = async () => {
-    if (!plainText(design.title)) { setTab('teks'); return void toast.error('Isi judul bannernya.'); }
-    if (design.link.trim() && !safeLink(design.link)) { setTab('teks'); return void toast.error('Tautan tombol harus alamat web, misalnya https://contoh.id.'); }
-    if (design.bgType === 'image' && !design.imageUrl) { setTab('latar'); return void toast.error('Pilih gambar latarnya, atau pakai warna.'); }
-    setBusy(true);
+    if (busy) return;
+    const broken = design.layers.find(layer => layer.kind === 'tombol' && layer.target.to === 'web' && !safeLink(layer.target.url));
+    if (!design.name.trim()) { editor.openPanel('atur'); toast.error('Isi nama bannernya dulu.'); return; }
+    if (broken) { editor.select([broken.id]); toast.error('Tautan tombol harus alamat web, misalnya https://contoh.id.'); return; }
+    if (publish.startsAt && publish.endsAt && publish.endsAt < publish.startsAt) { editor.openPanel('atur'); toast.error('Tanggal selesai tidak boleh sebelum tanggal mulai.'); return; }
+    setBusy('simpan');
     try {
-      // Gambar baru diunggah di sini, satu kali, supaya isi database tetap kecil.
-      const online = async (url: string) => (url.startsWith('data:') ? dbUploadFile('banners', await compressImage(await (await fetch(url)).blob(), 0.5)) : url);
-      const ready = { ...design, imageUrl: await online(design.imageUrl), stickers: await Promise.all(design.stickers.map(async s => ({ ...s, imageUrl: await online(s.imageUrl) }))) };
-      const data = { ...bannerRow(ready), outletId: outletId || null };
+      const data = { ...bannerRow(await uploadPhotos(design)), outletId: publish.outletId || null, startsAt: publish.startsAt, endsAt: publish.endsAt };
       await (row ? dbUpdate('banners', row.id!, data) : dbInsert('banners', { ...data, isActive: true, createdAt: new Date().toISOString() }));
       toast.success('Banner disimpan.');
       navigate(LIST);
-    } catch (e) { toast.error((e as Error).message || 'Banner gagal disimpan.', { description: 'Mengunggah gambar memerlukan internet.' }); setBusy(false); }
+    } catch (e) {
+      toast.error((e as Error).message || 'Banner gagal disimpan.', { description: 'Mengunggah foto memerlukan internet.' });
+      setBusy(null);
+    }
   };
+  const download = async () => {
+    setBusy('unduh');
+    try {
+      const { default: drawBanner } = await import('./editor/export-image');
+      const name = `${design.name.trim().replace(/[^\w-]+/g, '-').toLowerCase() || 'banner'}.png`;
+      await shareOrSaveFile({ fileName: name, dataUrl: await drawBanner(design), title: design.name || 'Banner' });
+    } catch (e) { toast.error((e as Error).message || 'Gambar banner belum bisa dibuat.'); } finally { setBusy(null); }
+  };
+  useShortcuts(editor, () => void save());
+
+  const inspecting = !wide && editor.inspecting && layers.length > 0;
+  const title = layers.length === 1 ? layerName(layers[0]) : `${layers.length} lapisan`;
+  const content = {
+    templat: <TemplatePanel editor={editor} />, teks: <TextAddPanel editor={editor} />, elemen: <ElementPanel editor={editor} />, foto: <PhotoPanel editor={editor} />, latar: <BackgroundPanel editor={editor} />, lapisan: <LayersPanel editor={editor} />,
+    atur: <SetupPanel editor={editor} outlets={outlets} scope={scope} publish={publish} setPublish={fields => { setPublish(current => ({ ...current, ...fields })); setChangedPublish(true); }} />,
+  }[panel];
+  const tool = 'size-11 shrink-0';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      <header className="flex flex-wrap items-center gap-2 border-b bg-card p-2">
-        <Button variant="ghost" className="size-11 p-0" aria-label="Kembali" onClick={leave}><ArrowLeft /></Button>
-        <h1 className="mr-auto hidden font-semibold sm:block">{row ? 'Ubah banner' : 'Banner baru'}</h1>
-        <Button variant="ghost" className="size-11 p-0" aria-label="Urungkan" disabled={!time.past.length} onClick={() => setTime(undo)}><Undo2 /></Button>
-        <Button variant="ghost" className="size-11 p-0" aria-label="Ulangi" disabled={!time.next.length} onClick={() => setTime(redo)}><Redo2 /></Button>
-        {!scope && <SelectBox label="Tampil di outlet" className="max-w-44 flex-1 sm:flex-none" value={outletId} onChange={value => setOutletId(value)} options={optionsOf(outlets, 'Semua outlet')} />}
-        <Button className="h-11" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
+    <div className="fixed inset-0 z-50 flex flex-col bg-background pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)]">
+      <header className="flex h-16 shrink-0 items-center gap-1 border-b bg-card px-2 sm:gap-1.5 sm:px-3">
+        <Button variant="ghost" size="icon" className={tool} aria-label="Kembali" onClick={leave}><ArrowLeft /></Button>
+        <h1 className="mr-auto min-w-0 truncate px-1 font-semibold max-sm:sr-only">{design.name || (row ? 'Ubah banner' : 'Banner baru')}</h1>
+        <span className="mr-auto sm:hidden" />
+        <Button variant="ghost" size="icon" className={tool} aria-label="Urungkan" disabled={!editor.canUndo} onClick={editor.undo}><Undo2 /></Button>
+        <Button variant="ghost" size="icon" className={tool} aria-label="Ulangi" disabled={!editor.canRedo} onClick={editor.redo}><Redo2 /></Button>
+        <Button variant="ghost" size="icon" className={tool} aria-label="Unduh gambar" disabled={!!busy} onClick={() => void download()}>{busy === 'unduh' ? <Loader2 className="animate-spin" /> : <Download />}</Button>
+        <Button variant="ghost" size="icon" className={tool} aria-label="Pratinjau" onClick={() => setPreview(true)}><Eye /></Button>
+        <Button className="ml-1 h-11 px-4" disabled={!!busy} onClick={() => void save()}>{busy === 'simpan' && <Loader2 className="animate-spin" />}Simpan</Button>
       </header>
+
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="shrink-0 bg-muted p-3 sm:p-6 lg:flex lg:flex-1 lg:flex-col lg:justify-center" onPointerDown={() => setSelected(null)}>
-          <div ref={canvas} className="mx-auto w-full max-w-2xl lg:max-w-5xl"><BannerView design={design} className="rounded-2xl shadow-lg" edit={{ selected, onDown }} /></div>
-          <p className="mt-3 hidden text-center text-sm text-muted-foreground sm:block">Ketuk bagian banner untuk memilih, geser untuk memindahkan, tarik bulatan biru untuk mengubah ukuran.</p>
-        </div>
-        <aside className="flex min-h-0 flex-1 flex-col border-t bg-card lg:max-w-sm lg:border-l lg:border-t-0">
-          <div role="tablist" className="grid grid-cols-3 border-b">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={cn('h-12 border-b-2 border-transparent text-sm font-medium text-muted-foreground', tab === key && 'border-primary text-foreground')}>{label}</button>)}</div>
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 text-sm">
-            {tab === 'teks' && <TextPanel design={design} set={set} />}
-            {tab === 'latar' && <BackgroundPanel design={design} set={set} />}
-            {tab === 'gambar' && <StickerPanel design={design} set={set} selected={selected} onSelect={setSelected} />}
+        <main className="relative flex min-h-0 min-w-0 shrink-0 basis-[34%] flex-col bg-muted/70 lg:order-3 lg:flex-1" aria-label="Kanvas banner">
+          <div className="min-h-0 flex-1 overflow-auto overscroll-contain" onPointerDown={event => { if (event.target === event.currentTarget || (event.target as HTMLElement).dataset.empty) editor.select([]); }}>
+            <div data-empty="1" className="grid size-max min-h-full min-w-full place-items-center p-6 sm:p-10 lg:p-12">
+              {space.width > 0 && <Stage editor={editor} width={width} grid={grid} />}
+            </div>
           </div>
-        </aside>
+          {/* Ukuran ruang dibaca dari kotak ini karena kotak gulir membesar mengikuti kanvas. */}
+          <div ref={box} aria-hidden="true" className="pointer-events-none absolute inset-6 sm:inset-10 lg:inset-x-12 lg:bottom-20 lg:top-12" />
+          <div role="group" aria-label="Tampilan kanvas" className="absolute bottom-2 right-2 flex items-center rounded-xl border bg-card/95 p-1 shadow-sm backdrop-blur sm:bottom-3 sm:right-3 [&_svg]:size-4">
+            <Button variant="ghost" size="icon" className={cn('size-9', grid && 'bg-primary/10 text-primary')} aria-label="Garis bantu" aria-pressed={grid} onClick={() => setGrid(!grid)}><Grid3x3 /></Button>
+            <Button variant="ghost" size="icon" className="size-9" aria-label="Perkecil kanvas" disabled={zoom <= ZOOMS[0]} onClick={() => step(-1)}><ZoomOut /></Button>
+            <span className="w-11 text-center text-xs font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
+            <Button variant="ghost" size="icon" className="size-9" aria-label="Perbesar kanvas" disabled={zoom >= ZOOMS[ZOOMS.length - 1]} onClick={() => step(1)}><ZoomIn /></Button>
+            <Button variant="ghost" size="icon" className="size-9" aria-label="Pas layar" disabled={zoom === 1} onClick={() => setZoom(1)}><Maximize /></Button>
+          </div>
+        </main>
+
+        <section aria-label={inspecting ? 'Pengaturan lapisan' : 'Panel editor'} className="flex min-h-0 flex-1 flex-col border-t bg-card lg:order-2 lg:w-[21rem] lg:flex-none lg:border-r lg:border-t-0">
+          {inspecting && (
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b pl-4 pr-1.5">
+              <SlidersHorizontal aria-hidden="true" className="size-4 text-primary" /><h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
+              <Button variant="ghost" size="icon" className="size-10" aria-label="Tutup pengaturan lapisan" onClick={() => editor.setInspecting(false)}><X /></Button>
+            </div>
+          )}
+          <div key={inspecting ? layers.map(layer => layer.id).join() : panel} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{inspecting ? <Inspector editor={editor} /> : content}</div>
+        </section>
+
+        <nav aria-label="Alat banner" className="shrink-0 border-t bg-card lg:order-1 lg:w-[5.25rem] lg:border-r lg:border-t-0">
+          <div role="tablist" aria-label="Alat banner" className="grid grid-cols-7 lg:grid-cols-1 lg:gap-1 lg:p-1.5">
+            {PANELS.map(({ id, label, icon: Icon }) => {
+              const on = panel === id && !inspecting;
+              return (
+                <button key={id} type="button" role="tab" aria-selected={on} className={cn('flex h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors lg:h-16 lg:rounded-xl lg:text-xs', on ? 'text-primary lg:bg-primary/10' : 'text-muted-foreground hover:text-foreground')} onClick={() => editor.openPanel(id)}>
+                  <Icon aria-hidden="true" className="size-5" /><span className="max-w-full truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {wide && layers.length > 0 && (
+          <aside aria-label="Pengaturan lapisan" className="order-4 flex w-80 shrink-0 flex-col border-l bg-card">
+            <h2 className="flex h-12 shrink-0 items-center gap-2 border-b px-4 text-sm font-semibold"><SlidersHorizontal aria-hidden="true" className="size-4 text-primary" /><span className="truncate">{title}</span></h2>
+            <div key={layers.map(layer => layer.id).join()} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"><Inspector editor={editor} /></div>
+          </aside>
+        )}
       </div>
+      {preview && <PreviewDialog design={design} onClose={() => setPreview(false)} />}
       {leaving && <ConfirmDialog title="Keluar tanpa menyimpan?" note="Perubahan pada banner ini akan hilang." action="Keluar" onConfirm={async () => navigate(LIST)} onClose={() => setLeaving(false)} />}
     </div>
   );

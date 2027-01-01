@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Disclosure } from '@/components/ui/disclosure';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ReportDoc } from '@/domain/report';
 import SlipActions from '@/features/sales/components/SlipActions';
@@ -30,7 +32,7 @@ export default function ReportDialog({ doc, onClose }: { doc: ReportDoc; onClose
       <DialogContent className="flex max-w-4xl flex-col">
         <DialogHeader className="text-left"><DialogTitle>{doc.title}</DialogTitle><DialogDescription>{doc.place}, {periodText(doc)}</DialogDescription></DialogHeader>
         <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3"><div className="mx-auto w-fit"><ReportPaper ref={slip.ref} doc={doc} store={store} /></div></div>
-        <details className="text-sm"><summary className="cursor-pointer py-1 font-medium">Ubah pesan WhatsApp</summary><textarea aria-label="Pesan WhatsApp" rows={6} maxLength={2000} className="mt-2 w-full rounded-xl border bg-background p-3 text-base leading-relaxed" value={text} onChange={e => setText(e.target.value)} /></details>
+        <Disclosure title="Ubah pesan WhatsApp"><Textarea aria-label="Pesan WhatsApp" rows={5} maxLength={2000} className="leading-relaxed" value={text} onChange={e => setText(e.target.value)} /></Disclosure>
         <SlipActions slip={{ ...slip, print }} />
         <Button variant="outline" className="h-12" disabled={saving} onClick={() => void excel()}>{saving ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}Simpan Excel</Button>
       </DialogContent>

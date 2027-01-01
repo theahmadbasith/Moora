@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ImageIcon, Package, Pencil, Plus, ScanBarcode, Tags, Trash2 } from 'lucide-react';
+import { Package, Pencil, Plus, ScanBarcode, Tags, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import CategoryManager from '@/components/CategoryManager';
 import CodeScanner from '@/components/CodeScanner';
@@ -14,7 +14,7 @@ import { sortCategories } from '@/domain/categories';
 import { dbDelete, useDbQuery, type Category, type Product } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useScanner } from '@/hooks/use-scanner';
-import { cldThumb } from '@/lib/cld';
+import ProductPhoto from '@/components/ProductPhoto';
 import { rp } from '@/lib/money';
 import ProductForm from './components/ProductForm';
 
@@ -96,9 +96,7 @@ export default function Products() {
             return (
               <li key={String(product.id)} className="min-w-0">
                 <Card className="flex h-full items-center gap-3 p-3">
-                  {product.photo
-                    ? <img src={cldThumb(product.photo)} alt="" loading="lazy" decoding="async" className="size-[4.5rem] shrink-0 rounded-xl object-cover" />
-                    : <span aria-hidden="true" className="grid size-[4.5rem] shrink-0 place-items-center rounded-xl bg-muted text-2xl text-muted-foreground">{nameOf.get(String(product.categoryId))?.icon ?? <ImageIcon className="size-6" />}</span>}
+                  <ProductPhoto photo={product.photo} category={nameOf.get(String(product.categoryId))} className="size-[4.5rem] shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold leading-snug">{product.name}</p>
                     <p className="truncate text-[13px] text-muted-foreground">{[nameOf.get(String(product.categoryId))?.name, product.sku].filter(Boolean).join(', ')}</p>

@@ -1,29 +1,28 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ScanBarcode, Search, X } from 'lucide-react';
+import { PackageSearch, ScanBarcode, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
+import { EmptyState } from '@/components/ui/surface';
 import { markedUp } from '@/domain/channels';
-import type { Product } from '@/hooks/db-hooks';
+import type { Category, Product } from '@/hooks/db-hooks';
 import { useScanner } from '@/hooks/use-scanner';
-import { cldThumb } from '@/lib/cld';
 import { rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import CodeScanner from '@/components/CodeScanner';
+import ProductPhoto from '@/components/ProductPhoto';
 import { useCashier } from './use-cashier';
 
 /** Bunyi pendek agar kasir tidak perlu melihat layar saat memindai. */
 const beep = typeof Audio === 'undefined' ? null : new Audio('/beep.mp3');
 const play = () => { if (beep) { beep.currentTime = 0; beep.play().catch(() => {}); } };
 
-const Tile = memo(function Tile({ product, price, color, left, qty, onPick }: { product: Product; price: number; color?: string; left: number; qty: number; onPick: (p: Product) => void }) {
+const Tile = memo(function Tile({ product, price, category, left, qty, onPick }: { product: Product; price: number; category?: Category; left: number; qty: number; onPick: (p: Product) => void }) {
   const out = left <= 0 && qty === 0;
   return (
     <button type="button" disabled={out} onClick={() => onPick(product)} data-product={product.id}
       className={cn('relative flex flex-col overflow-hidden rounded-xl border bg-card text-left transition-transform active:scale-[0.97]', qty > 0 && 'border-primary ring-1 ring-primary', out && 'opacity-55')}>
-      {product.photo
-        ? <img src={cldThumb(product.photo)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-muted object-cover" />
-        : <span aria-hidden="true" className="grid aspect-[4/3] w-full place-items-center text-2xl font-bold" style={{ background: `color-mix(in srgb, ${color || '#64748b'} 14%, transparent)`, color: color || '#64748b' }}>{product.name.slice(0, 2).toUpperCase()}</span>}
+      <ProductPhoto photo={product.photo} category={category} className="aspect-[4/3] w-full" />
       <span className="flex flex-1 flex-col gap-1 p-2.5">
         <span className="line-clamp-2 text-sm font-semibold leading-snug">{product.name}</span>
         <span className="mt-auto flex items-baseline justify-between gap-2">
@@ -37,7 +36,7 @@ const Tile = memo(function Tile({ product, price, color, left, qty, onPick }: { 
 });
 
 export default function Catalog({ onPick, scanning }: { onPick: (product: Product) => void; scanning: boolean }) {
-  const { menu, menuLoading, categories, markup, leftOf, draft, outlet } = useCashier();
+  const { menu, menuLoading, categories, markup, leftOf, draft, outlet, outlets, chooseOutlet } = useCashier();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [camera, setCamera] = useState(false);
@@ -45,7 +44,7 @@ export default function Catalog({ onPick, scanning }: { onPick: (product: Produc
   const text = useDeferredValue(search.trim().toLowerCase());
 
   const order = useMemo(() => new Map(categories.map((c, i) => [String(c.id), i])), [categories]);
-  const colors = useMemo(() => new Map(categories.map(c => [String(c.id), c.color])), [categories]);
+  const byId = useMemo(() => new Map(categories.map(category => [String(category.id), category])), [categories]);
   const used = useMemo(() => categories.filter(c => menu.some(p => String(p.categoryId) === String(c.id))), [categories, menu]);
   const shown = useMemo(() => menu
     .filter(p => (text ? `${p.name} ${p.sku ?? ''} ${p.barcode ?? ''}`.toLowerCase().includes(text) : !category || String(p.categoryId) === category))
@@ -76,12 +75,16 @@ export default function Catalog({ onPick, scanning }: { onPick: (product: Produc
   return (
     <section aria-label="Daftar menu" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3">
       <form onSubmit={submit} className="flex shrink-0 gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
-          <Input ref={box} id="cari-menu" aria-label="Cari menu" placeholder="Cari nama, SKU, atau barcode" enterKeyHint="search" autoComplete="off" value={search} onChange={e => setSearch(e.target.value)} className="h-12 bg-card pl-11 pr-11 text-base" />
-          {search && <button type="button" aria-label="Hapus pencarian" onClick={() => { setSearch(''); box.current?.focus(); }} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center text-muted-foreground"><X className="size-4" /></button>}
-        </div>
-        <Button type="button" variant="outline" className="h-12 w-12 shrink-0 p-0" aria-label="Pindai dengan kamera" onClick={() => setCamera(true)}><ScanBarcode className="!size-5" /></Button>
+        <SearchField
+          ref={box}
+          id="cari-menu"
+          className="flex-1"
+          label="Cari menu"
+          placeholder="Cari nama, SKU, atau barcode"
+          value={search}
+          onChange={setSearch}
+          end={<button type="button" aria-label="Pindai dengan kamera" className="grid size-10 place-items-center rounded-lg text-primary hover:bg-accent" onClick={() => setCamera(true)}><ScanBarcode className="size-5" /></button>}
+        />
       </form>
       <div role="tablist" aria-label="Kategori" className="scrollbar-hide flex shrink-0 gap-2 overflow-x-auto">
         {[{ id: '', name: 'Semua', icon: '' }, ...used].map(c => {
@@ -99,12 +102,19 @@ export default function Catalog({ onPick, scanning }: { onPick: (product: Produc
           <div aria-label="Memuat menu" className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 sm:gap-3">{Array.from({ length: 12 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-muted" />)}</div>
         ) : shown.length ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 sm:gap-3">
-            {shown.map(p => <Tile key={p.id} product={p} price={markedUp(p.price, markup)} color={colors.get(String(p.categoryId))} left={leftOf(p.id!)} qty={draft.lines.filter(l => String(l.product.id) === String(p.id)).reduce((n, l) => n + l.qty, 0)} onPick={onPick} />)}
+            {shown.map(p => <Tile key={p.id} product={p} price={markedUp(p.price, markup)} category={byId.get(String(p.categoryId))} left={leftOf(p.id!)} qty={draft.lines.filter(l => String(l.product.id) === String(p.id)).reduce((n, l) => n + l.qty, 0)} onPick={onPick} />)}
           </div>
         ) : (
-          <p className="px-4 py-16 text-center text-sm leading-relaxed text-muted-foreground">
-            {!outlet ? 'Pilih outlet di atas untuk menampilkan menunya.' : text ? `Tidak ada menu yang cocok dengan "${search.trim()}".` : 'Outlet ini belum punya menu. Admin menambahkannya di Outlet & Akun, lalu Atur outlet.'}
-          </p>
+          <EmptyState
+            icon={outlet ? PackageSearch : Store}
+            title={!outlet ? 'Pilih outlet dulu' : text ? 'Menu tidak ditemukan' : 'Outlet ini belum punya menu'}
+            note={!outlet ? 'Menu, harga, dan stoknya berbeda di tiap outlet.' : text ? `Tidak ada yang cocok dengan "${search.trim()}".` : 'Admin menambahkannya di Outlet & Akun, lalu Atur outlet.'}
+            action={!outlet && outlets.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {outlets.map(item => <Button key={item.id} variant="outline" className="h-12" onClick={() => chooseOutlet(String(item.id))}><Store />{item.name}</Button>)}
+              </div>
+            )}
+          />
         )}
       </div>
       <CodeScanner open={camera} onClose={() => setCamera(false)} onScan={code => { setCamera(false); scan(code); }} />

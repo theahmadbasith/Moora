@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useOutletFeatures } from '@/data/features';
 import { getPlatform, isTauri } from '@/lib/native';
 import { hasNativeBridge } from '@/lib/native-bridge';
 import { isDirect, listPairedPrinters, listUsbPrinters, listWindowsPrinters, openBluetoothSettings, openDrawer, PRINTER_ROLES, readPrinters, savePrinters, testPrint, type PrinterConfig } from '@/lib/printer';
@@ -52,7 +53,7 @@ export default function PrinterSettings({ hasEditAccess }: { hasEditAccess: bool
           const p = printers.find(x => x.role === role.id);
           const Icon = p ? KIND[p.type].icon : Printer;
           return (
-            <section key={role.id} aria-label={role.name} className="space-y-4 rounded-2xl border bg-card p-5">
+            <section key={role.id} aria-label={role.name} className="space-y-4 rounded-2xl border bg-card p-4 shadow-card sm:p-5">
               <div><h3 className="font-semibold">{role.name}</h3><p className="text-sm text-muted-foreground">{role.note}</p></div>
               {p ? (
                 <>
@@ -68,7 +69,7 @@ export default function PrinterSettings({ hasEditAccess }: { hasEditAccess: bool
           );
         })}
       </div>
-      <section className="rounded-2xl border bg-card p-5 text-sm leading-relaxed">
+      <section className="rounded-2xl border bg-card p-4 text-sm leading-relaxed shadow-card sm:p-5">
         <h3 className="mb-2 font-semibold">Scanner barcode</h3>
         <p className="text-muted-foreground">Colok scanner USB atau sandingkan scanner Bluetooth sebagai keyboard, lalu pindai di layar Kasir. Tidak perlu menekan kotak pencarian dulu. Atur scanner supaya mengirim Enter setelah kode.</p>
       </section>
@@ -105,7 +106,7 @@ function AddDialog({ role, onAdd, onClose }: { role: string; onAdd: (p: PrinterC
         {kind === 'wifi' && (
           <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!IP.test(ip.trim())) { toast.error('Alamat IP tidak valid, misalnya 192.168.1.100.'); return; } add('wifi', `Printer ${ip.trim()}`, ip.trim(), { port: port || '9100', paperSize: role === LABEL_ROLE ? 'label_40x30' : '80mm' }); }}>
             <div className="grid grid-cols-[1fr_6rem] gap-3">
-              <div className="space-y-2"><Label htmlFor="printer-ip">Alamat IP</Label><Input id="printer-ip" inputMode="decimal" autoFocus className="h-12 text-base" placeholder="192.168.1.100" value={ip} onChange={e => setIp(e.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor="printer-ip">Alamat IP</Label><Input id="printer-ip" inputMode="decimal" className="h-12 text-base" placeholder="192.168.1.100" value={ip} onChange={e => setIp(e.target.value)} /></div>
               <div className="space-y-2"><Label htmlFor="printer-port">Port</Label><Input id="printer-port" inputMode="numeric" className="h-12 text-base" value={port} onChange={e => setPort(e.target.value.replace(/\D/g, '').slice(0, 5))} /></div>
             </div>
             <p className="text-sm text-muted-foreground">Printer dan perangkat ini harus di jaringan yang sama. Alamat IP tercetak saat printer dinyalakan sambil menekan tombol FEED.</p>
@@ -127,6 +128,7 @@ function AddDialog({ role, onAdd, onClose }: { role: string; onAdd: (p: PrinterC
 
 function EditDialog({ printer, onSave, onClose }: { printer: PrinterConfig; onSave: (p: PrinterConfig) => void; onClose: () => void }) {
   const [p, setP] = useState(printer);
+  const { selfOrder } = useOutletFeatures();
   const direct = isDirect(p);
   const receipt = p.role === PRINTER_ROLES[0].id;
   const sizes = p.role === LABEL_ROLE ? ['label_40x30', 'label_30x20', '58mm', '80mm'] : ['58mm', '80mm'];
@@ -142,7 +144,7 @@ function EditDialog({ printer, onSave, onClose }: { printer: PrinterConfig; onSa
           <fieldset><legend className="mb-2 text-sm font-medium">Ukuran kertas</legend><div className="grid grid-cols-2 gap-2">{sizes.map(s => <button key={s} type="button" aria-pressed={p.paperSize === s} onClick={() => setP({ ...p, paperSize: s })} className={cn('h-12 rounded-xl border text-sm font-medium', p.paperSize === s && 'border-primary bg-primary/10 text-primary')}>{SIZES[s]}</button>)}</div></fieldset>
           <fieldset><legend className="mb-2 text-sm font-medium">Jumlah rangkap</legend><div className="grid grid-cols-3 gap-2">{[1, 2, 3].map(n => <button key={n} type="button" aria-pressed={p.copies === n} onClick={() => setP({ ...p, copies: n })} className={cn('h-12 rounded-xl border text-sm font-medium', p.copies === n && 'border-primary bg-primary/10 text-primary')}>{n}</button>)}</div></fieldset>
           {receipt && toggle('autoPrint', 'Cetak otomatis', 'Struk keluar begitu pembayaran selesai')}
-          {p.role === PRINTER_ROLES[1].id && toggle('autoPrint', 'Cetak otomatis', 'Tiket keluar saat ada pesanan baru, termasuk dari self order. Nyalakan di satu perangkat saja.')}
+          {p.role === PRINTER_ROLES[1].id && toggle('autoPrint', 'Cetak otomatis', `Tiket keluar saat ada pesanan baru${selfOrder ? ', termasuk dari self order' : ''}. Nyalakan di satu perangkat saja.`)}
           {receipt && toggle('drawer', 'Laci uang', 'Terbuka saat menerima uang tunai')}
           {toggle('buzzer', 'Bunyi setelah cetak', 'Hanya untuk printer yang punya bel')}
           {receipt && p.drawer && <Button variant="outline" className="h-12" onClick={() => { savePrinters([...readPrinters().filter(x => x.role !== p.role), p]); void openDrawer().then(ok => ok && toast.success('Perintah buka laci dikirim.')); }}><Inbox />Coba buka laci</Button>}
