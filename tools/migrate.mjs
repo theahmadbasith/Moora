@@ -77,7 +77,7 @@ for (const { ref, id, data: t } of rows('transactions')) {
   }));
   const date = jakarta(t.date);
   const status = ['lunas', 'belum lunas', 'batal'].includes(t.status) ? t.status : 'lunas';
-  put(ref, { id, outlet_id: outletId, outlet_name: outletName, business_date: date, revision: 1, status, items });
+  put(ref, { id, outlet_id: outletId, outlet_name: outletName, business_date: date, revision: 1, status, items, whatsapp: t.whatsapp || t.customer_phone || null });
   const sum = stats.get(date) ?? { total: 0, profit: 0, count: 0, void_count: 0 };
   if (status === 'lunas') { sum.total += Number(t.total) || 0; sum.profit += Number(t.profit) || 0; sum.count++; }
   if (status === 'batal') sum.void_count++;
