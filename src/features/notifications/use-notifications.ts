@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { notificationHistory, notificationSettings, subscribeNotifications } from './notification-center';
+import {
+  notificationHistory,
+  notificationSettings,
+  subscribeNotifications,
+} from './notification-center';
 
-export const useNotifications = () => useSyncExternalStore(subscribeNotifications, notificationHistory);
-export const useNotificationSettings = () => useSyncExternalStore(subscribeNotifications, notificationSettings);
+export const useNotifications = () =>
+  useSyncExternalStore(subscribeNotifications, notificationHistory);
+export const useNotificationSettings = () =>
+  useSyncExternalStore(subscribeNotifications, notificationSettings);

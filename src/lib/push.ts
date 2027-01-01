@@ -19,24 +19,44 @@ function deviceId(): string {
 }
 
 async function webToken(): Promise<string> {
-  if (!VAPID_KEY || !('serviceWorker' in navigator) || typeof Notification === 'undefined' || Notification.permission !== 'granted') return '';
-  const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
+  if (
+    !VAPID_KEY ||
+    !('serviceWorker' in navigator) ||
+    typeof Notification === 'undefined' ||
+    Notification.permission !== 'granted'
+  )
+    return '';
+  const { getMessaging, getToken, isSupported } =
+    await import('firebase/messaging');
   if (!(await isSupported())) return '';
-  const serviceWorkerRegistration = await navigator.serviceWorker.register('/kabar-sw.js');
+  const serviceWorkerRegistration =
+    await navigator.serviceWorker.register('/kabar-sw.js');
   await navigator.serviceWorker.ready;
-  return getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration });
+  return getToken(getMessaging(app), {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration,
+  });
 }
 
-export const pushSupported = (): boolean => hasNativeBridge() || (!isTauri() && !!VAPID_KEY && 'serviceWorker' in navigator);
+export const pushSupported = (): boolean =>
+  hasNativeBridge() ||
+  (!isTauri() && !!VAPID_KEY && 'serviceWorker' in navigator);
 
 /** Mendaftarkan perangkat ini untuk akun yang sedang login. Aman dipanggil berkali-kali. */
 export async function registerDevice(): Promise<boolean> {
   const uid = auth.currentUser?.uid;
   if (!uid || !pushSupported()) return false;
   try {
-    const token = hasNativeBridge() ? await callNative<string>('push.token') : await webToken();
+    const token = hasNativeBridge()
+      ? await callNative<string>('push.token')
+      : await webToken();
     if (!token) return false;
-    await setDoc(doc(db, 'devices', deviceId()), { uid, token, platform: hasNativeBridge() ? 'android' : 'web', updated_at: new Date().toISOString() });
+    await setDoc(doc(db, 'devices', deviceId()), {
+      uid,
+      token,
+      platform: hasNativeBridge() ? 'android' : 'web',
+      updated_at: new Date().toISOString(),
+    });
     return true;
   } catch (e) {
     console.warn('[kabar] perangkat belum terdaftar:', (e as Error).message);
@@ -48,6 +68,11 @@ export async function registerDevice(): Promise<boolean> {
 export async function forgetDevice(): Promise<void> {
   const id = localStorage.getItem(DEVICE_KEY);
   if (!id || !auth.currentUser) return;
-  const limit = new Promise<void>(done => { setTimeout(done, 2000); });
-  await Promise.race([deleteDoc(doc(db, 'devices', id)).catch(() => undefined), limit]);
+  const limit = new Promise<void>((done) => {
+    setTimeout(done, 2000);
+  });
+  await Promise.race([
+    deleteDoc(doc(db, 'devices', id)).catch(() => undefined),
+    limit,
+  ]);
 }

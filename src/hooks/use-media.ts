@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 /** Mengikuti media query, termasuk saat tablet diputar atau jendela diubah ukurannya. */
 export function useMedia(query: string): boolean {
   return useSyncExternalStore(
-    notify => {
+    (notify) => {
       const media = window.matchMedia(query);
       media.addEventListener('change', notify);
       return () => media.removeEventListener('change', notify);

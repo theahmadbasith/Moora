@@ -14,7 +14,14 @@ export function useBackClose(open: boolean, onClose: () => void) {
     if (!open) return;
     const close = () => latest.current();
     // Escape yang sudah dipakai dialog di atasnya tidak boleh ikut menutup lapisan ini.
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && closers[closers.length - 1] === close) close(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        closers[closers.length - 1] === close
+      )
+        close();
+    };
     closers.push(close);
     window.addEventListener('keydown', onKey);
     return () => {
@@ -24,10 +31,19 @@ export function useBackClose(open: boolean, onClose: () => void) {
   }, [open]);
 }
 
-const isOpen = (...roles: string[]) => !!document.querySelector(roles.map(r => `[role="${r}"][data-state="open"]`).join(','));
+const isOpen = (...roles: string[]) =>
+  !!document.querySelector(
+    roles.map((r) => `[role="${r}"][data-state="open"]`).join(','),
+  );
 
 function pressEscape(): true {
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
   return true;
 }
 

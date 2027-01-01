@@ -16,34 +16,34 @@ interface MooraNativeBridge {
 }
 
 declare global {
-interface Window {
-  /**
-   * Midtrans Snap - Payment gateway integration
-   * Docs: https://docs.midtrans.com/en/snap/integration-guide
-   */
-  snap?: {
-    pay: (
-      token: string,
-      options: {
-        onSuccess?: (result: any) => void;
-        onPending?: (result: any) => void;
-        onError?: (result: any) => void;
-        onClose?: () => void;
-      }
-    ) => void;
-  };
+  interface Window {
+    /**
+     * Midtrans Snap - Payment gateway integration
+     * Docs: https://docs.midtrans.com/en/snap/integration-guide
+     */
+    snap?: {
+      pay: (
+        token: string,
+        options: {
+          onSuccess?: (result: any) => void;
+          onPending?: (result: any) => void;
+          onError?: (result: any) => void;
+          onClose?: () => void;
+        },
+      ) => void;
+    };
 
-  /**
-   * Native bridge injected by Moora Android patch (Tauri)
-   */
-  MooraNative?: MooraNativeBridge;
+    /**
+     * Native bridge injected by Moora Android patch (Tauri)
+     */
+    MooraNative?: MooraNativeBridge;
 
-  /**
-   * Tauri internals marker
-   */
-  __TAURI_INTERNALS__?: any;
-  __TAURI__?: any;
-}
+    /**
+     * Tauri internals marker
+     */
+    __TAURI_INTERNALS__?: any;
+    __TAURI__?: any;
+  }
 }
 
 export {};

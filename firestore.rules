@@ -146,7 +146,6 @@ service cloud.firestore {
       allow delete: if edits('selfOrder', resource.data.get('outlet_id', '-'));
     }
 
-    // Panggilan pelayan dari meja. Ditulis server self order.
     // Alamat notifikasi tiap perangkat. Hanya server self order yang membacanya; hak akses akun diperiksa ulang di sana.
     match /devices/{id} {
       allow read: if false;
@@ -154,8 +153,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'token', 'platform', 'updated_at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.token is string && request.resource.data.token.size() < 400;
-      allow delete: if signedIn();
+      // Perangkat yang dokumennya belum pernah ada boleh dihapus, supaya keluar akun tidak pernah ditolak.
+      allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
     }
+    // Panggilan pelayan dari meja. Ditulis server self order.
     match /waiter_calls/{id} {
       allow read, delete: if signedIn() && (me().role in ['admin', 'owner'] || resource.data.outlet_id in me().outlet_ids);
       allow create, update: if false;

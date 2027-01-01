@@ -1,6 +1,10 @@
 import { jakartaDate } from './dates';
 
-export interface StockLine { productId: string | number; quantity: number; trackStock?: boolean }
+export interface StockLine {
+  productId: string | number;
+  quantity: number;
+  trackStock?: boolean;
+}
 
 function totals(lines: StockLine[]): Map<string, number> {
   const sum = new Map<string, number>();
@@ -16,7 +20,10 @@ function totals(lines: StockLine[]): Map<string, number> {
  * Perubahan stok dari pesanan lama ke pesanan baru. Negatif berarti stok berkurang.
  * Baris dijumlah per produk, karena satu produk bisa muncul dengan beberapa varian.
  */
-export function stockDeltas(before: StockLine[], after: StockLine[]): Map<string, number> {
+export function stockDeltas(
+  before: StockLine[],
+  after: StockLine[],
+): Map<string, number> {
   const old = totals(before);
   const next = totals(after);
   const deltas = new Map<string, number>();
@@ -29,9 +36,19 @@ export function stockDeltas(before: StockLine[], after: StockLine[]): Map<string
 
 /** Contoh: TW1-261230-A7F3-0042. Unik tanpa koneksi karena memuat kode perangkat. */
 export function buildReceiptNumber(p: {
-  outletCode: string; deviceCode: string; sequence: number; at?: Date;
+  outletCode: string;
+  deviceCode: string;
+  sequence: number;
+  at?: Date;
 }): string {
   const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const day = jakartaDate(p.at ?? new Date()).replace(/-/g, '').slice(2);
-  return [clean(p.outletCode) || 'MOORA', day, clean(p.deviceCode), String(p.sequence).padStart(4, '0')].join('-');
+  const day = jakartaDate(p.at ?? new Date())
+    .replace(/-/g, '')
+    .slice(2);
+  return [
+    clean(p.outletCode) || 'MOORA',
+    day,
+    clean(p.deviceCode),
+    String(p.sequence).padStart(4, '0'),
+  ].join('-');
 }

@@ -6,9 +6,14 @@ const ANIMATION_MS = 3_000;
 export function closeBoot() {
   const boot = document.getElementById('boot');
   if (!boot) return;
-  const again = sessionStorage.getItem(OPENED) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const again =
+    sessionStorage.getItem(OPENED) ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
   sessionStorage.setItem(OPENED, '1');
-  const close = () => { boot.classList.add('tutup'); setTimeout(() => boot.remove(), 250); };
+  const close = () => {
+    boot.classList.add('tutup');
+    setTimeout(() => boot.remove(), 250);
+  };
   boot.onclick = close;
   setTimeout(close, again ? 0 : Math.max(0, ANIMATION_MS - performance.now()));
 }

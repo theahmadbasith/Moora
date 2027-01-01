@@ -1,0 +1,51 @@
+/** Membuka daftar halaman satu per satu, memeriksa lebarnya, lalu memotretnya. */
+import { open } from './bantu.mjs';
+
+export const ALL = [
+  '',
+  '/cashier',
+  '/orders',
+  '/kitchen',
+  '/qris',
+  '/shifts',
+  '/history',
+  '/customers',
+  '/vouchers',
+  '/self-order/tables',
+  '/self-order/banners',
+  '/self-order/settings',
+  '/products',
+  '/inventory',
+  '/barcode',
+  '/outlets',
+  '/accounts',
+  '/expenses',
+  '/reports',
+  '/settings',
+  '/inventory?tab=opname',
+  '/inventory?tab=supplier',
+  ...['toko', 'fitur', 'struk', 'printer', 'pembayaran', 'data', 'tentang'].map(
+    (t) => `/settings?tab=${t}`,
+  ),
+].map((p) => `/admin${p}`);
+
+export async function tour(browser, problems, username, paths, options) {
+  const { page, errors, shot, fits, go, context } = await open(
+    browser,
+    username,
+    options,
+  );
+  for (const path of paths) {
+    await go(path);
+    if (!page.url().endsWith(path))
+      errors.push(
+        `${username} dialihkan dari ${path} ke ${new URL(page.url()).pathname}`,
+      );
+    await fits();
+    await shot(
+      path.replace(/^\/admin\/?/, '').replace(/[/?=]+/g, '-') || 'beranda',
+    );
+  }
+  await context.close();
+  problems.push(...errors.map((e) => `[${options?.prefix ?? username}] ${e}`));
+}

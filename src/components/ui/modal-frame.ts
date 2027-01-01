@@ -14,9 +14,10 @@ export const MODAL_FRAME = [
 ].join(' ');
 
 /** Jarak isi ke tepi modal. Di ponsel ditambah tinggi navbar perangkat. */
-export const MODAL_PADDING = 'p-5 max-sm:pb-[calc(1.25rem+var(--sab))] sm:p-6';
+export const MODAL_PADDING = 'p-5 max-sm:pb-[calc(1.25rem+var(--sab))]';
 
-export const OVERLAY = 'fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0';
+export const OVERLAY =
+  'fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0';
 
 /** Fokus jatuh ke modal, bukan ke isian pertama, supaya papan ketik ponsel tidak langsung muncul. */
 export function focusFrame(event: Event, frame: RefObject<HTMLElement>) {

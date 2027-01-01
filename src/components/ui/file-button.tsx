@@ -17,11 +17,27 @@ interface Props {
 }
 
 /** Tombol pilih berkas. Berkas yang sama bisa dipilih lagi setelah gagal. */
-export function FileButton({ label, onPick, accept = 'image/*', icon = <Upload />, busy, disabled, variant = 'outline', className, capture }: Props) {
+export function FileButton({
+  label,
+  onPick,
+  accept = 'image/*',
+  icon = <Upload />,
+  busy,
+  disabled,
+  variant = 'outline',
+  className,
+  capture,
+}: Props) {
   const input = React.useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button type="button" variant={variant} className={cn('h-12', className)} disabled={busy || disabled} onClick={() => input.current?.click()}>
+      <Button
+        type="button"
+        variant={variant}
+        className={cn('h-12', className)}
+        disabled={busy || disabled}
+        onClick={() => input.current?.click()}
+      >
         {busy ? <Loader2 className="animate-spin" /> : icon}
         {label}
       </Button>
@@ -33,7 +49,7 @@ export function FileButton({ label, onPick, accept = 'image/*', icon = <Upload /
         accept={accept}
         capture={capture}
         disabled={busy || disabled}
-        onChange={event => {
+        onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
           if (file) onPick(file);

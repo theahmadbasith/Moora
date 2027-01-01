@@ -1,6 +1,16 @@
 import * as React from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { useIsPhone } from '@/hooks/use-media';
 import { cn } from '@/lib/utils';
 
@@ -16,18 +26,37 @@ interface Props {
 }
 
 /** Panel melayang di tablet dan komputer, lembar bawah di ponsel. Dipakai semua pemilih. */
-export function PopPanel({ open, onOpenChange, title, trigger, children, className, align = 'start' }: Props) {
+export function PopPanel({
+  open,
+  onOpenChange,
+  title,
+  trigger,
+  children,
+  className,
+  align = 'start',
+}: Props) {
   const phone = useIsPhone();
 
   if (phone) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
-        <SheetContent side="bottom" hideClose className="flex max-h-[80dvh] flex-col gap-0 p-0">
-          <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
-          <SheetTitle className="shrink-0 px-5 pb-2 pt-3 text-base">{title}</SheetTitle>
+        <SheetContent
+          side="bottom"
+          hideClose
+          className="flex max-h-[80dvh] flex-col gap-0 p-0"
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30"
+          />
+          <SheetTitle className="shrink-0 px-5 pb-2 pt-3 text-base">
+            {title}
+          </SheetTitle>
           <SheetDescription className="sr-only">{title}</SheetDescription>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -40,8 +69,11 @@ export function PopPanel({ open, onOpenChange, title, trigger, children, classNa
         align={align}
         aria-label={title}
         collisionPadding={12}
-        className={cn('max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto overscroll-contain rounded-xl p-2', className)}
-        onOpenAutoFocus={event => event.preventDefault()}
+        className={cn(
+          'max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto overscroll-contain rounded-xl p-2',
+          className,
+        )}
+        onOpenAutoFocus={(event) => event.preventDefault()}
       >
         {children}
       </PopoverContent>

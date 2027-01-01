@@ -10,8 +10,14 @@ export function useOutletFeatures() {
   const outlets = useDbQuery<Outlet>('outlets');
   const scope = useOutletScope();
   return useMemo(() => {
-    const mine = outlets.filter(o => o.isActive !== false && (!scope || String(o.id) === scope));
-    return { kitchen: mine.some(o => o.kitchenEnabled === true), selfOrder: mine.some(o => o.selfOrderEnabled === true), outlets: mine };
+    const mine = outlets.filter(
+      (o) => o.isActive !== false && (!scope || String(o.id) === scope),
+    );
+    return {
+      kitchen: mine.some((o) => o.kitchenEnabled === true),
+      selfOrder: mine.some((o) => o.selfOrderEnabled === true),
+      outlets: mine,
+    };
   }, [outlets, scope]);
 }
 
@@ -19,5 +25,6 @@ export function useOutletFeatures() {
 export function useModuleAccess() {
   const { canView } = usePermissions();
   const features = useOutletFeatures();
-  return (module: Module): boolean => moduleAllowed(module, canView(module), features);
+  return (module: Module): boolean =>
+    moduleAllowed(module, canView(module), features);
 }

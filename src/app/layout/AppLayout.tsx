@@ -30,9 +30,17 @@ export default function AppLayout() {
   const store = useDbQuery<StoreSettings>('storeSettings')?.[0];
   const today = useMemo(() => startOfDay(new Date()), []);
   const { orders } = useOrders({ since: today });
-  const openBills = canView('activeOrders') ? orders.filter(o => o.status === 'belum lunas' || (o.status === 'lunas' && isInProgress(o.kitchenStatus))).length : 0;
+  const openBills = canView('activeOrders')
+    ? orders.filter(
+        (o) =>
+          o.status === 'belum lunas' ||
+          (o.status === 'lunas' && isInProgress(o.kitchenStatus)),
+      ).length
+    : 0;
 
-  const [mini, setMini] = useState(() => localStorage.getItem(MINI_KEY) === '1');
+  const [mini, setMini] = useState(
+    () => localStorage.getItem(MINI_KEY) === '1',
+  );
   const [leaving, setLeaving] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [custom, setCustom] = useState(false);
@@ -43,7 +51,10 @@ export default function AppLayout() {
   // Layar dapur tidak boleh padam walau pilihan perangkatnya otomatis.
   useScreenAwake(config.screen === 'on' || pathname === '/admin/kitchen');
   useEffect(startSyncWatch, []);
-  useEffect(() => { setMobileOpen(false); main.current?.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    setMobileOpen(false);
+    main.current?.scrollTo(0, 0);
+  }, [pathname]);
   useEffect(() => {
     const sync = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', sync);
@@ -55,23 +66,65 @@ export default function AppLayout() {
   const till = pathname === '/admin/cashier';
   const wide = horizontal || till;
   const toggleMenu = () => {
-    if (wide || window.matchMedia('(max-width: 1023px)').matches) return setMobileOpen(o => !o);
+    if (wide || window.matchMedia('(max-width: 1023px)').matches)
+      return setMobileOpen((o) => !o);
     localStorage.setItem(MINI_KEY, mini ? '0' : '1');
     setMini(!mini);
   };
   const toggleFullscreen = () => {
-    void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(console.warn);
+    void (
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()
+    ).catch(console.warn);
   };
 
   return (
     <div className="app-canvas h-[100dvh] overflow-hidden text-foreground">
-      <a href="#main-content" className="skip-link">{t('Langsung ke konten')}</a>
-      <AppSidebar hidden={wide} mini={mini} light={config.sidebar === 'light' && config.theme !== 'dark'} mobileOpen={mobileOpen} storeName={store?.storeName || 'Moora POS'} logo={store?.logo || '/logo.svg'} openBills={openBills} onClose={closeMenu} onMini={toggleMenu} onLogout={() => setLeaving(true)} />
-      <div className={cn('flex h-full min-w-0 flex-col transition-[padding] duration-300 max-lg:pl-[--sal]', !wide && (mini ? 'lg:pl-[5.25rem]' : 'lg:pl-[17.5rem]'))}>
-        <AppTopbar menuOpen={mobileOpen || (!wide && !mini)} onMenu={toggleMenu} onCustomize={() => setCustom(true)} onLogout={() => setLeaving(true)} fullscreen={fullscreen} onFullscreen={isMobile() ? undefined : toggleFullscreen} />
+      <a href="#main-content" className="skip-link">
+        {t('Langsung ke konten')}
+      </a>
+      <AppSidebar
+        hidden={wide}
+        mini={mini}
+        light={config.sidebar === 'light' && config.theme !== 'dark'}
+        mobileOpen={mobileOpen}
+        storeName={store?.storeName || 'Moora POS'}
+        logo={store?.logo || '/logo.svg'}
+        openBills={openBills}
+        onClose={closeMenu}
+        onMini={toggleMenu}
+        onLogout={() => setLeaving(true)}
+      />
+      <div
+        className={cn(
+          'flex h-full min-w-0 flex-col transition-[padding] duration-300 max-lg:pl-[--sal]',
+          !wide && (mini ? 'lg:pl-[5.25rem]' : 'lg:pl-[17.5rem]'),
+        )}
+      >
+        <AppTopbar
+          menuOpen={mobileOpen || (!wide && !mini)}
+          onMenu={toggleMenu}
+          onCustomize={() => setCustom(true)}
+          onLogout={() => setLeaving(true)}
+          fullscreen={fullscreen}
+          onFullscreen={isMobile() ? undefined : toggleFullscreen}
+        />
         {horizontal && <HorizontalNav />}
-        <main ref={main} id="main-content" tabIndex={-1} className="app-main min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">
-          <div className={cn(till ? 'h-full p-2 sm:p-3' : 'mx-auto w-full min-w-0 p-3 pb-[calc(2rem+var(--sab))] sm:p-5 sm:pb-[calc(2rem+var(--sab))] lg:p-6 lg:pb-[calc(2rem+var(--sab))]', !till && config.contentLayout === 'boxed' && 'max-w-[1280px]')}>
+        <main
+          ref={main}
+          id="main-content"
+          tabIndex={-1}
+          className="app-main min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
+        >
+          <div
+            className={cn(
+              till
+                ? 'h-full p-2 sm:p-3'
+                : 'mx-auto w-full min-w-0 p-3 pb-[calc(2rem+var(--sab))] sm:p-5 sm:pb-[calc(2rem+var(--sab))] lg:p-6 lg:pb-[calc(2rem+var(--sab))]',
+              !till && config.contentLayout === 'boxed' && 'max-w-[1280px]',
+            )}
+          >
             <RejectedOrders />
             {/* Ganti outlet memulai ulang halaman supaya tidak ada data outlet lama yang tertinggal. */}
             <Outlet key={authData.outletId ?? 'semua'} />

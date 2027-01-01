@@ -1,5 +1,11 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from 'react-router-dom';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -17,7 +23,9 @@ const Login = lazy(() => import('@/features/auth/Login'));
 
 /** Layar pembuka ditutup hanya setelah halaman pertama benar-benar tampil. */
 function Ready() {
-  useEffect(() => { requestAnimationFrame(() => requestAnimationFrame(closeBoot)); }, []);
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(closeBoot));
+  }, []);
   return null;
 }
 
@@ -37,7 +45,10 @@ function NativeShell() {
       }
       if (Date.now() - lastPress < 2000) return false;
       lastPress = Date.now();
-      toast(translate('Tekan sekali lagi untuk keluar', readConfig().language), { duration: 2000 });
+      toast(
+        translate('Tekan sekali lagi untuk keluar', readConfig().language),
+        { duration: 2000 },
+      );
       return true;
     });
   }, [navigate]);
@@ -51,7 +62,13 @@ export default function App() {
       <Toaster />
       <BrowserRouter>
         <NativeShell />
-        <Suspense fallback={<div className="grid h-full place-items-center"><span className="size-8 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary" /></div>}>
+        <Suspense
+          fallback={
+            <div className="grid h-full place-items-center">
+              <span className="size-8 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary" />
+            </div>
+          }
+        >
           <Ready />
           <Routes>
             <Route path="/login" element={<Login />} />

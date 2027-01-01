@@ -1,11 +1,17 @@
-import { voucherExpired, voucherFrom, voucherUntil, voucherWaiting } from '@/domain/cart';
+import {
+  voucherExpired,
+  voucherFrom,
+  voucherUntil,
+  voucherWaiting,
+} from '@/domain/cart';
 import type { Tone } from '@/components/ui/surface';
 import type { Voucher } from '@/hooks/db-hooks';
 import { rp } from '@/lib/money';
 
 export const VOUCHER_COLOR = '#0b6fd8';
 
-export const worth = (v: Pick<Voucher, 'type' | 'value'>): string => (v.type === 'percentage' ? `${v.value}%` : rp(v.value));
+export const worth = (v: Pick<Voucher, 'type' | 'value'>): string =>
+  v.type === 'percentage' ? `${v.value}%` : rp(v.value);
 
 export function voucherState(v: Voucher): { label: string; tone: Tone } {
   if (!v.isActive) return { label: 'Dimatikan', tone: 'netral' };
@@ -14,7 +20,13 @@ export function voucherState(v: Voucher): { label: string; tone: Tone } {
   return { label: 'Berlaku', tone: 'hijau' };
 }
 
-const day = (d: Date) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+const day = (d: Date) =>
+  d.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
 
 export function period(v: Voucher): string {
   const [from, until] = [voucherFrom(v), voucherUntil(v)];
@@ -27,7 +39,11 @@ export function period(v: Voucher): string {
 export function terms(v: Voucher): string[] {
   return [
     v.minSpend ? `Belanja minimal ${rp(v.minSpend)}` : '',
-    v.type === 'percentage' && v.maxDiscount ? `Potongan paling banyak ${rp(v.maxDiscount)}` : '',
-    v.applicableProductIds?.length ? `${v.applicableProductIds.length} menu tertentu` : 'Semua menu',
+    v.type === 'percentage' && v.maxDiscount
+      ? `Potongan paling banyak ${rp(v.maxDiscount)}`
+      : '',
+    v.applicableProductIds?.length
+      ? `${v.applicableProductIds.length} menu tertentu`
+      : 'Semua menu',
   ].filter(Boolean);
 }

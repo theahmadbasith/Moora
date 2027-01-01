@@ -1,15 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { alphaOf, clearBackdrop, clearConnected, contentBox, softenEdge, type Box } from './pixels';
+import {
+  alphaOf,
+  clearBackdrop,
+  clearConnected,
+  contentBox,
+  softenEdge,
+  type Box,
+} from './pixels';
 
 /** Foto banner tidak perlu lebih besar dari ini, dan kanvas besar membuat ponsel kehabisan memori. */
 const MAX_SIDE = 1200;
 const MAX_STEPS = 12;
 
-interface Snapshot { now: ImageData; original: HTMLCanvasElement }
-export interface Dot { x: number; y: number }
-export interface Brush { size: number; soft: boolean; restore: boolean }
+interface Snapshot {
+  now: ImageData;
+  original: HTMLCanvasElement;
+}
+export interface Dot {
+  x: number;
+  y: number;
+}
+export interface Brush {
+  size: number;
+  soft: boolean;
+  restore: boolean;
+}
 
-const canvasOf = (width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+const canvasOf = (
+  width: number,
+  height: number,
+): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -29,8 +49,10 @@ export function useEraser(url: string) {
   const [at, setAt] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [failed, setFailed] = useState(false);
-  const context = () => canvas.current!.getContext('2d', { willReadFrequently: true })!;
-  const pixels = () => context().getImageData(0, 0, canvas.current!.width, canvas.current!.height);
+  const context = () =>
+    canvas.current!.getContext('2d', { willReadFrequently: true })!;
+  const pixels = () =>
+    context().getImageData(0, 0, canvas.current!.width, canvas.current!.height);
 
   useEffect(() => {
     let live = true;
@@ -38,8 +60,14 @@ export function useEraser(url: string) {
     image.crossOrigin = 'anonymous';
     image.onload = () => {
       if (!live || !canvas.current) return;
-      const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-      const [width, height] = [Math.round(image.naturalWidth * scale), Math.round(image.naturalHeight * scale)];
+      const scale = Math.min(
+        1,
+        MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight),
+      );
+      const [width, height] = [
+        Math.round(image.naturalWidth * scale),
+        Math.round(image.naturalHeight * scale),
+      ];
       const [copy, copyContext] = canvasOf(width, height);
       copyContext.drawImage(image, 0, 0, width, height);
       original.current = copy;
@@ -50,17 +78,26 @@ export function useEraser(url: string) {
         setSteps([{ now: pixels(), original: copy }]);
         setAt(0);
         setSize({ width, height });
-      } catch { setFailed(true); }
+      } catch {
+        setFailed(true);
+      }
     };
-    image.onerror = () => { if (live) setFailed(true); };
+    image.onerror = () => {
+      if (live) setFailed(true);
+    };
     image.src = url;
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [url]);
 
   const save = useCallback(() => {
     const snapshot = { now: pixels(), original: original.current! };
     // Langkah pertama selalu disimpan supaya "mulai dari awal" kembali ke foto asli.
-    setSteps(current => [current[0], ...[...current.slice(1, at + 1), snapshot].slice(1 - MAX_STEPS)]);
+    setSteps((current) => [
+      current[0],
+      ...[...current.slice(1, at + 1), snapshot].slice(1 - MAX_STEPS),
+    ]);
     setAt(Math.min(at + 1, MAX_STEPS - 1));
   }, [at]);
 
@@ -87,7 +124,12 @@ export function useEraser(url: string) {
   };
 
   const crop = (box: Box) => {
-    const whole = { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) };
+    const whole = {
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      width: Math.round(box.width),
+      height: Math.round(box.height),
+    };
     if (whole.width === size.width && whole.height === size.height) return;
     const now = cut(canvas.current!, whole);
     original.current = cut(original.current!, whole);
@@ -123,10 +165,24 @@ export function useEraser(url: string) {
   };
 
   return {
-    canvas, size, failed, ready: steps.length > 0, save, stroke, crop,
-    canUndo: at > 0, canRedo: at < steps.length - 1, undo: () => go(at - 1), redo: () => go(at + 1), reset: () => go(0),
-    auto: (tolerance: number) => change(image => clearBackdrop(image, tolerance)),
-    wand: (dot: Dot, tolerance: number) => change(image => clearConnected(image, Math.floor(dot.x), Math.floor(dot.y), tolerance)),
+    canvas,
+    size,
+    failed,
+    ready: steps.length > 0,
+    save,
+    stroke,
+    crop,
+    canUndo: at > 0,
+    canRedo: at < steps.length - 1,
+    undo: () => go(at - 1),
+    redo: () => go(at + 1),
+    reset: () => go(0),
+    auto: (tolerance: number) =>
+      change((image) => clearBackdrop(image, tolerance)),
+    wand: (dot: Dot, tolerance: number) =>
+      change((image) =>
+        clearConnected(image, Math.floor(dot.x), Math.floor(dot.y), tolerance),
+      ),
     /** Membuang sisi kosong lalu mengembalikan gambarnya. `null` bila tidak ada yang tersisa. */
     result: (): string | null => {
       const box = contentBox(pixels());

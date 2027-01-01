@@ -1,17 +1,79 @@
 /* Tombol dan tulisan MapLibre disamakan dengan Moora di tema terang dan gelap. */
-.moora-map .maplibregl-canvas { outline: none; }
-.moora-map .maplibregl-ctrl-group { overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); box-shadow: 0 4px 14px rgb(15 23 42 / 0.12); }
-.moora-map .maplibregl-ctrl-group button { width: 2.5rem; height: 2.5rem; }
-.moora-map .maplibregl-ctrl-group button + button { border-top: 1px solid hsl(var(--border)); }
-.moora-map .maplibregl-ctrl-group button:hover { background: hsl(var(--accent)); }
-.dark .moora-map .maplibregl-ctrl-icon { filter: invert(1) brightness(1.6); }
-.moora-map .maplibregl-ctrl-attrib { border-radius: 0.5rem 0 0; background: hsl(var(--card) / 0.85); color: hsl(var(--muted-foreground)); font-size: 11px; }
-.moora-map .maplibregl-ctrl-attrib a { color: inherit; }
-.dark .moora-map .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.moora-map .maplibregl-canvas {
+  outline: none;
+}
+.moora-map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.12);
+}
+.moora-map .maplibregl-ctrl-group button {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.moora-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid hsl(var(--border));
+}
+.moora-map .maplibregl-ctrl-group button:hover {
+  background: hsl(var(--accent));
+}
+.dark .moora-map .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+.moora-map .maplibregl-ctrl-attrib {
+  border-radius: 0.5rem 0 0;
+  background: hsl(var(--card) / 0.85);
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.moora-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.dark .moora-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
 
-.moora-pin { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-.moora-pin b { max-width: 11rem; overflow: hidden; margin-bottom: 4px; padding: 3px 9px; border-radius: 999px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); font: 600 12px/1.4 inherit; font-family: inherit; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 2px 8px rgb(15 23 42 / 0.25); }
-.moora-pin svg { filter: drop-shadow(0 3px 4px rgb(15 23 42 / 0.3)); transition: transform 0.15s; transform-origin: bottom center; }
-.moora-pin:hover svg, .moora-pin:focus-visible svg { transform: scale(1.12); }
-.moora-pin:focus-visible { outline: none; }
-.moora-me { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #1a7cf0; box-shadow: 0 0 0 6px rgb(26 124 240 / 0.22), 0 1px 4px rgb(0 0 0 / 0.3); }
+.moora-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.moora-pin b {
+  max-width: 11rem;
+  overflow: hidden;
+  margin-bottom: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  font: 600 12px/1.4 inherit;
+  font-family: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.25);
+}
+.moora-pin svg {
+  filter: drop-shadow(0 3px 4px rgb(15 23 42 / 0.3));
+  transition: transform 0.15s;
+  transform-origin: bottom center;
+}
+.moora-pin:hover svg,
+.moora-pin:focus-visible svg {
+  transform: scale(1.12);
+}
+.moora-pin:focus-visible {
+  outline: none;
+}
+.moora-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1a7cf0;
+  box-shadow:
+    0 0 0 6px rgb(26 124 240 / 0.22),
+    0 1px 4px rgb(0 0 0 / 0.3);
+}

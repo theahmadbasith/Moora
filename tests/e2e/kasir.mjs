@@ -1,18 +1,42 @@
 /** Satu hari kerja kasir di tablet: buka shift, berbagai cara jual dan bayar, tanpa internet, lalu tutup shift. */
 import assert from 'node:assert/strict';
-import { allDocs, chosen, launch, open, report, scan, TABLET } from './bantu.mjs';
+import {
+  allDocs,
+  chosen,
+  launch,
+  open,
+  report,
+  scan,
+  TABLET,
+} from './bantu.mjs';
 
 const browser = await launch();
-const { page, errors, shot, fits, go, context } = await open(browser, 'kasir1', { viewport: TABLET, prefix: 'jual' });
+const { page, errors, shot, fits, go, context } = await open(
+  browser,
+  'kasir1',
+  { viewport: TABLET, prefix: 'jual' },
+);
 const button = (name, root = page) => root.getByRole('button', { name });
 const dialog = () => page.getByRole('dialog');
-const cart = page.getByRole('region', { name: 'Keranjang' }).filter({ visible: true });
-const pick = id => page.locator(`[data-product="${id}"]`).click();
-const text = id => page.getByTestId(id).innerText();
-const finish = async () => { await page.getByText('lunas', { exact: false }).first().waitFor(); await button('Transaksi baru').click(); await dialog().waitFor({ state: 'hidden' }); };
+const cart = page
+  .getByRole('region', { name: 'Keranjang' })
+  .filter({ visible: true });
+const pick = (id) => page.locator(`[data-product="${id}"]`).click();
+const text = (id) => page.getByTestId(id).innerText();
+const finish = async () => {
+  await page.getByText('lunas', { exact: false }).first().waitFor();
+  await button('Transaksi baru').click();
+  await dialog().waitFor({ state: 'hidden' });
+};
 const step = async (name, work) => {
   if (!chosen(name)) return;
-  try { await work(); console.log(`ok   ${name}`); } catch (e) { await shot(`gagal-${name.replaceAll(' ', '-')}`); throw new Error(`${name}: ${e.message}`); }
+  try {
+    await work();
+    console.log(`ok   ${name}`);
+  } catch (e) {
+    await shot(`gagal-${name.replaceAll(' ', '-')}`);
+    throw new Error(`${name}: ${e.message}`);
+  }
 };
 
 try {
@@ -40,12 +64,18 @@ try {
     await button('Besar', dialog()).click();
     await button(/^Tambah Rp/, dialog()).click();
     await button('Tambah potongan', cart).click();
-    await page.getByLabel('Kode voucher').or(page.getByLabel('Voucher')).first().fill('KADALUARSA');
+    await page
+      .getByLabel('Kode voucher')
+      .or(page.getByLabel('Voucher'))
+      .first()
+      .fill('KADALUARSA');
     await button('Pakai', dialog()).first().click();
     await page.getByText('Masa berlaku voucher sudah habis.').waitFor();
     await button(/HEMAT10/, dialog()).click();
     await button('Isi nomor WhatsApp pelanggan', cart).click();
-    await page.getByLabel('Nomor WhatsApp pelanggan', { exact: true }).fill('0812 3456 789');
+    await page
+      .getByLabel('Nomor WhatsApp pelanggan', { exact: true })
+      .fill('0812 3456 789');
     await shot('keranjang');
     await fits();
     await button(/^Bayar/, cart).click();
@@ -55,14 +85,21 @@ try {
     await button(/^Terima/, dialog()).click();
     assert.equal(await text('kembalian'), 'Rp 5.000');
     let known = false;
-    for (let i = 0; i < 20 && !known; i++) { known = (await allDocs('transactions')).some(o => o.whatsapp === '628123456789'); if (!known) await page.waitForTimeout(300); }
+    for (let i = 0; i < 20 && !known; i++) {
+      known = (await allDocs('transactions')).some(
+        (o) => o.whatsapp === '628123456789',
+      );
+      if (!known) await page.waitForTimeout(300);
+    }
     assert.ok(known, 'nomor pelanggan tersimpan');
     await shot('selesai');
     await button(/Lihat struk/).click();
     await button(/Struk pelanggan/).click();
     await shot('struk');
     await page.keyboard.press('Escape');
-    await page.getByRole('dialog', { name: /^Struk/ }).waitFor({ state: 'hidden' });
+    await page
+      .getByRole('dialog', { name: /^Struk/ })
+      .waitFor({ state: 'hidden' });
     await finish();
   });
 
@@ -75,17 +112,22 @@ try {
     await page.getByRole('radio', { name: 'QRIS' }).click();
     await shot('bagi-rata');
     await button(/^Tagih/, dialog()).click();
-    await page.waitForTimeout(800); await shot('qris');
+    await page.waitForTimeout(800);
+    await shot('qris');
     await button('Sudah diterima').click();
     await finish();
   });
 
   await step('simpan bill meja lalu bayar per menu', async () => {
     await cart.getByRole('radio', { name: 'Makan di sini' }).click();
-    await pick('latte'); await pick('esteh');
+    await pick('latte');
+    await pick('esteh');
     await button(/^Bayar/, cart).click();
     await page.getByText('Pilih nomor meja terlebih dahulu.').waitFor();
-    await page.getByRole('combobox', { name: 'Nomor meja' }).filter({ visible: true }).click();
+    await page
+      .getByRole('combobox', { name: 'Nomor meja' })
+      .filter({ visible: true })
+      .click();
     await page.getByRole('option', { name: /Meja 1, Lantai 1/ }).click();
     await button('Simpan', cart).click();
     await button(/^Belum dibayar \d/).click();
@@ -125,21 +167,34 @@ try {
   await step('pesanan offline terkirim', async () => {
     await go('/admin/cashier');
     let sent;
-    for (let i = 0; i < 20 && !sent; i++) { sent = (await allDocs('transactions')).find(t => t.total === 6000 && !t.id.startsWith('demo')); if (!sent) await page.waitForTimeout(500); }
+    for (let i = 0; i < 20 && !sent; i++) {
+      sent = (await allDocs('transactions')).find(
+        (t) => t.total === 6000 && !t.id.startsWith('demo'),
+      );
+      if (!sent) await page.waitForTimeout(500);
+    }
     assert.ok(sent, 'pesanan offline tidak sampai ke server');
   });
 
   await step('data pesanan benar', async () => {
-    const sales = (await allDocs('transactions')).filter(t => !t.id.startsWith('demo'));
-    assert.deepEqual(sales.map(t => t.total).sort((a, b) => a - b), [6000, 18000, 28000, 30000, 45000]);
-    assert.ok(sales.every(t => t.status === 'lunas' && t.queue_number));
-    const online = sales.find(t => t.channel === 'gofood');
+    const sales = (await allDocs('transactions')).filter(
+      (t) => !t.id.startsWith('demo'),
+    );
+    assert.deepEqual(
+      sales.map((t) => t.total).sort((a, b) => a - b),
+      [6000, 18000, 28000, 30000, 45000],
+    );
+    assert.ok(sales.every((t) => t.status === 'lunas' && t.queue_number));
+    const online = sales.find((t) => t.channel === 'gofood');
     assert.equal(online.channel_commission, 3600);
     assert.equal(online.profit, 18000 - 5000 - 3600);
-    const first = sales.find(t => t.total === 45000);
+    const first = sales.find((t) => t.total === 45000);
     assert.equal(first.profit, 45000 - 5000 - 5000 - 7000);
     const stock = await allDocs('outlet_products');
-    assert.equal(stock.find(s => s.id === 'pusat_cookies').stock, 20 + 13 * 3 - 1);
+    assert.equal(
+      stock.find((s) => s.id === 'pusat_cookies').stock,
+      20 + 13 * 3 - 1,
+    );
   });
 
   await step('kas kecil dan tutup shift', async () => {
@@ -152,7 +207,7 @@ try {
     await dialog().waitFor({ state: 'hidden' });
     await go('/admin/shifts');
     await shot('shift');
-    await button('Isi jumlah saja').click();
+    await page.getByText('Jumlah saja', { exact: true }).click();
     await page.getByLabel('Uang di laci').fill('270000');
     await page.getByText('Uang pas').first().waitFor();
     await button('Tutup shift').click();
@@ -163,5 +218,9 @@ try {
     // 200.000 + 45.000 + 14.000 + 30.000 + 6.000 - 25.000
     assert.equal(shift.expected_cash, 270000);
   });
-} catch (e) { errors.push(e.message); } finally { await browser.close(); }
+} catch (e) {
+  errors.push(e.message);
+} finally {
+  await browser.close();
+}
 report(errors);

@@ -6,7 +6,7 @@ import imageCompression from 'browser-image-compression';
  */
 export async function compressImage(
   file: File | Blob,
-  maxSizeMB = 0.3
+  maxSizeMB = 0.3,
 ): Promise<string> {
   const options = {
     maxSizeMB,
@@ -15,9 +15,12 @@ export async function compressImage(
   };
 
   try {
-    const fileToCompress = file instanceof File ? file : new File([file], 'image.jpg', { type: file.type || 'image/jpeg' });
+    const fileToCompress =
+      file instanceof File
+        ? file
+        : new File([file], 'image.jpg', { type: file.type || 'image/jpeg' });
     const compressedFile = await imageCompression(fileToCompress, options);
-    
+
     // Convert back to Base64 for UI preview compatibility and ease of transport
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

@@ -1,7 +1,19 @@
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDocFromServer, onSnapshot, type DocumentData } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  onSnapshot,
+  type DocumentData,
+} from 'firebase/firestore';
 import { isOutletRole, normalizeRole } from '@/domain/roles';
-import { CART_DRAFT_KEY, notifyAuthChange, readSession, SESSION_KEY, writeSession, type Session } from '@/hooks/use-permissions';
+import {
+  CART_DRAFT_KEY,
+  notifyAuthChange,
+  readSession,
+  SESSION_KEY,
+  writeSession,
+  type Session,
+} from '@/hooks/use-permissions';
 import { auth, db } from '@/lib/firebase';
 import { closeLive } from '@/data/live';
 import { forgetDevice } from '@/lib/push';
@@ -14,11 +26,14 @@ const MESSAGES: Record<string, string> = {
   'auth/user-not-found': WRONG,
   'auth/invalid-email': WRONG,
   'auth/user-disabled': 'Akun ini tidak aktif. Hubungi admin.',
-  'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+  'auth/too-many-requests':
+    'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
   'auth/network-request-failed': OFFLINE,
-  'auth/operation-not-allowed': 'Login Email/Password belum diaktifkan di Firebase.',
+  'auth/operation-not-allowed':
+    'Login Email/Password belum diaktifkan di Firebase.',
   'auth/configuration-not-found': 'Firebase Authentication belum diaktifkan.',
-  'auth/requires-recent-login': 'Keluar lalu login lagi sebelum mengganti password sendiri.',
+  'auth/requires-recent-login':
+    'Keluar lalu login lagi sebelum mengganti password sendiri.',
   'auth/weak-password': 'Password terlalu lemah.',
   unavailable: OFFLINE,
   'deadline-exceeded': OFFLINE,
@@ -36,7 +51,9 @@ export function friendlyError(e: unknown): Error {
 /** Firestore menunggu tanpa batas saat koneksi putus, jadi diberi batas waktu. */
 export function withTimeout<T>(work: Promise<T>, ms = 20_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
-  const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(OFFLINE)), ms); });
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(OFFLINE)), ms);
+  });
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
@@ -48,33 +65,62 @@ function clearSession() {
 
 const outletKey = (uid: string) => `moora_outlet_${uid}`;
 
-function toSession(uid: string, a: DocumentData, current?: string | null): Session {
-  const outletIds: string[] = Array.isArray(a.outlet_ids) ? a.outlet_ids.map(String) : [];
+function toSession(
+  uid: string,
+  a: DocumentData,
+  current?: string | null,
+): Session {
+  const outletIds: string[] = Array.isArray(a.outlet_ids)
+    ? a.outlet_ids.map(String)
+    : [];
   const wanted = current ?? localStorage.getItem(outletKey(uid));
-  const outletId = wanted && outletIds.includes(wanted) ? wanted : outletIds[0] ?? null;
-  return { uid, role: a.role, outletIds, outletId, access: a.access ?? {}, username: a.username, name: a.name ?? '', whatsapp: a.whatsapp ?? '' };
+  const outletId =
+    wanted && outletIds.includes(wanted) ? wanted : (outletIds[0] ?? null);
+  return {
+    uid,
+    role: a.role,
+    outletIds,
+    outletId,
+    access: a.access ?? {},
+    username: a.username,
+    name: a.name ?? '',
+    whatsapp: a.whatsapp ?? '',
+  };
 }
 
 /** Outlet pertama yang masih aktif, mulai dari yang terakhir dipakai. */
 async function openOutlet(session: Session): Promise<Session> {
-  const order = [session.outletId, ...(session.outletIds ?? [])].filter((id, i, all): id is string => !!id && all.indexOf(id) === i);
+  const order = [session.outletId, ...(session.outletIds ?? [])].filter(
+    (id, i, all): id is string => !!id && all.indexOf(id) === i,
+  );
   for (const id of order) {
     const outlet = (await getDocFromServer(doc(db, 'outlets', id))).data();
-    if (outlet && outlet.is_active !== false) return { ...session, outletId: id };
+    if (outlet && outlet.is_active !== false)
+      return { ...session, outletId: id };
   }
   throw new Error('Outlet ini sedang tidak aktif.');
 }
 
-async function openSession(username: string, password: string): Promise<Session> {
+async function openSession(
+  username: string,
+  password: string,
+): Promise<Session> {
   const name = username.trim().toLowerCase();
   if (!name || name.includes('/')) throw new Error(WRONG);
   const pointer = (await getDocFromServer(doc(db, 'usernames', name))).data();
   if (!pointer) throw new Error(WRONG);
-  const { user } = await signInWithEmailAndPassword(auth, pointer.email, password);
+  const { user } = await signInWithEmailAndPassword(
+    auth,
+    pointer.email,
+    password,
+  );
   try {
-    const account = (await getDocFromServer(doc(db, 'accounts', user.uid))).data();
+    const account = (
+      await getDocFromServer(doc(db, 'accounts', user.uid))
+    ).data();
     const role = normalizeRole(account?.role);
-    if (!account || !role || account.is_active !== true) throw new Error('Akun ini tidak aktif. Hubungi admin.');
+    if (!account || !role || account.is_active !== true)
+      throw new Error('Akun ini tidak aktif. Hubungi admin.');
     const session = toSession(user.uid, account);
     return isOutletRole(role) ? await openOutlet(session) : session;
   } catch (e) {
@@ -84,13 +130,18 @@ async function openSession(username: string, password: string): Promise<Session>
 }
 
 /** Login langsung ke Firebase, sama untuk web, Android, dan desktop. */
-export async function login(username: string, password: string): Promise<Session> {
+export async function login(
+  username: string,
+  password: string,
+): Promise<Session> {
   try {
     const session = await withTimeout(openSession(username, password));
     localStorage.removeItem(CART_DRAFT_KEY);
     writeSession(session);
     return session;
-  } catch (e) { throw friendlyError(e); }
+  } catch (e) {
+    throw friendlyError(e);
+  }
 }
 
 export async function logout(): Promise<void> {
@@ -112,19 +163,31 @@ export async function restoreSession(): Promise<Session | null> {
 
 /** Mengakhiri sesi begitu akun dinonaktifkan, dihapus, atau berganti peran. Perubahan fitur dan outlet langsung berlaku. */
 export function watchAccount(uid: string, onEnded: () => void): () => void {
-  return onSnapshot(doc(db, 'accounts', uid), { includeMetadataChanges: true }, snap => {
-    if (snap.metadata.fromCache) return;
-    const account = snap.data();
-    const session = readSession();
-    if (session.uid !== uid) return;
-    const stranded = isOutletRole(normalizeRole(account?.role)) && !account?.outlet_ids?.length;
-    if (!account || account.is_active !== true || account.role !== session.role || stranded) {
-      onEnded();
-      void logout();
-      return;
-    }
-    const next = toSession(uid, account, session.outletId);
-    if (next.outletId) localStorage.setItem(outletKey(uid), next.outletId);
-    if (JSON.stringify(next) !== JSON.stringify(session)) writeSession(next);
-  }, e => console.error('[account]', e.code));
+  return onSnapshot(
+    doc(db, 'accounts', uid),
+    { includeMetadataChanges: true },
+    (snap) => {
+      if (snap.metadata.fromCache) return;
+      const account = snap.data();
+      const session = readSession();
+      if (session.uid !== uid) return;
+      const stranded =
+        isOutletRole(normalizeRole(account?.role)) &&
+        !account?.outlet_ids?.length;
+      if (
+        !account ||
+        account.is_active !== true ||
+        account.role !== session.role ||
+        stranded
+      ) {
+        onEnded();
+        void logout();
+        return;
+      }
+      const next = toSession(uid, account, session.outletId);
+      if (next.outletId) localStorage.setItem(outletKey(uid), next.outletId);
+      if (JSON.stringify(next) !== JSON.stringify(session)) writeSession(next);
+    },
+    (e) => console.error('[account]', e.code),
+  );
 }

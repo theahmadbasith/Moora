@@ -7,7 +7,8 @@ if (typeof localStorage === 'undefined') {
     configurable: true,
     value: {
       getItem: (key: string) => saved.get(key) ?? null,
-      setItem: (key: string, value: string) => void saved.set(key, String(value)),
+      setItem: (key: string, value: string) =>
+        void saved.set(key, String(value)),
       removeItem: (key: string) => void saved.delete(key),
       clear: () => saved.clear(),
     },

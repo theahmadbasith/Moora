@@ -1,51 +1,100 @@
 /** Tahap pesanan di dapur. Dipakai dapur, kasir, dan self order. */
 export const SELF_ORDER = 'self_order';
 
-export const KITCHEN_STEPS = ['diproses', 'dimasak', 'disiapkan', 'siap', 'diantarkan'] as const;
+export const KITCHEN_STEPS = [
+  'diproses',
+  'dimasak',
+  'disiapkan',
+  'siap',
+  'diantarkan',
+] as const;
 export type KitchenStep = (typeof KITCHEN_STEPS)[number];
 /** `pending`: pesanan web yang dibayar di kasir dan belum diterima. */
 export type KitchenStatus = 'pending' | KitchenStep;
 
 export const STAGE_LABEL: Record<KitchenStatus, string> = {
-  pending: 'Menunggu kasir', diproses: 'Pesanan masuk', dimasak: 'Dimasak', disiapkan: 'Disiapkan', siap: 'Siap', diantarkan: 'Selesai',
+  pending: 'Menunggu kasir',
+  diproses: 'Pesanan masuk',
+  dimasak: 'Dimasak',
+  disiapkan: 'Disiapkan',
+  siap: 'Siap',
+  diantarkan: 'Selesai',
 };
 
-export const stageLabel = (status?: string | null): string | null => STAGE_LABEL[status as KitchenStatus] ?? null;
+export const stageLabel = (status?: string | null): string | null =>
+  STAGE_LABEL[status as KitchenStatus] ?? null;
 
 /** Pesanan masih harus dikerjakan atau diserahkan. */
-export const isInProgress = (status?: string | null): boolean => !!status && status !== 'diantarkan' && status in STAGE_LABEL;
+export const isInProgress = (status?: string | null): boolean =>
+  !!status && status !== 'diantarkan' && status in STAGE_LABEL;
 
 export function nextStage(status?: string | null): KitchenStep | null {
   if (!status || status === 'pending') return 'diproses';
   const at = KITCHEN_STEPS.indexOf(status as KitchenStep);
-  return at < 0 ? null : KITCHEN_STEPS[at + 1] ?? null;
+  return at < 0 ? null : (KITCHEN_STEPS[at + 1] ?? null);
 }
 
-interface Line { productId: string | number }
-interface Catalog { id?: string | number; categoryId: string | number }
-interface Group { id?: string | number; needsKitchen?: boolean }
+interface Line {
+  productId: string | number;
+}
+interface Catalog {
+  id?: string | number;
+  categoryId: string | number;
+}
+interface Group {
+  id?: string | number;
+  needsKitchen?: boolean;
+}
 
 /** Ada menu yang perlu dimasak. Kategori tanpa pengaturan dianggap perlu dapur. */
-export function needsKitchen(lines: Line[], products: Catalog[], categories: Group[]): boolean {
-  const skip = new Set(categories.filter(c => c.needsKitchen === false).map(c => String(c.id)));
-  const category = new Map(products.map(p => [String(p.id), String(p.categoryId)]));
-  return lines.some(l => !skip.has(category.get(String(l.productId)) ?? ''));
+export function needsKitchen(
+  lines: Line[],
+  products: Catalog[],
+  categories: Group[],
+): boolean {
+  const skip = new Set(
+    categories.filter((c) => c.needsKitchen === false).map((c) => String(c.id)),
+  );
+  const category = new Map(
+    products.map((p) => [String(p.id), String(p.categoryId)]),
+  );
+  return lines.some((l) => !skip.has(category.get(String(l.productId)) ?? ''));
 }
 
 /** Tahap pesanan kasir setelah isinya disimpan. Menambah menu ke pesanan yang sudah siap mengirimnya lagi ke dapur. */
-export function stageAfterSave(current: string | null | undefined, toKitchen: boolean, changed: boolean): string | null {
+export function stageAfterSave(
+  current: string | null | undefined,
+  toKitchen: boolean,
+  changed: boolean,
+): string | null {
   if (!toKitchen) return current ?? null;
   if (!current || current === 'pending') return 'diproses';
-  return changed && (current === 'siap' || current === 'diantarkan') ? 'diproses' : current;
+  return changed && (current === 'siap' || current === 'diantarkan')
+    ? 'diproses'
+    : current;
 }
 
-export interface TicketLine { productId: string | number; productName: string; quantity: number; selectedVariants?: { optionName: string }[] | null; notes?: string | null }
+export interface TicketLine {
+  productId: string | number;
+  productName: string;
+  quantity: number;
+  selectedVariants?: { optionName: string }[] | null;
+  notes?: string | null;
+}
 /** Jumlah tiap baris yang sudah keluar di kertas. */
 export type Printed = Record<string, number>;
-const lineKey = (l: TicketLine) => [l.productId, (l.selectedVariants ?? []).map(v => v.optionName).join('+'), l.notes ?? ''].join('|');
+const lineKey = (l: TicketLine) =>
+  [
+    l.productId,
+    (l.selectedVariants ?? []).map((v) => v.optionName).join('+'),
+    l.notes ?? '',
+  ].join('|');
 
 /** Yang belum pernah dicetak. Pesanan yang ditambah hanya mencetak tambahannya. */
-export function ticketLines<T extends TicketLine>(lines: T[], printed: Printed | undefined): { lines: T[]; printed: Printed; extra: boolean } {
+export function ticketLines<T extends TicketLine>(
+  lines: T[],
+  printed: Printed | undefined,
+): { lines: T[]; printed: Printed; extra: boolean } {
   const left = { ...printed };
   const total: Printed = {};
   const fresh: T[] = [];
@@ -57,6 +106,7 @@ export function ticketLines<T extends TicketLine>(lines: T[], printed: Printed |
     if (l.quantity > done) fresh.push({ ...l, quantity: l.quantity - done });
   }
   // Baris yang dikurangi tetap diingat sebagai tercetak, supaya tidak keluar lagi saat ditambah kembali.
-  for (const [key, n] of Object.entries(printed ?? {})) total[key] = Math.max(total[key] ?? 0, n);
+  for (const [key, n] of Object.entries(printed ?? {}))
+    total[key] = Math.max(total[key] ?? 0, n);
   return { lines: fresh, printed: total, extra: !!printed };
 }

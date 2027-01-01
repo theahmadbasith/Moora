@@ -21,7 +21,9 @@
     "tauri:android:build": "node tools/patch-android-native.mjs && tauri android build --apk --target aarch64",
     "tauri:android:build:debug": "node tools/patch-android-native.mjs && tauri android build --debug --apk --target aarch64",
     "data:migrate": "node tools/migrate.mjs",
-    "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore,auth --project demo-moora 'MOORA_E2E=${MOORA_E2E:-tests/e2e/tur.mjs} node tools/dev-local.mjs'"
+    "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore,auth --project demo-moora 'MOORA_E2E=${MOORA_E2E:-tests/e2e/tur.mjs} node tools/dev-local.mjs'",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^6.0.3",
@@ -101,6 +103,7 @@
     "jsdom": "^29.1.1",
     "playwright": "^1.50.0",
     "postcss": "^8.5.6",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",

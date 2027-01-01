@@ -7,9 +7,17 @@ import { useDbQuery, type Outlet } from '@/hooks/db-hooks';
 export function useSelfOrderOutlet() {
   const scope = useOutletScope();
   const { canEdit } = usePermissions();
-  const all = useDbQuery<Outlet>('outlets').filter(o => o.isActive !== false);
-  const outlets = all.filter(o => o.selfOrderEnabled === true);
+  const all = useDbQuery<Outlet>('outlets').filter((o) => o.isActive !== false);
+  const outlets = all.filter((o) => o.selfOrderEnabled === true);
   const [chosen, setChosen] = useState('');
-  const outlet = outlets.find(o => String(o.id) === (scope ?? chosen)) ?? outlets[0];
-  return { outlet, outlets, hasOutlets: all.length > 0, locked: !!scope, choose: setChosen, canManage: canEdit('selfOrder') };
+  const outlet =
+    outlets.find((o) => String(o.id) === (scope ?? chosen)) ?? outlets[0];
+  return {
+    outlet,
+    outlets,
+    hasOutlets: all.length > 0,
+    locked: !!scope,
+    choose: setChosen,
+    canManage: canEdit('selfOrder'),
+  };
 }

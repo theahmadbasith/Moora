@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, isIsoDate, longDate, monthGrid, orderRange, shortDate } from './calendar';
+import {
+  addDays,
+  addMonths,
+  isIsoDate,
+  longDate,
+  monthGrid,
+  orderRange,
+  shortDate,
+} from './calendar';
 
 describe('kalender', () => {
   it('memuat enam minggu mulai Senin', () => {
@@ -22,6 +30,9 @@ describe('kalender', () => {
   it('menulis tanggal dalam bahasa Indonesia dan menukar rentang terbalik', () => {
     expect(longDate('2027-01-01')).toBe('Jumat, 1 Januari 2027');
     expect(shortDate('2027-08-09')).toBe('9 Agu 2027');
-    expect(orderRange('2027-02-01', '2027-01-01')).toEqual({ from: '2027-01-01', to: '2027-02-01' });
+    expect(orderRange('2027-02-01', '2027-01-01')).toEqual({
+      from: '2027-01-01',
+      to: '2027-02-01',
+    });
   });
 });

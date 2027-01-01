@@ -20,11 +20,20 @@ export interface SyncState {
 
 const WAIT_MS = 4000;
 const LAST_KEY = 'moora_last_sync';
-const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+const isOnline = () =>
+  typeof navigator === 'undefined' || navigator.onLine !== false;
 
-let state: SyncState = { online: isOnline(), pending: 0, resuming: false, lastSyncedAt: globalThis.localStorage?.getItem(LAST_KEY) ?? null };
+let state: SyncState = {
+  online: isOnline(),
+  pending: 0,
+  resuming: false,
+  lastSyncedAt: globalThis.localStorage?.getItem(LAST_KEY) ?? null,
+};
 const listeners = new Set<() => void>();
-const set = (patch: Partial<SyncState>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
+const set = (patch: Partial<SyncState>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+};
 
 function synced() {
   const now = new Date().toISOString();
@@ -37,25 +46,48 @@ export function startSyncWatch(): () => void {
   window.addEventListener('online', update);
   window.addEventListener('offline', update);
   let alive = true;
-  const timer = setTimeout(() => { if (alive) set({ resuming: true }); }, 1500);
-  waitForPendingWrites(db).then(() => { clearTimeout(timer); if (alive) set({ resuming: false, lastSyncedAt: synced() }); }).catch(() => {
-    // Akun berganti. Tulisan akun lama dikirim saat akun itu masuk lagi.
+  const timer = setTimeout(() => {
+    if (alive) set({ resuming: true });
+  }, 1500);
+  waitForPendingWrites(db)
+    .then(() => {
+      clearTimeout(timer);
+      if (alive) set({ resuming: false, lastSyncedAt: synced() });
+    })
+    .catch(() => {
+      // Akun berganti. Tulisan akun lama dikirim saat akun itu masuk lagi.
+      clearTimeout(timer);
+      if (alive) set({ resuming: false });
+    });
+  return () => {
+    alive = false;
     clearTimeout(timer);
-    if (alive) set({ resuming: false });
-  });
-  return () => { alive = false; clearTimeout(timer); window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+    window.removeEventListener('online', update);
+    window.removeEventListener('offline', update);
+  };
 }
 
-export const useSync = () => useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l); }; }, () => state);
+export const useSync = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    () => state,
+  );
 
 const MESSAGES: Record<string, string> = {
-  'permission-denied': 'Akses ditolak. Akun ini tidak memiliki izin untuk menyimpan data ini.',
+  'permission-denied':
+    'Akses ditolak. Akun ini tidak memiliki izin untuk menyimpan data ini.',
   'not-found': 'Data ini sudah dihapus dari perangkat lain.',
 };
 /** Pesan untuk kasir. Kode aslinya tetap dibawa supaya pemanggil bisa membedakan penyebabnya. */
 const friendlyError = (error: unknown): Error => {
   const code = (error as { code?: string })?.code;
-  if (code && MESSAGES[code]) return Object.assign(new Error(MESSAGES[code]), { code, cause: error });
+  if (code && MESSAGES[code])
+    return Object.assign(new Error(MESSAGES[code]), { code, cause: error });
   return error instanceof Error ? error : new Error(String(error));
 };
 
@@ -63,23 +95,43 @@ const friendlyError = (error: unknown): Error => {
  * Menunggu server sebentar saja. Setelah lewat batas, tulisan dianggap antre dan
  * penolakan yang datang belakangan diteruskan ke `onLateError`.
  */
-export async function settle(write: Promise<unknown>, onLateError?: (error: Error) => void): Promise<WriteResult> {
+export async function settle(
+  write: Promise<unknown>,
+  onLateError?: (error: Error) => void,
+): Promise<WriteResult> {
   let queued = false;
   set({ pending: state.pending + 1 });
-  const done = write.then((): WriteResult => {
-    set({ pending: state.pending - 1, lastSyncedAt: synced() });
-    return 'saved';
-  }, (error): WriteResult => {
-    set({ pending: state.pending - 1 });
-    const readable = friendlyError(error);
-    if (!queued) throw readable;
-    if (onLateError) onLateError(readable);
-    else toast.error('Satu perubahan ditolak server', { description: readable.message, duration: 15_000 });
-    return 'queued';
-  });
+  const done = write.then(
+    (): WriteResult => {
+      set({ pending: state.pending - 1, lastSyncedAt: synced() });
+      return 'saved';
+    },
+    (error): WriteResult => {
+      set({ pending: state.pending - 1 });
+      const readable = friendlyError(error);
+      if (!queued) throw readable;
+      if (onLateError) onLateError(readable);
+      else
+        toast.error('Satu perubahan ditolak server', {
+          description: readable.message,
+          duration: 15_000,
+        });
+      return 'queued';
+    },
+  );
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const waited = new Promise<WriteResult>(resolve => {
-    timer = setTimeout(() => { queued = true; resolve('queued'); }, isOnline() ? WAIT_MS : 0);
+  const waited = new Promise<WriteResult>((resolve) => {
+    timer = setTimeout(
+      () => {
+        queued = true;
+        resolve('queued');
+      },
+      isOnline() ? WAIT_MS : 0,
+    );
   });
-  try { return await Promise.race([done, waited]); } finally { clearTimeout(timer); }
+  try {
+    return await Promise.race([done, waited]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

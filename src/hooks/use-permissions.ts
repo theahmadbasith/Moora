@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { can, normalizeRole, type AccessMap, type Module, type Who } from '@/domain/roles';
+import {
+  can,
+  normalizeRole,
+  type AccessMap,
+  type Module,
+  type Who,
+} from '@/domain/roles';
 
 export interface Session {
   uid?: string;
@@ -34,7 +40,7 @@ export function readSession(): Session {
 
 /** Panggil setelah sesi ditulis atau dihapus agar tampilan ikut berubah. */
 export function notifyAuthChange() {
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
 }
 
 /** Keranjang yang belum disimpan. Ikut dihapus saat akun atau outlet berganti. */
@@ -43,23 +49,30 @@ export const CART_DRAFT_KEY = 'moora_cart_draft';
 export function writeSession(session: Session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   // Form stok dan pengeluaran memakai outlet ini sebagai pilihan awal.
-  if (session.outletId) localStorage.setItem('moora_active_outlet_id', session.outletId);
+  if (session.outletId)
+    localStorage.setItem('moora_active_outlet_id', session.outletId);
   notifyAuthChange();
 }
 
 /** Pindah outlet untuk akun yang memegang beberapa outlet. */
 export function switchOutlet(outletId: string) {
   const session = readSession();
-  if (!session.outletIds?.includes(outletId) || session.outletId === outletId) return;
+  if (!session.outletIds?.includes(outletId) || session.outletId === outletId)
+    return;
   localStorage.removeItem(CART_DRAFT_KEY);
   writeSession({ ...session, outletId });
 }
 
-export const sessionWho = (session: Session | null | undefined): Who =>
-  ({ role: normalizeRole(session?.role), outletId: session?.outletId, access: session?.access });
+export const sessionWho = (session: Session | null | undefined): Who => ({
+  role: normalizeRole(session?.role),
+  outletId: session?.outletId,
+  access: session?.access,
+});
 
 function subscribe(listener: () => void) {
-  const onStorage = (e: StorageEvent) => { if (e.key === SESSION_KEY) listener(); };
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === SESSION_KEY) listener();
+  };
   listeners.add(listener);
   window.addEventListener('storage', onStorage);
   return () => {

@@ -27,14 +27,22 @@ export interface NotificationSettings {
 const KEY = 'moora_notification_history';
 const SETTINGS_KEY = 'moora_notification_settings';
 const MAX_ITEMS = 100;
-const DEFAULTS: NotificationSettings = { sound: true, vibration: true, volume: 1, repeat: false, muted: [] };
+const DEFAULTS: NotificationSettings = {
+  sound: true,
+  vibration: true,
+  volume: 1,
+  repeat: false,
+  muted: [],
+};
 
 /** Satu sumber perubahan untuk semua tampilan yang menunjukkan kabar. */
 const listeners = new Set<() => void>();
-const emit = () => listeners.forEach(listener => listener());
+const emit = () => listeners.forEach((listener) => listener());
 export function subscribeNotifications(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 function read<T>(key: string, fallback: T): T {
@@ -48,13 +56,29 @@ function read<T>(key: string, fallback: T): T {
 
 let items: AppNotification[] = (() => {
   const saved = read<AppNotification[]>(KEY, []);
-  return Array.isArray(saved) ? saved.map(item => ({ ...item, kind: item.kind ?? 'sistem', read: item.read === true })) : [];
+  return Array.isArray(saved)
+    ? saved.map((item) => ({
+        ...item,
+        kind: item.kind ?? 'sistem',
+        read: item.read === true,
+      }))
+    : [];
 })();
 let settings: NotificationSettings = (() => {
-  const saved = read<Partial<NotificationSettings> & { soundEnabled?: boolean; vibrationEnabled?: boolean }>(SETTINGS_KEY, {});
+  const saved = read<
+    Partial<NotificationSettings> & {
+      soundEnabled?: boolean;
+      vibrationEnabled?: boolean;
+    }
+  >(SETTINGS_KEY, {});
   // Nama lama dari versi sebelumnya tetap dihormati.
   const { soundEnabled, vibrationEnabled, ...rest } = saved;
-  return { ...DEFAULTS, ...(soundEnabled === false && { sound: false }), ...(vibrationEnabled === false && { vibration: false }), ...rest };
+  return {
+    ...DEFAULTS,
+    ...(soundEnabled === false && { sound: false }),
+    ...(vibrationEnabled === false && { vibration: false }),
+    ...rest,
+  };
 })();
 
 function store(next: AppNotification[]) {
@@ -72,12 +96,31 @@ export function saveNotificationSettings(part: Partial<NotificationSettings>) {
   emit();
 }
 
-export function addNotification(item: Omit<AppNotification, 'id' | 'createdAt' | 'read'>): AppNotification {
-  const entry: AppNotification = { ...item, id: crypto.randomUUID(), createdAt: new Date().toISOString(), read: false };
-  store([entry, ...items.filter(other => !item.tag || other.tag !== item.tag || other.kind !== item.kind)]);
+export function addNotification(
+  item: Omit<AppNotification, 'id' | 'createdAt' | 'read'>,
+): AppNotification {
+  const entry: AppNotification = {
+    ...item,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    read: false,
+  };
+  store([
+    entry,
+    ...items.filter(
+      (other) =>
+        !item.tag || other.tag !== item.tag || other.kind !== item.kind,
+    ),
+  ]);
   return entry;
 }
 
-export const markRead = (ids?: string[]): void => store(items.map(item => (!ids || ids.includes(item.id) ? { ...item, read: true } : item)));
-export const removeNotification = (id: string): void => store(items.filter(item => item.id !== id));
+export const markRead = (ids?: string[]): void =>
+  store(
+    items.map((item) =>
+      !ids || ids.includes(item.id) ? { ...item, read: true } : item,
+    ),
+  );
+export const removeNotification = (id: string): void =>
+  store(items.filter((item) => item.id !== id));
 export const clearNotifications = (): void => store([]);

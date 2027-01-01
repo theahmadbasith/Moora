@@ -4,10 +4,14 @@ import { toast } from 'sonner';
  * Works on: Tauri Desktop (Windows/Linux/macOS), Tauri Android, and Web.
  */
 
-export type NativePlatform = 'android' | 'ios' | 'windows' | 'linux' | 'macos' | 'web';
+export type NativePlatform =
+  'android' | 'ios' | 'windows' | 'linux' | 'macos' | 'web';
 
 export function isTauri(): boolean {
-  return typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
+  return (
+    typeof window !== 'undefined' &&
+    ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
+  );
 }
 
 export function isNative(): boolean {
@@ -23,8 +27,10 @@ export function getPlatform(): NativePlatform {
   if (isTauri()) {
     if (/android/i.test(ua)) return 'android';
     if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
-    if (/windows/i.test(ua) || /win32/i.test(navigator.platform || '')) return 'windows';
-    if (/mac/i.test(navigator.platform || '') && !/iphone|ipad|ipod/i.test(ua)) return 'macos';
+    if (/windows/i.test(ua) || /win32/i.test(navigator.platform || ''))
+      return 'windows';
+    if (/mac/i.test(navigator.platform || '') && !/iphone|ipad|ipod/i.test(ua))
+      return 'macos';
     if (/linux/i.test(ua)) return 'linux';
     // Fallback: try tauri internals platform hint
     const p = w.__TAURI_INTERNALS__?.platform || w.__TAURI__?.platform;
@@ -34,17 +40,33 @@ export function getPlatform(): NativePlatform {
   return 'web';
 }
 
-export function isAndroid(): boolean { return getPlatform() === 'android'; }
-export function isMobile(): boolean { const p = getPlatform(); return p === 'android' || p === 'ios'; }
+export function isAndroid(): boolean {
+  return getPlatform() === 'android';
+}
+export function isMobile(): boolean {
+  const p = getPlatform();
+  return p === 'android' || p === 'ios';
+}
 
 // ---- Kerangka Android: status bar, navbar, splash, tombol Back ----
-interface Insets { top: number; bottom: number; left: number; right: number }
+interface Insets {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
 
-const android = () => (typeof window === 'undefined' ? undefined : (window as any).MooraNative);
+const android = () =>
+  typeof window === 'undefined' ? undefined : (window as any).MooraNative;
 
 function applyInsets({ top, bottom, left, right }: Insets) {
   const style = document.documentElement.style;
-  for (const [name, value] of [['--sat', top], ['--sab', bottom], ['--sal', left], ['--sar', right]] as const) {
+  for (const [name, value] of [
+    ['--sat', top],
+    ['--sab', bottom],
+    ['--sal', left],
+    ['--sar', right],
+  ] as const) {
     style.setProperty(name, `${value}px`);
   }
 }
@@ -55,7 +77,11 @@ export function initNativeShell(onBack: () => boolean) {
   if (!bridge?.getInsets) return;
   (window as any).__mooraInsets = applyInsets;
   (window as any).__mooraBack = onBack;
-  try { applyInsets(JSON.parse(bridge.getInsets())); } catch (e) { console.warn('[native] insets', e); }
+  try {
+    applyInsets(JSON.parse(bridge.getInsets()));
+  } catch (e) {
+    console.warn('[native] insets', e);
+  }
 }
 
 /** Warna ikon status bar dan navbar mengikuti tema aplikasi. */
@@ -76,7 +102,9 @@ export async function hapticVibrate(duration = 100): Promise<void> {
 
 // ---- Share / Save file ----
 function dataUrlToBytes(dataUrl: string): Uint8Array {
-  const base64 = dataUrl.includes('base64,') ? dataUrl.split('base64,')[1] : dataUrl;
+  const base64 = dataUrl.includes('base64,')
+    ? dataUrl.split('base64,')[1]
+    : dataUrl;
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -122,8 +150,13 @@ export async function shareOrSaveFile(opts: {
     try {
       const { save } = await import('@tauri-apps/plugin-dialog');
       const { writeFile } = await import('@tauri-apps/plugin-fs');
-      const ext = opts.fileName.includes('.') ? opts.fileName.split('.').pop() : 'png';
-      const dest = await save({ defaultPath: opts.fileName, filters: [{ name: 'File', extensions: [ext || 'png'] }] });
+      const ext = opts.fileName.includes('.')
+        ? opts.fileName.split('.').pop()
+        : 'png';
+      const dest = await save({
+        defaultPath: opts.fileName,
+        filters: [{ name: 'File', extensions: [ext || 'png'] }],
+      });
       if (!dest) return false;
       let bytes: Uint8Array;
       if (opts.dataUrl) {
@@ -144,15 +177,25 @@ export async function shareOrSaveFile(opts: {
   try {
     let blob: Blob;
     if (opts.dataUrl) {
-      blob = new Blob([dataUrlToBytes(opts.dataUrl) as BlobPart], { type: guessMime(opts.fileName) });
+      blob = new Blob([dataUrlToBytes(opts.dataUrl) as BlobPart], {
+        type: guessMime(opts.fileName),
+      });
     } else if (opts.html) {
       blob = new Blob([opts.html], { type: 'text/html' });
     } else {
       return false;
     }
     const file = new File([blob], opts.fileName, { type: blob.type });
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ title: opts.title || opts.fileName, text: opts.text || '', files: [file] });
+    if (
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      await navigator.share({
+        title: opts.title || opts.fileName,
+        text: opts.text || '',
+        files: [file],
+      });
       return true;
     }
     const a = document.createElement('a');
@@ -171,22 +214,51 @@ export async function shareOrSaveFile(opts: {
  * Mengirim gambar langsung ke WhatsApp, ke nomor pelanggan bila diisi. Android membuka WhatsApp dengan gambarnya,
  * browser HP memakai menu bagikan, dan komputer menyalin gambar untuk ditempel di WhatsApp.
  */
-export async function shareToWhatsApp({ fileName, dataUrl, text, phone = '' }: { fileName: string; dataUrl: string; text: string; phone?: string }): Promise<void> {
+export async function shareToWhatsApp({
+  fileName,
+  dataUrl,
+  text,
+  phone = '',
+}: {
+  fileName: string;
+  dataUrl: string;
+  text: string;
+  phone?: string;
+}): Promise<void> {
   const bridge = (window as any).MooraNative;
   if (isAndroid() && bridge?.shareFile) {
-    const result = bridge.shareFile(JSON.stringify({ fileName, dataUrl, title: fileName, text, app: 'whatsapp', phone }));
-    if (result !== 'ok') throw new Error(String(result).replace(/^error: /, ''));
+    const result = bridge.shareFile(
+      JSON.stringify({
+        fileName,
+        dataUrl,
+        title: fileName,
+        text,
+        app: 'whatsapp',
+        phone,
+      }),
+    );
+    if (result !== 'ok')
+      throw new Error(String(result).replace(/^error: /, ''));
     return;
   }
-  const blob = new Blob([dataUrlToBytes(dataUrl) as BlobPart], { type: 'image/png' });
+  const blob = new Blob([dataUrlToBytes(dataUrl) as BlobPart], {
+    type: 'image/png',
+  });
   const file = new File([blob], fileName, { type: 'image/png' });
-  if (isMobile() && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+  if (isMobile() && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], text });
+    return;
+  }
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    toast.info('Gambar sudah disalin. Tempel (Ctrl+V) di chat WhatsApp.', { duration: 10_000 });
+    toast.info('Gambar sudah disalin. Tempel (Ctrl+V) di chat WhatsApp.', {
+      duration: 10_000,
+    });
   } catch {
     await saveFile(fileName, dataUrl);
-    toast.info('Gambar disimpan. Lampirkan di chat WhatsApp.', { duration: 10_000 });
+    toast.info('Gambar disimpan. Lampirkan di chat WhatsApp.', {
+      duration: 10_000,
+    });
   }
   await openExternal(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
 }
@@ -204,7 +276,11 @@ export function printViaIframe(html: string, _title: string): Promise<boolean> {
       iframe.style.border = '0';
       document.body.appendChild(iframe);
       const doc = iframe.contentWindow?.document;
-      if (!doc) { iframe.remove(); resolve(false); return; }
+      if (!doc) {
+        iframe.remove();
+        resolve(false);
+        return;
+      }
       let printed = false;
       const print = () => {
         if (printed) return;
@@ -232,13 +308,19 @@ export function printViaIframe(html: string, _title: string): Promise<boolean> {
 }
 
 /** Android membuka menu bagikan, Windows membuka dialog simpan, browser mengunduh. */
-export async function saveFile(fileName: string, data: Blob | string): Promise<boolean> {
-  const dataUrl = typeof data === 'string' ? data : await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(data);
-  });
+export async function saveFile(
+  fileName: string,
+  data: Blob | string,
+): Promise<boolean> {
+  const dataUrl =
+    typeof data === 'string'
+      ? data
+      : await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(data);
+        });
   if (isTauri()) return shareOrSaveFile({ fileName, dataUrl });
   const link = document.createElement('a');
   link.href = dataUrl;

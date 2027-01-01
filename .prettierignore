@@ -1,0 +1,10 @@
+dist
+src-tauri
+android-native
+SelfOrder
+hasil-e2e
+package-lock.json
+*.md
+*.html
+*.yml
+*.json

@@ -1,14 +1,21 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const formatReceiptTable = (t: string | number | null | undefined): string => {
+export const formatReceiptTable = (
+  t: string | number | null | undefined,
+): string => {
   const s = String(t || '').trim();
   const lower = s.toLowerCase();
-  if (!s || lower === 'bawa pulang' || lower === 'take away' || lower === 'takeaway') {
+  if (
+    !s ||
+    lower === 'bawa pulang' ||
+    lower === 'take away' ||
+    lower === 'takeaway'
+  ) {
     return 'Bawa Pulang';
   }
   if (s.includes(' - ')) {

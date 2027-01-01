@@ -18,7 +18,7 @@ export const THEME_COLORS = [
 ];
 
 export function getThemeHSL(hue: string, dark = false) {
-  const preset = THEME_COLORS.find(c => c.hue === hue) ?? THEME_COLORS[0];
+  const preset = THEME_COLORS.find((c) => c.hue === hue) ?? THEME_COLORS[0];
   return dark ? preset.dark : preset.light;
 }
 
@@ -26,18 +26,22 @@ function applyThemeColor(hue: string, dark: boolean) {
   const hsl = getThemeHSL(hue, dark);
   document.documentElement.style.setProperty('--primary', hsl);
   document.documentElement.style.setProperty('--ring', hsl);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f172a' : '#ffffff');
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? '#0f172a' : '#ffffff');
   applyNativeTheme(dark);
 }
 
 /** Dipasang sekali di App: menyamakan warna utama, status bar, dan navbar dengan tema. */
 export function useThemeColor() {
-  const hue = useDbQuery<StoreSettings>('storeSettings')?.[0]?.themeColor ?? DEFAULT_HUE;
+  const hue =
+    useDbQuery<StoreSettings>('storeSettings')?.[0]?.themeColor ?? DEFAULT_HUE;
   const dark = useAppConfig().theme === 'dark';
   useEffect(() => applyThemeColor(hue, dark), [hue, dark]);
 }
 
 export async function setThemeColor(hue: string) {
   const [settings] = await dbFetch<StoreSettings>('storeSettings');
-  if (settings?.id) await dbUpdate('store_settings', settings.id, { themeColor: hue });
+  if (settings?.id)
+    await dbUpdate('store_settings', settings.id, { themeColor: hue });
 }

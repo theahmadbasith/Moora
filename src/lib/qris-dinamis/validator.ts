@@ -1,6 +1,6 @@
-import { calculateCRC16 } from "./crc16";
-import { parseTLV } from "./parser";
-import type { ValidationResult } from "./types";
+import { calculateCRC16 } from './crc16';
+import { parseTLV } from './parser';
+import type { ValidationResult } from './types';
 
 /**
  * Validasi struktur QRIS string.
@@ -9,21 +9,19 @@ export function validateQRIS(qrisString: string): ValidationResult {
   const errors: string[] = [];
 
   if (!qrisString || qrisString.trim().length === 0) {
-    return { valid: false, errors: ["String QRIS tidak boleh kosong"] };
+    return { valid: false, errors: ['String QRIS tidak boleh kosong'] };
   }
 
   const str = qrisString.trim();
 
   // Harus diawali dengan Payload Format Indicator "000201"
-  if (!str.startsWith("000201")) {
-    errors.push(
-      'QRIS harus diawali dengan Payload Format Indicator "000201"'
-    );
+  if (!str.startsWith('000201')) {
+    errors.push('QRIS harus diawali dengan Payload Format Indicator "000201"');
   }
 
   // Panjang minimum (header + CRC = minimal 20 karakter)
   if (str.length < 20) {
-    errors.push("String QRIS terlalu pendek");
+    errors.push('String QRIS terlalu pendek');
     return { valid: false, errors };
   }
 
@@ -34,7 +32,7 @@ export function validateQRIS(qrisString: string): ValidationResult {
 
   if (declaredCRC.toUpperCase() !== calculatedCRC) {
     errors.push(
-      `CRC tidak sesuai: diharapkan ${calculatedCRC}, ditemukan ${declaredCRC.toUpperCase()}`
+      `CRC tidak sesuai: diharapkan ${calculatedCRC}, ditemukan ${declaredCRC.toUpperCase()}`,
     );
   }
 
@@ -42,7 +40,7 @@ export function validateQRIS(qrisString: string): ValidationResult {
   const elements = parseTLV(str);
 
   if (elements.length === 0) {
-    errors.push("Gagal membaca elemen TLV dari string QRIS");
+    errors.push('Gagal membaca elemen TLV dari string QRIS');
     return { valid: false, errors };
   }
 
@@ -50,14 +48,14 @@ export function validateQRIS(qrisString: string): ValidationResult {
   const tags = new Set(elements.map((e) => e.tag));
 
   const requiredTags = [
-    { tag: "00", name: "Payload Format Indicator" },
-    { tag: "01", name: "Point of Initiation Method" },
-    { tag: "52", name: "Merchant Category Code" },
-    { tag: "53", name: "Transaction Currency" },
-    { tag: "58", name: "Country Code" },
-    { tag: "59", name: "Merchant Name" },
-    { tag: "60", name: "Merchant City" },
-    { tag: "63", name: "CRC" },
+    { tag: '00', name: 'Payload Format Indicator' },
+    { tag: '01', name: 'Point of Initiation Method' },
+    { tag: '52', name: 'Merchant Category Code' },
+    { tag: '53', name: 'Transaction Currency' },
+    { tag: '58', name: 'Country Code' },
+    { tag: '59', name: 'Merchant Name' },
+    { tag: '60', name: 'Merchant City' },
+    { tag: '63', name: 'CRC' },
   ];
 
   for (const req of requiredTags) {
@@ -67,10 +65,10 @@ export function validateQRIS(qrisString: string): ValidationResult {
   }
 
   // Periksa nilai Point of Initiation Method
-  const method = elements.find((e) => e.tag === "01");
-  if (method && method.value !== "11" && method.value !== "12") {
+  const method = elements.find((e) => e.tag === '01');
+  if (method && method.value !== '11' && method.value !== '12') {
     errors.push(
-      `Nilai Point of Initiation Method tidak valid: "${method.value}" (harus "11" atau "12")`
+      `Nilai Point of Initiation Method tidak valid: "${method.value}" (harus "11" atau "12")`,
     );
   }
 
@@ -80,7 +78,7 @@ export function validateQRIS(qrisString: string): ValidationResult {
     return n >= 26 && n <= 51;
   });
   if (!hasMerchant) {
-    errors.push("Tidak ditemukan informasi merchant (tag 26-51)");
+    errors.push('Tidak ditemukan informasi merchant (tag 26-51)');
   }
 
   return { valid: errors.length === 0, errors };
