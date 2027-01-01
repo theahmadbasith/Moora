@@ -140,8 +140,7 @@ export async function shareOrSaveFile(opts: {
       await writeFile(dest, bytes);
       return true;
     } catch (e) {
-      console.error('[native] tauri save failed', e);
-      return false;
+      throw new Error(`Berkas gagal disimpan: ${(e as Error)?.message ?? e}`);
     }
   }
 

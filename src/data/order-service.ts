@@ -1,3 +1,4 @@
+import { deviceCode } from '@/lib/device-code';
 import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
@@ -28,15 +29,6 @@ function keepRejected(order: OrderDoc, error: unknown) {
   toast.error(`Pesanan ${order.receipt_number ?? order.id} ditolak server`, {
     description: 'Data disimpan di perangkat ini. Hubungi admin sebelum menghapus aplikasi.', duration: Infinity,
   });
-}
-
-function deviceCode(): string {
-  let code = localStorage.getItem('moora_device_code');
-  if (!code) {
-    code = crypto.randomUUID().slice(0, 4).toUpperCase();
-    localStorage.setItem('moora_device_code', code);
-  }
-  return code;
 }
 
 function nextReceiptNumber(outletCode: string): string {

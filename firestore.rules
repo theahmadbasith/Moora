@@ -133,7 +133,9 @@ service cloud.firestore {
       allow read: if reads(['shifts:view']);
       allow create: if edits('shifts', request.resource.data.outlet_id);
       allow update: if edits('shifts', resource.data.outlet_id) && request.resource.data.outlet_id == resource.data.outlet_id
-        && (isAdmin() || resource.data.status == 'open');
+        && (isAdmin() || (resource.data.status == 'open' && !changed().hasAny(['opening_cash', 'opened_at', 'opened_by'])
+          // Catatan kas laci hanya bisa ditambah.
+          && request.resource.data.get('cash_moves', []).hasAll(resource.data.get('cash_moves', []))));
       allow delete: if false;
     }
 

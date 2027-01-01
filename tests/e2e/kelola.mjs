@@ -105,7 +105,7 @@ await step('produk baru dengan varian', async () => {
   await page.getByText(/^\d+ produk$/).waitFor();
   await shot('produk');
   await button('Tambah produk').click();
-  await page.getByLabel('Nama', { exact: true }).fill('Matcha Latte');
+  await page.getByLabel('Nama', { exact: true }).fill('Kopi Uji Varian');
   await page.getByLabel('Harga jual (Rp)').fill('24000');
   await page.getByLabel('Harga modal atau HPP (Rp)').fill('9000');
   await page.getByText('Untung Rp 15.000 per pcs.').waitFor();
@@ -115,13 +115,13 @@ await step('produk baru dengan varian', async () => {
   await page.getByLabel('Tambahan harga Besar').fill('6000');
   await shot('produk-isi');
   await button('Simpan').click();
-  const made = await until('produk', async () => (await allDocs('products')).find(p => p.name === 'Matcha Latte'));
-  assert.equal(made.sku, 'ML0001');
+  const made = await until('produk', async () => (await allDocs('products')).find(p => p.name === 'Kopi Uji Varian'));
+  assert.equal(made.sku, 'KUV0001');
   assert.deepEqual(made.variants[0].options, [{ name: 'Besar', price: 6000 }]);
-  await page.getByLabel('Cari produk').fill('matcha');
-  await button('Hapus Matcha Latte').click();
+  await page.getByLabel('Cari produk').fill('kopi uji');
+  await button('Hapus Kopi Uji Varian').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();
-  await until('hapus produk', async () => !(await allDocs('products')).some(p => p.name === 'Matcha Latte'));
+  await until('hapus produk', async () => !(await allDocs('products')).some(p => p.name === 'Kopi Uji Varian'));
 });
 
 await step('metode pembayaran', async () => {

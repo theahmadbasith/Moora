@@ -17,9 +17,9 @@ describe('impor produk', () => {
     expect(rows[1]).toMatchObject({ id: undefined, stock: 20, data: { sku: 'KS0001', categoryId: 'c1', price: 18000, hpp: 7000, unit: 'cup', barcode: null } });
   });
   it('melewati baris salah dengan alasan', () => {
-    const { rows, problems } = planImport([HEAD, ['A', 'Minuman', 'mahal'], ['B', 'Roti', 1000], ['', 'Minuman', 1000], ['C', 'Minuman', 1000, '', '', '', '899'], ['D', 'Minuman', 1000], ['d', 'Minuman', 2000]], categories, products);
+    const { rows, problems } = planImport([HEAD, ['A', 'Minuman', 'mahal'], ['E', 'Minuman', 12], ['B', 'Roti', 1000], ['', 'Minuman', 1000], ['C', 'Minuman', 1000, '', '', '', '899'], ['D', 'Minuman', 1000], ['d', 'Minuman', 2000]], categories, products);
     expect(rows.map(r => r.name)).toEqual(['D']);
-    expect(problems).toHaveLength(5);
+    expect(problems).toHaveLength(6);
   });
   it('menolak berkas dengan kolom lain', () => expect(planImport([['Tanggal', 'Total']], categories, products).problems).toHaveLength(1));
 });

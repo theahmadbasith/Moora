@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore';
+import { arrayUnion, collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { accountDoc } from './seed';
 import { buildOrderBatch, saveOrder, voidOrder, type OrderDoc } from '@/data/orders';
@@ -160,6 +160,22 @@ describe('features per account', () => {
     await assertSucceeds(setDoc(doc(db, 'banners/1'), { outlet_id: 'a', title: 'x' }));
     await assertFails(setDoc(doc(db, 'banners/2'), { outlet_id: 'b', title: 'x' }));
     await assertFails(setDoc(doc(db, 'banners/3'), { outlet_id: null, title: 'x' }));
+  });
+});
+
+describe('shift and cash drawer', () => {
+  it('only adds to the drawer record, and closes once', async () => {
+    const db = as('kasir', 'a');
+    const shift = doc(db, 'shifts/s');
+    const out = { id: '1', type: 'out', amount: 20000, note: 'es batu', at: 'x', by: 'kasir' };
+    await assertSucceeds(setDoc(shift, { outlet_id: 'a', status: 'open', opening_cash: 200000, opened_at: 'x', opened_by: 'kasir', cash_moves: [] }));
+    await assertSucceeds(updateDoc(shift, { cash_moves: arrayUnion(out) }));
+    await assertFails(updateDoc(shift, { cash_moves: [] }));
+    await assertFails(updateDoc(shift, { cash_moves: [{ ...out, amount: 1 }] }));
+    await assertFails(updateDoc(shift, { opening_cash: 0 }));
+    await assertFails(updateDoc(doc(as('kasir', 'b'), 'shifts/s'), { status: 'closed' }));
+    await assertSucceeds(updateDoc(shift, { status: 'closed', expected_cash: 180000, counted_cash: 179000 }));
+    await assertFails(updateDoc(shift, { counted_cash: 180000 }));
   });
 });
 

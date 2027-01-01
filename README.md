@@ -15,6 +15,22 @@ Admin menyalakan **Dapur** dan **Self Order** per outlet di **Pengaturan > Fitur
 
 Tiap outlet punya menu, harga, dan stok sendiri. Semua batas akses ditegakkan `firestore.rules`, bukan hanya disembunyikan di layar.
 
+## Cara melayani
+
+Diatur per outlet di **Merek & Outlet > Layanan**.
+
+| Cara | Cocok untuk |
+| --- | --- |
+| Kasir saja | Gerobak, kios, atau outlet yang hanya memakai tablet kasir. |
+| Kafe tanpa nomor meja | Meja dan kursi berpindah. Pesanan dipanggil dengan nomor antrian. Self order memakai satu QR outlet. |
+| Kafe dengan nomor meja | Tiap meja punya QR sendiri. |
+
+Pesanan dari kasir bernomor antrian seperti `A42`. Pesanan dari web diawali `W`, misalnya `W7`, dan dimulai lagi dari 1 setiap hari.
+
+## Saat internet mati
+
+Transaksi, shift, kas kecil, dan stok tetap tersimpan di perangkat, dan struk tetap tercetak. Semuanya terkirim sendiri setelah internet kembali. Bagian atas layar menunjukkan jumlah yang belum terkirim. Login pertama, Midtrans, dan unggah foto tetap memerlukan internet. Jangan menghapus data aplikasi selama masih ada yang belum terkirim.
+
 ## Tampilan
 
 Bahasa (Indonesia/Inggris), mode terang, gelap, atau semi gelap, dan tata letak menu disimpan per perangkat (`src/lib/app-config.ts`). Terjemahan ada di `src/lib/i18n.ts`: menu, judul halaman, login, dashboard, dan daftar pengaturan. Isi halaman lain masih berbahasa Indonesia. Menu didaftarkan di satu tempat, `src/app/layout/nav.ts`.
@@ -84,7 +100,7 @@ npm run tauri:android:build:debug
 
 Untuk APK rilis, isi `MOORA_KEYSTORE_FILE`, `MOORA_KEYSTORE_PASSWORD`, `MOORA_KEY_ALIAS`, dan `MOORA_KEY_PASSWORD`. Simpan keystore baik-baik: pembaruan aplikasi hanya bisa dipasang bila ditandatangani dengan keystore yang sama.
 
-Fitur native ada di `android-native/`: pemindai QR/barcode, printer Bluetooth, berbagi berkas, ikon aplikasi, layar pembuka, status bar dan navbar, jarak aman, serta tombol Kembali. `tools/patch-android-native.mjs` memasangnya ke proyek Android dan aman dijalankan berulang. Printer Wi-Fi/LAN ada di `src-tauri/src/network_printer.rs`.
+Fitur native ada di `android-native/`: pemindai QR/barcode, printer Bluetooth dan USB, berbagi berkas, ikon aplikasi, layar pembuka, status bar dan navbar, jarak aman, serta tombol Kembali. `tools/patch-android-native.mjs` memasangnya ke proyek Android dan aman dijalankan berulang. Printer Wi-Fi/LAN ada di `src-tauri/src/network_printer.rs`.
 
 ## Windows
 

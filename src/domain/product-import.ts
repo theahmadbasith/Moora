@@ -38,6 +38,7 @@ export function planImport(table: unknown[][], categories: Named[], products: Kn
     if (!name) return skip('nama produk kosong.');
     const price = readNumber(cells[at.price]), hpp = at.hpp < 0 ? 0 : readNumber(cells[at.hpp]), stock = at.stock < 0 ? 0 : readNumber(cells[at.stock]);
     if (!price) return skip(`harga jual "${text(at.price)}" tidak terbaca.`);
+    if (price < 100) return skip(`harga jual ${price} terlalu kecil. Tulis tanpa titik, misalnya 12000.`);
     if (hpp === null) return skip(`HPP "${text(at.hpp)}" tidak terbaca.`);
     if (stock === null) return skip(`stok "${text(at.stock)}" tidak terbaca.`);
     const wanted = text(at.category).toLowerCase();

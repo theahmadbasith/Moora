@@ -8,11 +8,11 @@ export function Toaster() {
   return (
     <Sonner
       theme={dark ? 'dark' : 'light'}
-      position="top-right"
+      position="top-center"
       richColors
       closeButton
       visibleToasts={3}
-      offset={{ top: offset, right: '1rem' }}
+      offset={{ top: offset }}
       mobileOffset={{ top: offset, left: '1rem', right: '1rem' }}
       toastOptions={{ style: { fontFamily: 'inherit' } }}
     />

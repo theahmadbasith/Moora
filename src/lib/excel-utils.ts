@@ -28,6 +28,6 @@ export async function saveProductTemplate(categories: string[]): Promise<boolean
 
 export async function readTable(file: File): Promise<unknown[][]> {
   const XLSX = await import('xlsx-js-style');
-  const book = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: true }); // raw: "12.000" di CSV tidak ditebak menjadi 12.
   return XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, defval: '', blankrows: true });
 }
