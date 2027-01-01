@@ -5,7 +5,8 @@ import { toDb } from '@/hooks/db-hooks';
 import { readSession } from '@/hooks/use-permissions';
 import { jakartaDate } from '@/domain/dates';
 import { buildReceiptNumber } from '@/domain/order';
-import { nextStage } from '@/domain/kitchen';
+import { nextStage, SELF_ORDER } from '@/domain/kitchen';
+import { selfOrderUrl } from '@/domain/tables';
 import { saveOrder, voidOrder, type OrderDoc, type OrderItem } from './orders';
 import { fetchLegacyItems, rawOrders } from './use-orders';
 
@@ -94,12 +95,22 @@ export async function updateOrder(id: string | number, patch: Record<string, unk
   return order;
 }
 
+/** Meminta server self order mengabari pelanggan. Server memeriksa sendiri bahwa pesanannya memang siap. */
+async function tellCustomer(id: string) {
+  try {
+    const store = (await getDocs(query(collection(db, 'store_settings'), limit(1)))).docs[0]?.data();
+    const url = new URL('/api/ready', selfOrderUrl(store?.customer_url, ''));
+    await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  } catch (e) { console.warn('[self order] kabar ke pelanggan gagal:', e); }
+}
+
 /** Memajukan pesanan satu tahap di dapur, atau langsung ke tahap tertentu. */
 export async function advanceOrder(id: string | number, to?: string) {
   const previous = await current(String(id));
   const stage = to ?? nextStage(previous.kitchen_status as string | null);
   if (!stage) throw new Error('Pesanan ini sudah selesai.');
   await updateOrder(id, { kitchen_status: stage, kitchen_at: new Date().toISOString() });
+  if (stage === 'siap' && previous.source === SELF_ORDER) void tellCustomer(String(id));
   return stage;
 }
 

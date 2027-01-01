@@ -176,12 +176,5 @@ service cloud.firestore {
     }
     match /hpp_history/{id} { allow read: if granted(['products:view', 'stockIn:view', 'reports:view']); allow create: if granted(['products:edit', 'stockIn:edit']); allow update, delete: if isAdmin(); }
     match /stock_sessions/{id} { allow read: if granted(['settings:view', 'reports:view']); allow write: if isAdmin(); }
-
-    // Alamat notifikasi web milik akun yang login. Dibaca server self order saja.
-    match /push_tokens/{id} {
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'token', 'outlet_ids', 'updated_at']);
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
-    }
   }
 }

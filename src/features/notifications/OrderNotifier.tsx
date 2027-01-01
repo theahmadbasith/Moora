@@ -25,6 +25,9 @@ function announce(title: string, body: string, url: string) {
 
 const describe = (o: Transaction) => [o.customerName, formatReceiptTable(o.tableNumber), o.outletName].filter(Boolean).join(' · ');
 
+/** Pelanggan sedang membayar online. Diumumkan setelah pembayarannya masuk. */
+const isHeld = (o: Transaction) => o.paymentChannel === 'online' && o.status === 'belum lunas';
+
 /** Memberi tahu pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan. */
 export default function OrderNotifier() {
   const { isOwner } = usePermissions();
@@ -43,7 +46,7 @@ export default function OrderNotifier() {
 
   useEffect(() => {
     if (loading) return;
-    const next = new Map(orders.map(o => [String(o.id), String(o.kitchenStatus ?? '')]));
+    const next = new Map(orders.map(o => [String(o.id), String(isHeld(o) ? 'menunggu-bayar' : o.kitchenStatus ?? '')]));
     const before = seen.current;
     seen.current = next;
     if (!before || (!serves && !cooks)) return;
@@ -52,7 +55,7 @@ export default function OrderNotifier() {
       const id = String(o.id);
       const old = before.get(id);
       const stage = next.get(id);
-      if (serves && old === undefined && o.source === SELF_ORDER) announce(`Pesanan web ${o.receiptNumber}`, `${describe(o)} · ${o.status === 'lunas' ? 'sudah dibayar' : 'bayar di kasir'}`, '/admin/orders');
+      if (serves && o.source === SELF_ORDER && !isHeld(o) && (old === undefined || old === 'menunggu-bayar')) announce(`Pesanan web ${o.receiptNumber}`, `${describe(o)} · ${o.status === 'lunas' ? 'sudah dibayar' : 'bayar di kasir'}`, '/admin/orders');
       else if (serves && old !== undefined && old !== 'siap' && stage === 'siap') announce(`Pesanan ${o.receiptNumber} siap`, describe(o), '/admin/orders');
       if (cooks && old !== 'diproses' && stage === 'diproses') announce(`Pesanan baru ${o.receiptNumber}`, describe(o), '/admin/kitchen');
     }
@@ -65,7 +68,7 @@ export default function OrderNotifier() {
     return onSnapshot(scope ? query(calls, where('outlet_id', '==', scope)) : calls, snap => {
       for (const change of snap.docChanges()) {
         const call = change.doc.data();
-        if (change.type === 'added' && call.created_at > opened) announce('Panggilan pelayan', `${formatReceiptTable(call.table)} membutuhkan bantuan`, '/admin/orders');
+        if (change.type !== 'removed' && call.created_at > opened) announce('Panggilan pelayan', `${formatReceiptTable(call.table)} membutuhkan bantuan`, '/admin/orders');
       }
     }, e => console.error('[pelayan]', e.message));
   }, [serves, scope]);
