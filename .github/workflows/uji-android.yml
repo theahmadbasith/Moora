@@ -37,18 +37,25 @@ jobs:
         with: { workspaces: src-tauri -> target }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-      - name: Kamera tiruan berisi QR
+      - name: Gambar QR
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg qrencode v4l-utils "linux-headers-$(uname -r)" "linux-modules-extra-$(uname -r)"
-          git clone --depth 1 --branch v0.15.1 https://github.com/umlaeute/v4l2loopback /tmp/v4l2loopback
+          sudo apt-get install -y -qq ffmpeg qrencode v4l-utils
+          qrencode -o qr.png -s 14 -m 4 'https://contoh.moora.test/?meja=A7'
+      # Kernel runner kadang belum didukung modul kamera tiruan. Tanpa kamera ini, pembacaan tetap diuji lewat galeri.
+      - name: Kamera tiruan berisi QR
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq "linux-headers-$(uname -r)"
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" || true
+          git clone --depth 1 https://github.com/umlaeute/v4l2loopback /tmp/v4l2loopback
           make -C /tmp/v4l2loopback -j4 v4l2loopback.ko
           sudo modprobe videodev
           sudo insmod /tmp/v4l2loopback/v4l2loopback.ko video_nr=10 card_label=Kamera exclusive_caps=1
           sudo chmod 666 /dev/video10
-          qrencode -o qr.png -s 14 -m 4 'https://contoh.moora.test/?meja=A7'
-          nohup ffmpeg -loglevel error -re -stream_loop -1 -loop 1 -i qr.png -vf 'scale=420:420,pad=640:480:110:30:white,format=yuv420p' -r 15 -f v4l2 /dev/video10 > ffmpeg.log 2>&1 &
+          nohup ffmpeg -loglevel error -re -loop 1 -i qr.png -vf 'scale=420:420,pad=640:480:110:30:white,format=yuv420p' -r 15 -f v4l2 /dev/video10 > ffmpeg.log 2>&1 &
           sleep 4; v4l2-ctl --list-devices; cat ffmpeg.log
+          echo KAMERA=webcam0 >> "$GITHUB_ENV"
       - run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" > /dev/null
@@ -65,7 +72,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back webcam0 -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ env.KAMERA || 'virtualscene' }} -camera-front none
           script: bash tools/uji-kamera-android.sh "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
       - uses: actions/upload-artifact@v4
         if: always()
