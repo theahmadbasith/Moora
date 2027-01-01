@@ -101,6 +101,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      # Maven Central membatasi unduhan berulang (429).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json', 'src-tauri/Cargo.toml', 'android-native/**') }}
+          restore-keys: gradle-
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
