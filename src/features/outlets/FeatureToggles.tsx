@@ -1,5 +1,6 @@
 import { ChefHat, Smartphone } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { SwitchRow } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { CHANNELS, channelSetting, type ChannelId, type ChannelSettings } from '@/domain/channels';
 import { canSelfOrder, SERVICE_MODES, serviceMode, type ServiceMode } from '@/domain/service-mode';
@@ -19,25 +20,26 @@ export default function FeatureToggles({ id, value: v, onChange, disabled }: { i
   const setChannel = (channel: ChannelId, patch: Partial<ReturnType<typeof channelSetting>>) => onChange({ channels: { ...v.channels, [channel]: { ...channelSetting(v.channels, channel), ...patch } } });
   return (
     <div className="space-y-5">
-      <fieldset disabled={disabled} className="space-y-2">
+      <fieldset disabled={disabled} role="radiogroup" aria-label={`Cara melayani ${id}`} className="space-y-2">
         <legend className="mb-2 text-sm font-semibold">Cara melayani</legend>
         {SERVICE_MODES.map(m => (
-          <label key={m.id} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm', v.serviceMode === m.id && 'border-primary bg-primary/5')}>
-            <input type="radio" name={`mode-${id}`} className="mt-0.5 size-4 accent-[hsl(var(--primary))]" checked={v.serviceMode === m.id} onChange={() => onChange({ serviceMode: m.id, ...(canSelfOrder(m.id) ? {} : { selfOrderEnabled: false }) })} />
+          <button key={m.id} type="button" role="radio" aria-checked={v.serviceMode === m.id} disabled={disabled} onClick={() => onChange({ serviceMode: m.id, ...(canSelfOrder(m.id) ? {} : { selfOrderEnabled: false }) })} className={cn('flex w-full items-start text-left transition-colors gap-3 rounded-xl border p-3.5 text-sm', v.serviceMode === m.id && 'border-primary bg-primary/5')}>
+            <span aria-hidden="true" className={cn('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2', v.serviceMode === m.id ? 'border-primary' : 'border-input')}>{v.serviceMode === m.id && <span className="size-2.5 rounded-full bg-primary" />}</span>
             <span><b className="block">{m.name}</b><span className="text-muted-foreground">{m.note}</span></span>
-          </label>
+          </button>
         ))}
       </fieldset>
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="mb-2 text-sm font-semibold">Fitur</legend>
-        <label className="flex items-center gap-3 rounded-xl border p-3.5 text-sm">
-          <ChefHat className="size-5 shrink-0 text-primary" /><span className="flex-1"><b className="block">Dapur</b><span className="text-muted-foreground">Papan dapur, tiket dapur, dan peran akun Dapur.</span></span>
-          <Switch aria-label="Dapur" checked={v.kitchenEnabled} disabled={disabled} onCheckedChange={kitchenEnabled => onChange({ kitchenEnabled })} />
-        </label>
-        <label className={cn('flex items-center gap-3 rounded-xl border p-3.5 text-sm', !selfOrder && 'opacity-60')}>
-          <Smartphone className="size-5 shrink-0 text-primary" /><span className="flex-1"><b className="block">Self order</b><span className="text-muted-foreground">{!selfOrder ? 'Tidak dipakai di outlet kasir saja.' : v.serviceMode === 'meja' ? 'Pelanggan memesan dari HP lewat QR di meja.' : 'Pelanggan memesan dari HP lewat satu QR outlet.'}</span></span>
-          <Switch aria-label="Self order" checked={v.selfOrderEnabled} disabled={disabled || !selfOrder} onCheckedChange={selfOrderEnabled => onChange({ selfOrderEnabled })} />
-        </label>
+        <SwitchRow icon={<ChefHat />} label="Dapur" note="Papan dapur, tiket dapur, dan peran akun Dapur." checked={v.kitchenEnabled} disabled={disabled} onChange={kitchenEnabled => onChange({ kitchenEnabled })} />
+        <SwitchRow
+          icon={<Smartphone />}
+          label="Self order"
+          note={!selfOrder ? 'Tidak dipakai di outlet kasir saja.' : v.serviceMode === 'meja' ? 'Pelanggan memesan dari HP lewat QR di meja.' : 'Pelanggan memesan dari HP lewat satu QR outlet.'}
+          checked={v.selfOrderEnabled}
+          disabled={disabled || !selfOrder}
+          onChange={selfOrderEnabled => onChange({ selfOrderEnabled })}
+        />
       </fieldset>
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="text-sm font-semibold">Ojek online</legend>

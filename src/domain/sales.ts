@@ -73,7 +73,7 @@ function timeSlots(days: number, now: Date): { labels: string[]; at: (date: stri
 }
 
 /** Isi satu grafik. Layar dan kertas laporan menggambar data yang sama. */
-export interface ChartData { title: string; labels: string[]; series: { name: string; values: number[] }[]; money?: boolean; /** Keterangan tambahan per kotak. */ notes?: string[] }
+export interface ChartData { title: string; labels: string[]; series: { name: string; values: number[] }[]; money?: boolean; /** Keterangan tambahan per kotak. */ notes?: string[]; /** Nilai periode sebelumnya di kotak yang sama, untuk grafik dengan satu deret. */ before?: number[] }
 
 /** Grafik dari baris mana pun. Hari atau jam yang kosong tetap ada dengan nilai nol. */
 export function chartOf<T>(title: string, rows: T[], names: string[], pick: (row: T) => { name: string; date: string | Date; value: number }, days: number, now = new Date()): ChartData {

@@ -4,6 +4,7 @@ import { isOutletRole, normalizeRole } from '@/domain/roles';
 import { CART_DRAFT_KEY, notifyAuthChange, readSession, SESSION_KEY, writeSession, type Session } from '@/hooks/use-permissions';
 import { auth, db } from '@/lib/firebase';
 import { closeLive } from '@/data/live';
+import { forgetDevice } from '@/lib/push';
 
 const WRONG = 'Username atau password salah.';
 const OFFLINE = 'Tidak bisa terhubung ke server. Periksa koneksi internet.';
@@ -93,6 +94,8 @@ export async function login(username: string, password: string): Promise<Session
 }
 
 export async function logout(): Promise<void> {
+  // Perangkat bersama: akun yang keluar tidak boleh terus menerima kabar pesanan.
+  await forgetDevice();
   clearSession();
   closeLive();
   await signOut(auth);

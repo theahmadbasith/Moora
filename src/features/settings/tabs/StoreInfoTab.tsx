@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import PhotoCropModal from '@/features/inventory/components/PhotoCropModal';
+import PhotoCropModal from '@/components/photo/PhotoCropModal';
 import { dbInsert, dbUpdate, dbUploadFile, useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { THEME_COLORS, getThemeHSL, setThemeColor } from '@/hooks/use-theme-color';
 import { compressImage } from '@/lib/image-utils';

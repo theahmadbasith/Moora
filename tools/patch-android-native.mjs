@@ -19,12 +19,30 @@ cpSync(join(source, 'java'), join(main, 'java'), { recursive: true });
 cpSync(join(source, 'res'), join(main, 'res'), { recursive: true });
 mkdirSync(join(main, 'res', 'xml'), { recursive: true });
 cpSync(join(source, 'file_paths.xml'), join(main, 'res', 'xml', 'moora_file_paths.xml'));
+mkdirSync(join(main, 'res', 'raw'), { recursive: true });
+cpSync(join(root, 'public', 'ding.mp3'), join(main, 'res', 'raw', 'ding.mp3'));
 cpSync(join(source, 'proguard-moora.pro'), join(app, 'proguard-moora.pro'));
 
 // ── Nama aplikasi ─────────────────────────────────────────────────────────
 const stringsPath = join(main, 'res', 'values', 'strings.xml');
 writeFileSync(stringsPath, readFileSync(stringsPath, 'utf8')
   .replace(/(<string name="(?:app_name|main_activity_title)">)[^<]*/g, '$1"Moora POS"'));
+
+// ── Notifikasi FCM ────────────────────────────────────────────────────────
+// Tanda pengenal publik proyek Firebase. Tanpa nilai ini aplikasi tetap jalan, hanya notifikasi saat tertutup yang mati.
+const firebase = {
+  google_app_id: process.env.MOORA_FIREBASE_ANDROID_APP_ID,
+  gcm_defaultSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  google_api_key: process.env.VITE_FIREBASE_API_KEY,
+  project_id: process.env.VITE_FIREBASE_PROJECT_ID,
+};
+const missing = Object.keys(firebase).filter(name => !firebase[name]);
+if (missing.length) console.warn(`Notifikasi saat aplikasi tertutup tidak dipasang, belum ada: ${missing.join(', ')}`);
+else {
+  const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const lines = Object.entries(firebase).map(([name, value]) => `    <string name="${name}" translatable="false">${escape(value)}</string>`);
+  writeFileSync(join(main, 'res', 'values', 'moora_firebase.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lines.join('\n')}\n</resources>\n`);
+}
 
 // ── AndroidManifest.xml ───────────────────────────────────────────────────
 const manifestPath = join(main, 'AndroidManifest.xml');
@@ -43,6 +61,15 @@ if (!manifest.includes(MARK)) {
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.NoActionBar" />
+        <service
+            android:name=".MooraMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <provider
             android:name=".MooraFileProvider"
             android:authorities="\${applicationId}.moorafiles"
@@ -73,7 +100,8 @@ if (!gradle.includes('moora-native')) {
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")`)
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.firebase:firebase-messaging:24.1.2")`)
     .replace(/\n(\s*)buildTypes \{/, `\n$1signingConfigs {
         create("moora") {
             System.getenv("MOORA_KEYSTORE_FILE")?.let {

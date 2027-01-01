@@ -4,6 +4,7 @@ import {
   X, Check, Wand2, ZoomIn, ZoomOut, Save, Moon, Sun, 
   Eraser, Paintbrush, Hand, Undo2, Redo2, Crop
 } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 
 interface EraserBackgroundModalProps {
@@ -446,7 +447,7 @@ export default function EraserBackgroundModal({ open, onOpenChange, imageUrl, on
           {activeTool === 'wand' && (
             <div className="flex items-center gap-3">
               <span className="text-xs font-semibold text-zinc-500 uppercase">Toleransi</span>
-              <input type="range" min="0" max="100" value={tolerance} onChange={e => setTolerance(Number(e.target.value))} className="w-24 sm:w-32 accent-blue-600" />
+              <Slider aria-label="Toleransi" min={0} max={100} value={[tolerance]} onValueChange={([next]) => setTolerance(next)} className="w-24 sm:w-32" />
               <span className="text-xs font-mono w-6 text-right font-medium">{tolerance}</span>
             </div>
           )}
@@ -455,7 +456,7 @@ export default function EraserBackgroundModal({ open, onOpenChange, imageUrl, on
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-semibold text-zinc-500 uppercase">Ukuran</span>
-                <input type="range" min="1" max="200" value={brushSize} onChange={e => setBrushSize(Number(e.target.value))} className="w-24 sm:w-32 accent-blue-600" />
+                <Slider aria-label="Ukuran kuas" min={1} max={200} value={[brushSize]} onValueChange={([next]) => setBrushSize(next)} className="w-24 sm:w-32" />
                 <span className="text-xs font-mono w-8 text-right font-medium">{brushSize}px</span>
               </div>
               <div className="w-px h-4 bg-border" />

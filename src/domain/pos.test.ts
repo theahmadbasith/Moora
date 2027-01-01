@@ -28,8 +28,16 @@ describe('keranjang', () => {
     expect(voucherProblem({ ...v, validUntil: '2020-01-01' }, [line()])).toContain('habis');
     expect(voucherProblem({ ...v, isActive: false }, [line()])).toContain('tidak aktif');
     expect(voucherProblem({ ...v, applicableProductIds: ['teh'] }, [line()])).toContain('tidak berlaku');
+    expect(voucherProblem({ ...v, validFrom: '2099-01-01' }, [line()])).toContain('belum mulai');
+    expect(voucherProblem({ ...v, minSpend: 50_000 }, [line()])).toContain('Rp 50.000');
     expect(voucherProblem(undefined, [line()])).toContain('tidak ditemukan');
     expect(voucherRule(v)).toMatchObject({ type: 'nominal', value: 1000 });
+  });
+  it('voucher mengikuti belanja minimal dan batas potongan', () => {
+    const rule = voucherRule({ code: 'B', type: 'percentage', value: 50, minSpend: 30_000, maxDiscount: 10_000 });
+    expect(cartTotals([line()], rule).discount).toBe(0);
+    expect(cartTotals([line({ qty: 2 })], rule).discount).toBe(10_000);
+    expect(voucherRule({ code: 'C', type: 'nominal', value: 5000, maxDiscount: 1000 }).maxDiscount).toBeUndefined();
   });
   it('baris yang sama digabung, bill tersimpan tidak', () => {
     expect(addLine([line({ variants: besar })], line({ key: 'b', variants: besar, qty: 2 }))).toMatchObject([{ qty: 3 }]);

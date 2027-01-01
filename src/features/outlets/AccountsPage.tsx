@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Pencil, Plus } from 'lucide-react';
+import { Loader2, Pencil, Plus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDbQuery, type Outlet } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { listAccounts, saveAccount, type Account, type AccountInput } from '@/data/accounts';
 import { cleanAccess, isOutletRole, ROLE_LABEL, type AccessMap, type Role } from '@/domain/roles';
 import { cn } from '@/lib/utils';
+import { initials } from '@/app/layout/initials';
 import AccessEditor from './AccessEditor';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SwitchRow } from '@/components/ui/field';
+import { SearchField } from '@/components/ui/search-field';
+import { Segmented } from '@/components/ui/segmented';
+import { SelectBox } from '@/components/ui/select-box';
+import { Card, EmptyState, StatusPill, type Tone } from '@/components/ui/surface';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+const ROLE_NOTE: Record<Role, string> = { owner: 'Memantau semua outlet', admin: 'Mengatur semuanya', kasir: 'Melayani di outletnya', dapur: 'Papan pesanan dapur' };
+const ROLE_TONE: Record<Role, Tone> = { owner: 'ungu', admin: 'biru', kasir: 'hijau', dapur: 'kuning' };
 
 function AccountDialog({ account, outlets, onClose, onSaved }: { account: Account | null; outlets: Outlet[]; onClose: () => void; onSaved: () => void }) {
   const { authData } = usePermissions();
@@ -41,7 +47,7 @@ function AccountDialog({ account, outlets, onClose, onSaved }: { account: Accoun
   };
   return (
     <Dialog open onOpenChange={o => { if (!o && !saving) onClose(); }}>
-      <DialogContent className="max-w-2xl overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>{account ? 'Ubah akun' : 'Akun baru'}</DialogTitle><DialogDescription>Centang fitur yang boleh dipakai akun ini. Perubahan langsung berlaku.</DialogDescription></DialogHeader>
         <div className="grid sm:grid-cols-2 gap-4">
           {([['name', 'Nama'], ['username', 'Username'], ['whatsapp', 'WhatsApp'], ['password', account ? 'Password baru (opsional)' : 'Password (min. 8)']] as const).map(([key, label]) => (
@@ -49,8 +55,7 @@ function AccountDialog({ account, outlets, onClose, onSaved }: { account: Accoun
               <Input id={`acc-${key}`} className="h-11" autoCapitalize="none" autoComplete={key === 'password' ? 'new-password' : 'off'} value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} /></div>
           ))}
           <div className="space-y-1.5 sm:col-span-2"><Label>Peran</Label>
-            <Select value={form.role} disabled={self} onValueChange={v => setForm({ ...form, role: v as Role, access: v === account?.role ? account.access : {} })}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-              <SelectContent>{roles.map(r => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent></Select></div>
+            <SelectBox label="Peran" value={form.role} disabled={self} onChange={role => setForm({ ...form, role, access: role === account?.role ? account.access : {} })} options={roles.map(role => ({ value: role, label: ROLE_LABEL[role], hint: ROLE_NOTE[role] }))} /></div>
           {isOutletRole(form.role) && (
             <fieldset className="space-y-1.5 sm:col-span-2"><legend className="text-sm font-medium">Outlet</legend>
               <div className="flex flex-wrap gap-2">
@@ -65,12 +70,12 @@ function AccountDialog({ account, outlets, onClose, onSaved }: { account: Accoun
           )}
           {(form.role === 'kasir' || form.role === 'owner') && (
             <fieldset className="space-y-1.5 sm:col-span-2"><legend className="text-sm font-medium">Fitur yang bisa diakses</legend>
-              <AccessEditor role={form.role} outlets={chosen} value={form.access} onChange={access => setForm({ ...form, access })} />
+              <AccessEditor role={form.role} outlets={form.role === 'owner' ? outlets : chosen} value={form.access} onChange={access => setForm({ ...form, access })} />
             </fieldset>
           )}
           {form.role === 'admin' && <p className="sm:col-span-2 rounded-xl bg-muted/60 p-3.5 text-sm text-muted-foreground">Admin mengakses semua fitur di semua outlet.</p>}
           {form.role === 'dapur' && <p className="sm:col-span-2 rounded-xl bg-muted/60 p-3.5 text-sm text-muted-foreground">Dapur hanya melihat papan pesanan outletnya dan memajukan tahapnya.</p>}
-          {!self && <label className="sm:col-span-2 flex items-center justify-between rounded-xl border p-3.5 text-sm font-medium">Akun aktif<Switch checked={form.isActive} onCheckedChange={isActive => setForm({ ...form, isActive })} /></label>}
+          {!self && <SwitchRow className="sm:col-span-2" label="Akun aktif" note="Jika dimatikan, akun langsung keluar dari semua perangkat." checked={form.isActive ?? true} onChange={isActive => setForm({ ...form, isActive })} />}
         </div>
         <DialogFooter><Button className="h-11 gap-2" onClick={save} disabled={saving}>{saving && <Loader2 className="size-4 animate-spin" />}Simpan</Button></DialogFooter>
       </DialogContent>
@@ -83,30 +88,49 @@ export default function AccountsPage() {
   const outlets = useDbQuery<Outlet>('outlets');
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [error, setError] = useState('');
+  const [text, setText] = useState('');
+  const [role, setRole] = useState<Role | ''>('');
   const [dialog, setDialog] = useState<{ account: Account | null } | null>(null);
   const load = () => { setError(''); return listAccounts().then(setAccounts).catch(e => setError(e.message)); };
   useEffect(() => { void load(); }, []);
   const editable = canEdit('accounts');
 
+  const word = text.trim().toLowerCase();
+  const placeOf = (account: Account): string => account.outletIds.map(id => outlets.find(outlet => String(outlet.id) === id)?.name ?? 'Outlet terhapus').join(', ') || 'Belum ada outlet';
+  const shown = (accounts ?? []).filter(account => (!role || account.role === role) && (!word || `${account.name} ${account.username} ${placeOf(account)}`.toLowerCase().includes(word)));
+  const roles = (['owner', 'admin', 'kasir', 'dapur'] as const).filter(name => accounts?.some(account => account.role === name));
+
   return (
-    <div className="space-y-4 pb-24">
-      <div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">{accounts ? `${accounts.length} akun` : ' '}</p>
-        {editable && <Button className="h-11 gap-2" onClick={() => setDialog({ account: null })}><Plus className="size-4" /> Akun</Button>}</div>
-      {error && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm flex items-center justify-between gap-3">{error}<Button variant="outline" onClick={load}>Coba lagi</Button></div>}
-      {!accounts && !error && <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>}
-      {accounts && (
-        <ul className="divide-y rounded-2xl border bg-card shadow-sm">
-          {accounts.map(a => (
-            <li key={a.id} className="flex items-center gap-3 p-4">
-              <span className="size-10 shrink-0 rounded-full bg-primary/10 text-primary grid place-items-center font-bold">{(a.name || a.username)[0]?.toUpperCase()}</span>
-              <div className="flex-1 min-w-0"><p className="font-semibold truncate">{a.name || a.username}</p>
-                <p className="text-xs text-muted-foreground truncate">@{a.username}{isOutletRole(a.role) && ` · ${a.outletIds.map(id => outlets.find(o => String(o.id) === id)?.name ?? 'Outlet terhapus').join(', ') || 'Belum ada outlet'}`}</p></div>
-              {!a.isActive && <Badge variant="secondary">Nonaktif</Badge>}
-              <Badge variant="outline">{a.role ? ROLE_LABEL[a.role] : 'Tidak dikenal'}</Badge>
-              {editable && <Button variant="ghost" size="icon" className="size-11" aria-label={`Ubah ${a.username}`} onClick={() => setDialog({ account: a })}><Pencil className="size-4" /></Button>}
-            </li>
-          ))}
-        </ul>
+    <div className="space-y-4 pb-10">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="flex min-w-0 gap-2 md:flex-1">
+          <SearchField label="Cari akun" placeholder="Cari nama, username, atau outlet" className="flex-1" value={text} onChange={setText} />
+          {editable && <Button className="h-12" onClick={() => setDialog({ account: null })}><Plus />Akun</Button>}
+        </div>
+        {roles.length > 1 && <Segmented label="Peran akun" value={role} options={[{ value: '', label: 'Semua', count: accounts?.length }, ...roles.map(name => ({ value: name, label: ROLE_LABEL[name], count: accounts?.filter(account => account.role === name).length }))]} onChange={setRole} />}
+      </div>
+      {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">{error}<Button variant="outline" className="h-11" onClick={load}>Coba lagi</Button></div>}
+      {!accounts && !error && <div role="status" aria-label="Memuat akun" className="grid place-items-center py-16"><Loader2 className="size-7 animate-spin text-muted-foreground" /></div>}
+      {accounts && !shown.length && <EmptyState icon={Users} title="Akun tidak ditemukan" note="Ubah kata pencarian atau pilihan peran." />}
+      {shown.length > 0 && (
+        <Card className="overflow-hidden">
+          <ul className="divide-y">
+            {shown.map(account => (
+              <li key={account.id} className={cn('flex items-center gap-3 py-3 pl-4 pr-2', !account.isActive && 'opacity-60')}>
+                <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-bold text-primary">{initials(account.name || account.username)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold leading-snug">{account.name || account.username}</p>
+                  <p className="truncate text-sm text-muted-foreground">{account.username}{isOutletRole(account.role) && `, ${placeOf(account)}`}</p>
+                </div>
+                <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row">
+                  <StatusPill tone={account.role ? ROLE_TONE[account.role] : 'merah'}>{account.role ? ROLE_LABEL[account.role] : 'Tidak dikenal'}</StatusPill>
+                  {!account.isActive && <StatusPill>Nonaktif</StatusPill>}
+                </span>
+                {editable && <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Ubah ${account.username}`} onClick={() => setDialog({ account })}><Pencil /></Button>}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
       {dialog && <AccountDialog account={dialog.account} outlets={outlets} onClose={() => setDialog(null)} onSaved={load} />}
     </div>

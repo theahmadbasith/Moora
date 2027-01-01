@@ -16,12 +16,9 @@ export default function AccessEditor({ role, outlets, value, onChange }: Props) 
 
   const access: Access = value[scope.id] ?? presetAccess(role);
   const set = (next: Access) => onChange({ ...value, [scope.id]: next });
-  const outlet = outlets.find(o => String(o.id) === scope.id);
-  /** Alasan sebuah fitur belum berpengaruh di outlet ini. */
-  const idle = (f: Feature): string | null =>
-    role !== 'kasir' ? null
-      : f.id === 'kitchen' && !outlet?.kitchenEnabled ? 'Dapur belum dinyalakan di outlet ini'
-        : f.id === 'selfOrder' && !outlet?.selfOrderEnabled ? 'Self Order belum dinyalakan di outlet ini' : null;
+  /** Dapur dan Self Order hanya bisa diberikan di outlet yang menyalakannya. Owner melihat semua outlet sekaligus. */
+  const inUse = role === 'owner' ? outlets : outlets.filter(o => String(o.id) === scope.id);
+  const offered = FEATURES[role].filter((f: Feature) => (f.id === 'kitchen' ? inUse.some(o => o.kitchenEnabled) : f.id === 'selfOrder' ? inUse.some(o => o.selfOrderEnabled) : true));
 
   return (
     <div className="space-y-3">
@@ -35,14 +32,14 @@ export default function AccessEditor({ role, outlets, value, onChange }: Props) 
         </div>
       )}
       <ul className="divide-y rounded-xl border">
-        {FEATURES[role].map(f => {
+        {offered.map(f => {
           const action = featureAction(access, f);
           return (
             <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
               <button type="button" role="checkbox" aria-checked={!!action} aria-label={f.label} className="flex min-h-10 min-w-52 flex-1 items-center gap-3 text-left"
                 onClick={() => set(withFeature(access, f, action ? null : f.preset ?? f.actions[0]))}>
                 <span className={cn('grid size-5 shrink-0 place-items-center rounded border', action ? 'border-primary bg-primary text-primary-foreground' : 'border-input')}>{action && <Check className="size-3.5" />}</span>
-                <span className="min-w-0"><span className="block text-sm font-medium">{f.label}</span><span className="block text-xs text-muted-foreground">{idle(f) ?? f.note}</span></span>
+                <span className="min-w-0"><span className="block text-sm font-medium">{f.label}</span><span className="block text-xs text-muted-foreground">{f.note}</span></span>
               </button>
               {action && f.actions.length > 1 && (
                 <span className="flex rounded-lg border p-0.5" role="group" aria-label={`Izin ${f.label}`}>

@@ -5,8 +5,8 @@ export interface SegmentOption<T extends string = string> { value: T; label: str
 
 interface Props<T extends string> {
   value: T;
-  onChange: (value: T) => void;
-  options: readonly SegmentOption<T>[];
+  onChange: (value: NoInfer<T>) => void;
+  options: readonly SegmentOption<NoInfer<T>>[];
   label: string;
   className?: string;
   /** Isi lebar yang tersedia dengan kolom sama lebar. */
@@ -88,8 +88,8 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
 
 interface TileProps<T extends string> {
   value: T;
-  onChange: (value: T) => void;
-  options: readonly (SegmentOption<T> & { hint?: string })[];
+  onChange: (value: NoInfer<T>) => void;
+  options: readonly (SegmentOption<NoInfer<T>> & { hint?: string })[];
   label: string;
   /** Jumlah kolom tetap supaya tidak ada pilihan yang tertinggal sendiri di baris terakhir. */
   columns?: 2 | 3 | 4;

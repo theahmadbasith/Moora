@@ -14,8 +14,11 @@ export interface CartLine<P extends CartProduct = CartProduct> {
   /** Harga dari bill tersimpan tidak ikut berubah saat harga katalog atau aplikasi berubah. */
   locked?: boolean;
 }
-export interface DiscountRule { type: DiscountType; value: number; productIds?: (string | number)[] | null }
-export interface VoucherLike { code: string; type: string; value: number; isActive?: boolean; validUntil?: unknown; applicableProductIds?: (string | number)[] | null }
+export interface DiscountRule { type: DiscountType; value: number; productIds?: (string | number)[] | null; /** Belanja paling sedikit supaya potongan berlaku. */ minSpend?: number; /** Batas potongan untuk voucher persen. */ maxDiscount?: number }
+export interface VoucherLike {
+  code: string; type: string; value: number; isActive?: boolean; validFrom?: unknown; validUntil?: unknown;
+  applicableProductIds?: (string | number)[] | null; minSpend?: number | null; maxDiscount?: number | null;
+}
 
 const limit = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
 const cut = (amount: number, type: DiscountType | null, value: number) =>
@@ -31,7 +34,10 @@ export function orderDiscount(lines: CartLine[], rule: DiscountRule | null, mark
   if (!rule) return 0;
   const only = rule.productIds?.length ? new Set(rule.productIds.map(String)) : null;
   const base = lines.filter(l => !only || only.has(String(l.product.id))).reduce((n, l) => n + lineTotal(l, markup), 0);
-  return cut(base, rule.type, rule.value);
+  const spent = rule.minSpend ? lines.reduce((n, l) => n + lineTotal(l, markup), 0) : 0;
+  if (rule.minSpend && spent < rule.minSpend) return 0;
+  const amount = cut(base, rule.type, rule.value);
+  return rule.maxDiscount ? Math.min(amount, rule.maxDiscount) : amount;
 }
 
 export interface Totals { subtotal: number; discount: number; net: number; tax: number; total: number; profit: number }
@@ -50,17 +56,26 @@ export function voucherProblem(voucher: VoucherLike | undefined, lines: CartLine
   if (!voucher) return 'Kode voucher tidak ditemukan.';
   if (voucher.isActive === false) return 'Voucher ini sedang tidak aktif.';
   if (voucherExpired(voucher, now)) return 'Masa berlaku voucher sudah habis.';
+  if (voucherWaiting(voucher, now)) return 'Voucher ini belum mulai berlaku.';
   const ids = voucher.applicableProductIds;
   if (ids?.length && !lines.some(l => ids.map(String).includes(String(l.product.id)))) return 'Voucher ini tidak berlaku untuk menu di keranjang.';
+  const spent = lines.reduce((n, l) => n + lineTotal(l), 0);
+  if (voucher.minSpend && spent < voucher.minSpend) return `Belanja minimal Rp ${voucher.minSpend.toLocaleString('id-ID')} untuk memakai voucher ini.`;
   return null;
 }
-export function voucherUntil(voucher: VoucherLike): Date | null {
-  const until = (voucher.validUntil as { toDate?: () => Date } | null)?.toDate?.() ?? voucher.validUntil;
-  const date = until ? new Date(until as string) : null;
+/** Tanggal dari Firestore bisa berupa Timestamp, teks ISO, atau Date. */
+function dateOf(value: unknown): Date | null {
+  const raw = (value as { toDate?: () => Date } | null)?.toDate?.() ?? value;
+  const date = raw ? new Date(raw as string) : null;
   return date && !Number.isNaN(date.getTime()) ? date : null;
 }
+export const voucherUntil = (voucher: VoucherLike): Date | null => dateOf(voucher.validUntil);
+export const voucherFrom = (voucher: VoucherLike): Date | null => dateOf(voucher.validFrom);
+export const voucherWaiting = (voucher: VoucherLike, now = Date.now()): boolean => (voucherFrom(voucher)?.getTime() ?? 0) > now;
 export const voucherExpired = (voucher: VoucherLike, now = Date.now()): boolean => (voucherUntil(voucher)?.getTime() ?? Infinity) < now;
-export const voucherRule = (v: VoucherLike): DiscountRule => ({ type: v.type === 'percentage' ? 'percentage' : 'nominal', value: Number(v.value) || 0, productIds: v.applicableProductIds });
+export const voucherRule = (v: VoucherLike): DiscountRule => ({ type: v.type === 'percentage' ? 'percentage' : 'nominal', value: Number(v.value) || 0, productIds: v.applicableProductIds,
+  ...(v.minSpend ? { minSpend: Number(v.minSpend) } : {}), ...(v.type === 'percentage' && v.maxDiscount ? { maxDiscount: Number(v.maxDiscount) } : {}),
+});
 
 const sameVariants = (a: CartVariant[], b: CartVariant[]) => {
   const key = (rows: CartVariant[]) => rows.map(v => `${v.groupName}|${v.optionName}`).sort().join(';');

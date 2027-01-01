@@ -1,5 +1,6 @@
 package com.moora.pos
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,8 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.FileProvider
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
 
@@ -29,6 +32,7 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
   private val printer = BluetoothPrinter(activity)
 
   private val usb = UsbPrinter(activity)
+  private val location = LocationReader(activity)
 
   fun close() {
     printer.close()
@@ -53,6 +57,16 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
         "usb.print" -> usb.print(input.getString("address"), Base64.decode(input.getString("data"), Base64.DEFAULT)) { finish(id, it) }
         "network.allow" -> allowLocalNetwork(id)
         "scan" -> scan(id, input)
+        "notify.state" -> reply(id, true, MooraNotifier.allowed(activity))
+        "notify.ask" -> askNotifications(id)
+        "notify.show" -> reply(id, true, MooraNotifier.show(
+          activity, input.getString("title"), input.optString("body"), input.optString("url", "/admin"), input.optString("tag", "kabar"), input.optString("kind", "sistem"),
+        ))
+        "notify.clear" -> { MooraNotifier.clear(activity); reply(id, true, true) }
+        "notify.settings" -> { activity.startActivity(MooraNotifier.settingsIntent(activity)); reply(id, true, true) }
+        "notify.url" -> reply(id, true, activity.takeLaunchUrl() ?: JSONObject.NULL)
+        "push.token" -> pushToken(id)
+        "location.get" -> location(id)
         else -> reply(id, false, "Fitur $method belum didukung versi aplikasi ini.")
       }
     }
@@ -79,6 +93,40 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
     }
     activity.requestPermissions(listOf(permission)) { granted ->
       if (granted) reply(id, true, true) else reply(id, false, "Izin jaringan lokal ditolak. Aktifkan lewat Pengaturan aplikasi.")
+    }
+  }
+
+  private fun askNotifications(id: String) {
+    if (MooraNotifier.allowed(activity)) return reply(id, true, true)
+    // Sebelum Android 13 tidak ada dialog izin; yang mematikannya hanya halaman pengaturan.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return reply(id, true, false)
+    activity.requestPermissions(listOf(Manifest.permission.POST_NOTIFICATIONS)) { reply(id, true, MooraNotifier.allowed(activity)) }
+  }
+
+  /** Alamat perangkat ini di FCM. Kosong bila aplikasi dibuat tanpa konfigurasi Firebase Android. */
+  private fun pushToken(id: String) {
+    if (FirebaseApp.getApps(activity).isEmpty()) return reply(id, true, "")
+    FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+      if (task.isSuccessful) reply(id, true, task.result ?: "") else reply(id, false, task.exception?.message ?: "Token notifikasi gagal dibuat.")
+    }
+  }
+
+  private fun location(id: String) {
+    val read = {
+      activity.runOnUiThread {
+        runCatching {
+          location.read { result ->
+            result.fold(
+              { reply(id, true, JSONObject().put("latitude", it.latitude).put("longitude", it.longitude).put("accuracy", it.accuracy.toDouble())) },
+              { reply(id, false, it.message ?: "Lokasi belum ditemukan.") },
+            )
+          }
+        }.onFailure { reply(id, false, it.message ?: "Lokasi belum ditemukan.") }
+      }
+    }
+    if (location.hasPermission()) return read()
+    activity.requestPermissions(location.permissions) {
+      if (location.hasPermission()) read() else reply(id, false, "Izin lokasi ditolak. Aktifkan lewat Pengaturan aplikasi.")
     }
   }
 

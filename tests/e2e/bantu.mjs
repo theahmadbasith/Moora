@@ -29,7 +29,7 @@ export async function open(browser, username, { viewport = TABLET, prefix = user
   const shot = async name => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/${prefix}-${name}.png` }); };
   /** Halaman tidak boleh melebar melewati layar. */
   const fits = async () => {
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const over = await page.evaluate(() => Math.max(...[document.documentElement, document.querySelector('.app-main')].filter(Boolean).map(el => el.scrollWidth - el.clientWidth)));
     if (over > 1) errors.push(`${new URL(page.url()).pathname}: melebar ${over}px pada ${viewport.width}px`);
   };
   const go = async path => { await page.goto(BASE + path); await page.waitForTimeout(1200); };

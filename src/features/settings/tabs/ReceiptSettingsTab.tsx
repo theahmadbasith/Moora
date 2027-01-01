@@ -12,7 +12,7 @@ import { dbUpdate, dbUploadFile, type StoreSettings, type Transaction } from '@/
 import { useSlip } from '@/hooks/use-slip';
 import { receiptPrinter } from '@/lib/printer';
 import { cn } from '@/lib/utils';
-import PhotoCropModal from '@/features/inventory/components/PhotoCropModal';
+import PhotoCropModal from '@/components/photo/PhotoCropModal';
 import { ReceiptPaper } from '@/features/sales/components/ReceiptPaper';
 
 const SAMPLE: Transaction = {

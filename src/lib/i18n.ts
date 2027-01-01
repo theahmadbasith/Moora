@@ -18,14 +18,15 @@ const EN: Record<string, string> = {
   'Kelola akun owner, admin, dan outlet': 'Manage owner, admin, and outlet accounts', 'Catat biaya operasional': 'Record operating costs',
   'Laba, penjualan, dan pergerakan stok': 'Profit, sales, and stock movement', 'Toko, struk, printer, dan pembayaran': 'Store, receipts, printers, and payments',
   // Kerangka
-  'Kasir Multi Outlet': 'Multi-Outlet POS', 'Langsung ke konten': 'Skip to content', 'Navigasi utama': 'Main navigation', 'Tutup menu': 'Close menu',
+  'Kasir Multi Outlet': 'Multi-Outlet POS', 'Langsung ke konten': 'Skip to content', 'Navigasi utama': 'Main navigation', 'Tutup menu': 'Close menu', 'Menu aplikasi': 'App menu', 'Cari menu': 'Search menu', 'Hapus pencarian': 'Clear search',
+  'Menu tidak ditemukan.': 'No menu found.', 'Keluar dari akun': 'Sign out of account', 'Lebarkan menu': 'Expand menu', 'Ciutkan menu': 'Collapse menu',
   'Buka atau tutup menu': 'Toggle menu', 'Pilih bahasa': 'Choose language', 'Mode terang': 'Light mode', 'Mode gelap': 'Dark mode',
   'Layar penuh': 'Full screen', 'Keluar layar penuh': 'Exit full screen', 'Menu pengguna': 'User menu', 'Profil Saya': 'My Profile', 'Keluar': 'Log out',
   'Akhiri sesi dan kembali ke halaman login?': 'End this session and return to the login page?', 'Batal': 'Cancel', 'Nama lengkap': 'Full name',
   'Nomor WhatsApp': 'WhatsApp number', 'Peran': 'Role', 'Tekan sekali lagi untuk keluar': 'Press back again to exit',
   // Kustomisasi
   'Kustomisasi tampilan': 'Customize display', 'Kustomisasi': 'Customize', 'Sesuaikan tampilan di perangkat ini.': 'Adjust the display on this device.',
-  'Bahasa': 'Language', 'Mode Tema': 'Theme Mode', 'Terang': 'Light', 'Gelap': 'Dark', 'Semi Gelap': 'Semi Dark', 'Tata Letak Menu': 'Menu Layout',
+  'Bahasa': 'Language', 'Mode Tema': 'Theme Mode', 'Terang': 'Light', 'Gelap': 'Dark', 'Warna Sidebar': 'Sidebar Color', 'Warna toko': 'Store color', 'Putih': 'White', 'Tata Letak Menu': 'Menu Layout',
   'Vertikal': 'Vertical', 'Horizontal': 'Horizontal', 'Tata Letak Konten': 'Content Layout', 'Penuh': 'Full', 'Kotak': 'Boxed',
   'Kembalikan ke Bawaan': 'Reset to Default', 'Tutup': 'Close',
   // Login

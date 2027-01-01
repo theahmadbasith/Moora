@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Eraser, FlipHorizontal, ImageIcon, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { segment } from '@/components/RangePicker';
+import { Slider } from '@/components/ui/slider';
+import { ColorPicker } from '@/components/ui/color-picker';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Switch } from '@/components/ui/switch';
 import { MAX_STICKERS, NO_FILTER, cleanHtml, type BannerDesign, type Filter, type Sticker } from '@/domain/banner';
-import PhotoCropModal from '@/features/inventory/components/PhotoCropModal';
+import PhotoCropModal from '@/components/photo/PhotoCropModal';
 import { useDbQuery, type Product } from '@/hooks/db-hooks';
 import { cn } from '@/lib/utils';
 import EraserBackgroundModal from './EraserBackgroundModal';
@@ -19,10 +21,10 @@ const LOOKS = { heading: [['glass', 'Transparan'], ['solid-white', 'Putih'], ['s
 const FILTERS: [keyof Filter, string, number, string][] = [['brightness', 'Kecerahan', 200, '%'], ['contrast', 'Kontras', 200, '%'], ['saturate', 'Kepekatan warna', 200, '%'], ['blur', 'Buram', 20, 'px']];
 
 function Range({ label, value, min = 0, max, unit = '', onChange }: { label: string; value: number; min?: number; max: number; unit?: string; onChange: (n: number) => void }) {
-  return <label className="block"><span className="flex justify-between"><span>{label}</span><span className="tabular-nums text-muted-foreground">{Math.round(value)}{unit}</span></span><input type="range" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))} className="h-9 w-full cursor-pointer accent-primary" /></label>;
+  return <div><div className="flex justify-between"><span>{label}</span><span className="tabular-nums text-muted-foreground">{Math.round(value)}{unit}</span></div><Slider aria-label={label} min={min} max={max} value={[value]} onValueChange={([next]) => onChange(next)} className="h-9" /></div>;
 }
 function Color({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
-  return <div><p className="mb-1.5">{label}</p><div className="flex flex-wrap gap-1.5">{COLORS.map(c => <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={value.toLowerCase() === c} onClick={() => onChange(c)} style={{ background: c }} className={cn('size-9 rounded-full border', value.toLowerCase() === c && 'ring-2 ring-primary ring-offset-2')} />)}<input type="color" aria-label={`${label} lain`} value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'} onChange={e => onChange(e.target.value)} className="h-9 w-12 cursor-pointer rounded border bg-transparent p-0.5" /></div></div>;
+  return <div><p className="mb-1.5">{label}</p><div className="flex flex-wrap gap-1.5">{COLORS.map(c => <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={value.toLowerCase() === c} onClick={() => onChange(c)} style={{ background: c }} className={cn('size-9 rounded-full border', value.toLowerCase() === c && 'ring-2 ring-primary ring-offset-2')} />)}<ColorPicker label={`${label} lain`} compact className="size-9 rounded-full p-0 [&>span]:size-7 [&>span]:rounded-full" value={value} onChange={onChange} /></div></div>;
 }
 function Filters({ value, onChange }: { value: Filter; onChange: (f: Filter, key: string) => void }) {
   return <details className="rounded-xl border p-3"><summary className="cursor-pointer">Atur warna gambar</summary><div className="mt-3 space-y-2">{FILTERS.map(([key, label, max, unit]) => <Range key={key} label={label} value={value[key]} max={max} unit={unit} onChange={n => onChange({ ...value, [key]: n }, key)} />)}<Button type="button" variant="outline" className="h-10" onClick={() => onChange(NO_FILTER, '')}>Kembalikan warna asli</Button></div></details>;
@@ -61,7 +63,7 @@ export function BackgroundPanel({ design: d, set }: Props) {
   const [crop, setCrop] = useState<File | null>(null);
   const shade = (part: Partial<BannerDesign['shade']>, tag?: string) => set(now => ({ shade: { ...now.shade, ...part } }), tag);
   return <>
-    <div role="group" aria-label="Jenis latar" className="grid grid-cols-3 rounded-xl border p-1">{([['gradient', 'Gradasi'], ['solid', 'Satu warna'], ['image', 'Gambar']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={d.bgType === id} className={cn(segment(d.bgType === id), 'px-1')} onClick={() => set({ bgType: id })}>{label}</button>)}</div>
+    <Segmented label="Jenis latar" fill value={d.bgType} options={[{ value: 'gradient', label: 'Gradasi' }, { value: 'solid', label: 'Satu warna' }, { value: 'image', label: 'Gambar' }]} onChange={id => set({ bgType: id })} />
     {d.bgType === 'solid' && <Color label="Warna" value={d.bgColor} onChange={bgColor => set({ bgColor }, 'bgColor')} />}
     {d.bgType === 'gradient' && <><Color label="Warna awal" value={d.left} onChange={left => set({ left }, 'left')} /><Color label="Warna akhir" value={d.right} onChange={right => set({ right }, 'right')} /><Range label="Arah" value={d.angle} max={360} unit="°" onChange={angle => set({ angle }, 'angle')} /></>}
     {d.bgType === 'image' && <>

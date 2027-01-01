@@ -1,5 +1,5 @@
 import type { ChartData } from '@/domain/sales';
-import { SERIES_LIGHT, shortNumber } from '@/components/TrendChart';
+import { SERIES_LIGHT, shortNumber } from '@/components/charts/TrendChart';
 
 const W = 704, H = 190, LEFT = 46, TOP = 8, BOTTOM = 22;
 /** Angka sumbu yang bulat: 1, 2, atau 5 kali pangkat sepuluh. */

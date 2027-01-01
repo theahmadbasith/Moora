@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { CheckRow } from '@/components/ui/check-row';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { sellAtOutlets, useStock } from '@/data/stock';
@@ -41,7 +42,7 @@ export default function ProductImport({ plan: { rows, problems }, onClose }: { p
         <DialogHeader className="text-left"><DialogTitle>Periksa sebelum disimpan</DialogTitle><DialogDescription>{fresh.length} produk baru, {rows.length - fresh.length} diperbarui, {problems.length} baris dilewati.</DialogDescription></DialogHeader>
         <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 text-sm">
           {problems.length > 0 && <ul aria-label="Baris dilewati" className="space-y-1 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
-          {places.length > 0 && <fieldset className="rounded-xl border p-3.5"><legend className="px-1 font-medium">Produk baru dijual di</legend>{places.map(o => { const id = String(o.id); return <label key={id} className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-primary" checked={!skipped.includes(id)} onChange={e => setSkipped(was => (e.target.checked ? was.filter(s => s !== id) : [...was, id]))} />{o.name}</label>; })}<p className="text-muted-foreground">Stok awal di berkas dicatat untuk tiap outlet yang dipilih.</p></fieldset>}
+          {places.length > 0 && <fieldset className="rounded-xl border p-3.5"><legend className="px-1 font-medium">Produk baru dijual di</legend>{places.map(o => { const id = String(o.id); return <CheckRow key={id} className="px-0" checked={!skipped.includes(id)} onChange={on => setSkipped(was => (on ? was.filter(s => s !== id) : [...was, id]))}>{o.name}</CheckRow>; })}<p className="text-muted-foreground">Stok awal di berkas dicatat untuk tiap outlet yang dipilih.</p></fieldset>}
           {rows.length > 0 && <ul className="divide-y rounded-xl border">{rows.map(r => <li key={r.line} className="flex items-center gap-3 px-3.5 py-2.5"><span className="min-w-0 flex-1 truncate font-medium">{r.name}</span><span className="text-muted-foreground">{r.id ? 'Diperbarui' : 'Baru'}</span><span className="w-28 text-right tabular-nums">{rp(r.data.price as number)}</span></li>)}</ul>}
         </div>
         <div className="flex justify-end gap-2"><Button variant="outline" className="h-12" disabled={busy} onClick={onClose}>Batal</Button>{rows.length > 0 && <Button className="h-12" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />}Simpan {rows.length} produk</Button>}</div>

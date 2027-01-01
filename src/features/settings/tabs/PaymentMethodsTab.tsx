@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, Loader2, Pencil, Plus, ScanLine, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Loader2, Pencil, Plus, ScanLine, Trash2, Upload, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import CodeScanner from '@/components/CodeScanner';
-import { segment } from '@/components/RangePicker';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FileButton } from '@/components/ui/file-button';
 import { Input } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/segmented';
+import { EmptyState, SectionCard } from '@/components/ui/surface';
+import { useOutletFeatures } from '@/data/features';
 import { dbDelete, dbInsert, dbUpdate, dbWriteMany, useDbQuery, type PaymentMethod } from '@/hooks/db-hooks';
 import { HANDLE, TARGET, useDragOrder } from '@/hooks/use-drag-order';
 import { parseQRIS, validateQRIS } from '@/lib/qris-dinamis';
@@ -38,25 +41,37 @@ export default function PaymentMethodsTab({ hasEditAccess: edit }: { hasEditAcce
     dbWriteMany('paymentMethods', next.map((m, sortOrder) => ({ id: m.id!, data: { sortOrder } }))).catch(e => toast.error((e as Error).message || 'Urutan gagal disimpan.'));
   };
   const drag = useDragOrder(move);
-  const drop = async () => {
-    try { await dbDelete('paymentMethods', remove!.id!); toast.success('Metode dihapus.'); } catch (e) { toast.error((e as Error).message || 'Metode gagal dihapus.'); }
-  };
   return (
     <div className="space-y-4">
-      {edit && <Button className="h-12 w-full sm:w-auto" onClick={() => setForm('baru')}><Plus />Tambah metode</Button>}
-      {methods.length ? <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{methods.map((m, i) => (
-        <li key={String(m.id)} {...drag.item(i)} className={cn('flex flex-wrap items-center gap-3 bg-card p-3.5', TARGET)}>
-          {edit && <span {...drag.handle(i)} className={cn(HANDLE, '-mx-1.5')}><GripVertical className="size-5" /></span>}
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl border bg-white p-2"><img src={icon(m)} alt="" className="size-full min-h-0 object-contain" /></span>
-          <div className="min-w-40 flex-1"><p className="font-semibold">{m.name}</p><p className={cn('text-sm text-muted-foreground', m.category === 'qris' && !online(m) && !m.qrisString && 'font-medium text-destructive')}>{detail(m)}</p></div>
-          {edit && <div className="flex"><Button variant="ghost" className="size-11 p-0" aria-label={`Naikkan ${m.name}`} disabled={!i} onClick={() => move(i, i - 1)}><ArrowUp /></Button><Button variant="ghost" className="size-11 p-0" aria-label={`Turunkan ${m.name}`} disabled={i === methods.length - 1} onClick={() => move(i, i + 1)}><ArrowDown /></Button><Button variant="ghost" className="size-11 p-0" aria-label={`Ubah ${m.name}`} onClick={() => setForm(m)}><Pencil /></Button><Button variant="ghost" className="size-11 p-0 text-destructive" aria-label={`Hapus ${m.name}`} onClick={() => setRemove(m)}><Trash2 /></Button></div>}
-        </li>
-      ))}</ul> : <p className="rounded-2xl border border-dashed p-12 text-center text-sm text-muted-foreground">Belum ada metode. Kasir hanya menerima tunai sampai ditambahkan.</p>}
+      {methods.length ? (
+        <SectionCard title="Metode pembayaran" note="Urutan ini dipakai di layar kasir." bodyClassName="px-0 pb-0 sm:px-0 sm:pb-0" action={edit && <Button className="h-11" onClick={() => setForm('baru')}><Plus />Tambah</Button>}>
+          <ul className="divide-y border-t">
+            {methods.map((method, index) => (
+              <li key={String(method.id)} {...drag.item(index)} className={cn('flex items-center gap-3 bg-card px-3.5 py-3 sm:px-5', TARGET)}>
+                {edit && <span {...drag.handle(index)} className={cn(HANDLE, '-mx-2.5')}><GripVertical className="size-5" /></span>}
+                <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg border bg-white p-1.5"><img src={icon(method)} alt="" className="size-full min-h-0 object-contain" /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold leading-snug">{method.name}</p>
+                  <p className={cn('line-clamp-2 text-sm leading-snug text-muted-foreground', method.category === 'qris' && !online(method) && !method.qrisString && 'font-medium text-destructive')}>{detail(method)}</p>
+                </div>
+                {edit && (
+                  <div className="flex shrink-0 items-center">
+                    <span className="hidden sm:flex">
+                      <Button variant="ghost" size="icon" className="size-10" aria-label={`Naikkan ${method.name}`} disabled={!index} onClick={() => move(index, index - 1)}><ArrowUp /></Button>
+                      <Button variant="ghost" size="icon" className="size-10" aria-label={`Turunkan ${method.name}`} disabled={index === methods.length - 1} onClick={() => move(index, index + 1)}><ArrowDown /></Button>
+                    </span>
+                    <Button variant="ghost" size="icon" className="size-10" aria-label={`Ubah ${method.name}`} onClick={() => setForm(method)}><Pencil /></Button>
+                    <Button variant="ghost" size="icon" className="size-10 text-destructive hover:text-destructive" aria-label={`Hapus ${method.name}`} onClick={() => setRemove(method)}><Trash2 /></Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      ) : <EmptyState icon={Wallet} title="Belum ada metode pembayaran" note="Kasir hanya menerima tunai sampai ditambahkan." action={edit && <Button className="h-12" onClick={() => setForm('baru')}><Plus />Tambah metode</Button>} />}
       {edit && <MidtransKeyCard />}
       {form && <Form method={form === 'baru' ? null : form} order={methods.length} onClose={() => setForm(null)} />}
-      <AlertDialog open={!!remove} onOpenChange={on => !on && setRemove(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus {remove?.name}?</AlertDialogTitle><AlertDialogDescription>Kasir dan pelanggan tidak bisa memilihnya lagi. Transaksi lama tidak berubah.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Kembali</AlertDialogCancel><AlertDialogAction onClick={() => void drop()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-      </AlertDialog>
+      {remove && <ConfirmDialog title={`Hapus ${remove.name}?`} note="Kasir dan pelanggan tidak bisa memilihnya lagi. Transaksi lama tidak berubah." done="Metode dihapus." onConfirm={() => dbDelete('paymentMethods', remove.id!)} onClose={() => setRemove(null)} />}
     </div>
   );
 }
@@ -66,6 +81,7 @@ function Form({ method: old, order, onClose }: { method: PaymentMethod | null; o
     name: old?.name ?? '', category: old?.category ?? 'qris', provider: old && online(old) ? 'midtrans' : 'manual', qrisString: old?.qrisString ?? '',
     bankName: old?.bankName ?? '', iconName: old?.iconName ?? '', accountNumber: old?.accountNumber ?? '', accountName: old?.accountName ?? '',
   });
+  const { selfOrder } = useOutletFeatures();
   const [camera, setCamera] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,10 +117,10 @@ function Form({ method: old, order, onClose }: { method: PaymentMethod | null; o
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
       <DialogContent className="max-w-lg overflow-y-auto">
-        <DialogHeader className="text-left"><DialogTitle>{old ? `Ubah ${old.name}` : 'Tambah metode pembayaran'}</DialogTitle><DialogDescription>Muncul di kasir dan self order.</DialogDescription></DialogHeader>
+        <DialogHeader className="text-left"><DialogTitle>{old ? `Ubah ${old.name}` : 'Tambah metode pembayaran'}</DialogTitle><DialogDescription>Muncul di kasir{selfOrder && ' dan self order'}.</DialogDescription></DialogHeader>
         <form onSubmit={save} className="space-y-4 text-sm">
           <div role="group" aria-label="Jenis" className="grid grid-cols-5 gap-1.5">{KINDS.map(([id, label, img]) => <button key={id} type="button" aria-pressed={f.category === id} onClick={() => set({ category: id, name: f.name && !KINDS.some(k => k[1] === f.name) ? f.name : label, iconName: '', bankName: '' })} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-medium', f.category === id && 'border-primary bg-primary/5 ring-2 ring-primary')}><span className="block h-8 w-full rounded bg-white p-1"><img src={`/ico/${img}.svg`} alt="" className="size-full object-contain" /></span>{label}</button>)}</div>
-          {(f.category === 'qris' || brands) && <div><div role="group" aria-label="Cara diterima" className="grid grid-cols-2 rounded-xl border p-1">{[['manual', 'Langsung ke toko'], ['midtrans', 'Lewat Midtrans']].map(([id, label]) => <button key={id} type="button" aria-pressed={f.provider === id} onClick={() => set({ provider: id })} className={cn(segment(f.provider === id), 'px-2')}>{label}</button>)}</div>
+          {(f.category === 'qris' || brands) && <div><Segmented label="Cara diterima" fill value={f.provider} options={[{ value: 'manual', label: 'Langsung ke toko' }, { value: 'midtrans', label: 'Lewat Midtrans' }]} onChange={provider => set({ provider })} />
             <p className="mt-1.5 text-muted-foreground">{manual ? 'Tanpa biaya. Kasir memeriksa uang masuk sebelum menekan lunas.' : 'Lunas otomatis. Biaya Midtrans ditambahkan ke tagihan pelanggan.'}</p></div>}
           {brands && manual && <div role="group" aria-label="Merek" className="grid grid-cols-5 gap-1.5">{brands.map(([id, label]) => <button key={id} type="button" aria-label={label} aria-pressed={f.iconName === id} onClick={() => set({ iconName: id, bankName: label, name: f.category === 'transfer' ? `Transfer ${label}` : label })} className={cn('h-14 rounded-xl border bg-white p-2', f.iconName === id && 'border-primary ring-2 ring-primary')}><img src={`/ico/${id}.svg`} alt="" className="size-full object-contain" /></button>)}</div>}
           <label className="block font-medium">Nama<Input required maxLength={40} className="mt-1.5 h-12 text-base" value={f.name} onChange={e => set({ name: e.target.value })} /></label>
@@ -113,7 +129,7 @@ function Form({ method: old, order, onClose }: { method: PaymentMethod | null; o
             onDragOver={e => { e.preventDefault(); setDropping(true); }} onDragLeave={() => setDropping(false)} onDrop={e => { e.preventDefault(); setDropping(false); void upload(e.dataTransfer.files[0]); }}>
             <p className="font-medium">QRIS toko</p>
             {merchant ? <p className="rounded-lg bg-emerald-100 p-2.5 text-emerald-950">Terbaca atas nama <b>{merchant}</b></p> : <p className={cn('text-muted-foreground', problem && 'text-destructive')}>{problem ?? 'Pindai QRIS statis yang ditempel di toko, atau seret gambarnya ke sini. Nominal diisi otomatis tiap transaksi.'}</p>}
-            <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-12" onClick={() => setCamera(true)}><ScanLine />Pindai</Button><Button type="button" variant="outline" className="h-12" asChild><label className="cursor-pointer"><Upload />Unggah gambar<input type="file" accept="image/*" aria-label="Gambar QRIS" className="sr-only" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label></Button></div>
+            <div className="grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-12" onClick={() => setCamera(true)}><ScanLine />Pindai</Button><FileButton label="Unggah gambar" icon={<Upload />} className="h-12" onPick={file => void upload(file)} /></div>
             <details><summary className="cursor-pointer text-muted-foreground">Isi kodenya sendiri</summary><Input aria-label="Kode QRIS" className="mt-2 h-11 font-mono" value={f.qrisString} onChange={e => set({ qrisString: e.target.value })} /></details>
           </div>}
           <Button type="submit" className="h-12 w-full text-base" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>

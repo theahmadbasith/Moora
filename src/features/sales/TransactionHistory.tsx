@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Ban, ChevronRight, Loader2, Printer, Search, Wallet } from 'lucide-react';
+import { Ban, Banknote, Clock, Loader2, Printer, Receipt, ScanLine, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
-import RangePicker, { segment } from '@/components/RangePicker';
+import CodeScanner from '@/components/CodeScanner';
+import RangePicker from '@/components/RangePicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
+import { Segmented } from '@/components/ui/segmented';
+import { Card, EmptyState, StatCard, StatGrid, StatusPill, type Tone } from '@/components/ui/surface';
 import { Textarea } from '@/components/ui/textarea';
 import { useOutletFeatures } from '@/data/features';
 import { cancelOrder } from '@/data/order-service';
@@ -22,15 +25,16 @@ import PrintActionModal from './components/PrintActionModal';
 
 type Order = Transaction & { voidedBy?: string };
 const STEP = 50;
-const STATUS: Record<string, { label: string; tone: string }> = {
-  lunas: { label: 'Lunas', tone: 'bg-emerald-100 text-emerald-950' },
-  'belum lunas': { label: 'Belum dibayar', tone: 'bg-amber-200 text-amber-950' },
-  batal: { label: 'Dibatalkan', tone: 'bg-red-100 text-red-950' },
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  lunas: { label: 'Lunas', tone: 'hijau' },
+  'belum lunas': { label: 'Belum dibayar', tone: 'kuning' },
+  batal: { label: 'Dibatalkan', tone: 'merah' },
 };
-const statusOf = (o: Order) => STATUS[o.status] ?? STATUS['belum lunas'];
-const Status = ({ order }: { order: Order }) => <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', statusOf(order).tone)}>{statusOf(order).label}</span>;
-const clock = (d: string | Date) => new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-const place = (o: Order) => (channelName(o.channel) ? [channelName(o.channel), o.channelRef].filter(Boolean).join(' ') : formatReceiptTable(o.tableNumber));
+const statusOf = (order: Order) => STATUS[order.status] ?? STATUS['belum lunas'];
+const Status = ({ order }: { order: Order }) => <StatusPill tone={statusOf(order).tone}>{statusOf(order).label}</StatusPill>;
+const clock = (date: string | Date): string => new Date(date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+const dayTitle = (day: string): string => new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const place = (order: Order): string => (channelName(order.channel) ? [channelName(order.channel), order.channelRef].filter(Boolean).join(' ') : formatReceiptTable(order.tableNumber));
 
 export default function TransactionHistory() {
   const [params] = useSearchParams();
@@ -41,6 +45,7 @@ export default function TransactionHistory() {
   const [status, setStatus] = useState('');
   const [text, setText] = useState(params.get('cari') ?? '');
   const [shown, setShown] = useState(STEP);
+  const [camera, setCamera] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const since = useMemo(() => startOf(range.from), [range.from]);
   const { orders, loading } = useOrders({ since });
@@ -61,28 +66,64 @@ export default function TransactionHistory() {
   const paid = list.filter(o => o.status === 'lunas');
   const open = inside.find(o => String(o.id) === openId);
 
+  const sum = (rows: Order[]) => rows.reduce((total, order) => total + order.total, 0);
+  const waiting = list.filter(order => order.status === 'belum lunas');
+  const voided = list.filter(order => order.status === 'batal');
+  const count = (key: string) => inside.filter(order => !key || order.status === key).length;
+  const choices = [{ value: '', label: 'Semua', count: count('') }, ...Object.entries(STATUS).map(([value, { label }]) => ({ value, label, count: count(value) }))];
+
   return (
     <div className="space-y-4 pb-10" aria-busy={loading}>
       <RangePicker value={range} onChange={setRange} />
-      <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-60 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari transaksi" placeholder="Cari nomor struk, nama, meja, atau menu" className="h-12 bg-card pl-10 text-base" value={text} onChange={e => setText(e.target.value)} /></div>
-        <div role="group" aria-label="Status" className="flex max-w-full overflow-x-auto rounded-xl border bg-card p-1">{[['', 'Semua'], ...Object.entries(STATUS).map(([k, v]) => [k, v.label])].map(([k, label]) => <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)} className={segment(status === k)}>{label}</button>)}</div>
+      <div className="grid gap-2 lg:flex lg:items-center">
+        <SearchField
+          label="Cari transaksi"
+          placeholder="Cari struk, nama, meja, atau menu"
+          className="lg:flex-1"
+          value={text}
+          onChange={setText}
+          end={<button type="button" aria-label="Pindai struk" className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10" onClick={() => setCamera(true)}><ScanLine className="size-5" /></button>}
+        />
+        <Segmented label="Status" value={status} options={choices} onChange={setStatus} />
       </div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border"><div className="bg-card p-4"><dt className="text-sm text-muted-foreground">Penjualan lunas</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{rp(paid.reduce((n, o) => n + o.total, 0))}</dd></div><div className="bg-card p-4"><dt className="text-sm text-muted-foreground">Transaksi lunas</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{paid.length}</dd></div></dl>
+      <StatGrid className="md:!grid-cols-4">
+        <StatCard icon={Banknote} label="Penjualan lunas" value={rp(sum(paid))} />
+        <StatCard icon={Receipt} tone="hijau" label="Transaksi lunas" value={paid.length} />
+        <StatCard icon={Clock} tone="kuning" label="Belum dibayar" value={rp(sum(waiting))} note={`${waiting.length} transaksi`} />
+        <StatCard icon={Ban} tone="merah" label="Dibatalkan" value={rp(sum(voided))} note={`${voided.length} transaksi`} />
+      </StatGrid>
 
-      {!list.length && <p className="rounded-2xl border border-dashed p-14 text-center text-sm text-muted-foreground">{loading ? 'Memuat transaksi...' : inside.length ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi di periode ini.'}</p>}
+      {!list.length && <EmptyState icon={Receipt} title={loading ? 'Memuat transaksi...' : inside.length ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi'} note={loading ? undefined : inside.length ? 'Ubah kata pencarian atau pilihan status.' : 'Tidak ada transaksi di periode ini.'} />}
       {[...days].map(([day, rows]) => (
-        <section key={day} className="space-y-2"><h2 className="px-1 text-sm font-semibold">{new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>
-          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{rows.map(o => (
-            <li key={String(o.id)}><button type="button" aria-label={`Lihat ${o.receiptNumber}`} onClick={() => setOpenId(String(o.id))} className="flex min-h-[4.5rem] w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent">
-              <span className="w-12 shrink-0 text-sm tabular-nums text-muted-foreground">{clock(o.date)}</span>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><b className="truncate font-semibold">{[o.queueNumber, o.customerName || place(o)].filter(Boolean).join(', ')}</b><Status order={o} /></span><span className="block truncate text-sm text-muted-foreground">{itemsOf(o).map(i => `${i.quantity} ${i.productName}`).join(', ') || o.receiptNumber}</span></span>
-              <b className={cn('shrink-0 tabular-nums', o.status === 'batal' && 'text-muted-foreground line-through')}>{rp(o.total)}</b><ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </button></li>
-          ))}</ul></section>
+        <section key={day}>
+          <h2 className="flex items-baseline justify-between gap-3 px-1 pb-2 text-sm font-semibold">
+            {dayTitle(day)}
+            <span className="shrink-0 font-medium tabular-nums text-muted-foreground">{rp(sum(rows.filter(order => order.status === 'lunas')))}</span>
+          </h2>
+          <Card className="overflow-hidden">
+            <ul className="divide-y">
+              {rows.map(order => (
+                <li key={String(order.id)}>
+                  <button type="button" aria-label={`Lihat ${order.receiptNumber}`} onClick={() => setOpenId(String(order.id))} className="flex min-h-[4.5rem] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent">
+                    <span className="w-11 shrink-0 self-start pt-0.5 text-sm tabular-nums text-muted-foreground">{clock(order.date)}</span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate text-[15px] font-semibold">{[order.queueNumber, order.customerName || place(order)].filter(Boolean).join(', ')}</b>
+                      <span className="block truncate text-sm text-muted-foreground">{itemsOf(order).map(item => `${item.quantity} ${item.productName}`).join(', ') || order.receiptNumber}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <b className={cn('tabular-nums', order.status === 'batal' && 'text-muted-foreground line-through')}>{rp(order.total)}</b>
+                      <Status order={order} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
       ))}
-      {list.length > shown && <Button variant="outline" className="h-12 w-full" onClick={() => setShown(n => n + STEP)}>Tampilkan lagi ({list.length - shown})</Button>}
+      {list.length > shown && <Button variant="outline" className="h-12 w-full" onClick={() => setShown(current => current + STEP)}>Tampilkan lagi ({list.length - shown})</Button>}
       {open && <Detail order={open} items={itemsOf(open)} onClose={() => setOpenId(null)} />}
+      <CodeScanner open={camera} onClose={() => setCamera(false)} onScan={setText} />
     </div>
   );
 }
@@ -104,15 +145,15 @@ function Detail({ order: o, items, onClose }: { order: Order; items: Transaction
   const money = (n?: number) => (n ? rp(n) : null);
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="flex max-w-lg flex-col">
+      <DialogContent className="flex flex-col sm:max-w-lg">
         <DialogHeader className="text-left"><DialogTitle className="flex items-center gap-2">{o.queueNumber ? `Pesanan ${o.queueNumber}` : 'Rincian transaksi'}<Status order={o} /></DialogTitle><DialogDescription>{o.receiptNumber}</DialogDescription></DialogHeader>
         {view === 'batal' ? (
           <div className="space-y-3"><p className="text-sm">Transaksi {rp(o.total)} akan dibatalkan. Stok kembali dan pembatalan tercatat di laporan. Uang yang sudah diterima perlu dikembalikan sendiri ke pelanggan.</p>
-            <label className="block text-sm font-medium">Alasan<Textarea autoFocus className="mt-1.5" value={reason} onChange={e => setReason(e.target.value)} /></label>
+            <label className="block text-sm font-medium">Alasan<Textarea className="mt-1.5" value={reason} onChange={e => setReason(e.target.value)} /></label>
             <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12" disabled={busy} onClick={() => setView('rincian')}>Kembali</Button><Button variant="destructive" className="h-12" disabled={busy || !reason.trim()} onClick={() => void cancel()}>{busy && <Loader2 className="animate-spin" />}Batalkan transaksi</Button></div></div>
         ) : <>
           <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 text-sm">
-            {o.status === 'batal' && <p className="rounded-xl bg-red-100 p-3 text-red-950">Dibatalkan{o.voidedBy && ` oleh ${o.voidedBy}`}{o.voidReason && `: ${o.voidReason}`}</p>}
+            {o.status === 'batal' && <p className="rounded-xl bg-rose-500/10 p-3 text-rose-800 dark:text-rose-200">Dibatalkan{o.voidedBy && ` oleh ${o.voidedBy}`}{o.voidReason && `: ${o.voidReason}`}</p>}
             <dl className="space-y-1.5">{row('Waktu', new Date(o.date).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}{row('Outlet', o.outletName)}{row('Kasir', o.cashierName)}{row('Pelanggan', o.customerName)}{row('Asal', place(o))}{row('Catatan', o.remarks)}</dl>
             <ul className="divide-y border-y">{items.map((i, n) => <li key={n} className="flex gap-3 py-2.5"><b className="w-7 shrink-0 tabular-nums">{i.quantity}x</b><span className="min-w-0 flex-1"><b className="font-medium">{i.productName}</b>{!!i.selectedVariants?.length && <span className="block text-muted-foreground">{i.selectedVariants.map(v => v.optionName).join(', ')}</span>}{i.notes && <span className="block">{i.notes}</span>}</span><span className="tabular-nums">{rp(i.subtotal)}</span></li>)}</ul>
             <dl className="space-y-1.5">{row('Subtotal', rp(o.subtotal))}{row('Diskon', o.discountAmount ? `-${rp(o.discountAmount)}` : null)}{row('Pajak', money(o.taxAmount))}{row('Biaya layanan', money(o.adminFee ?? o.taxAndService))}{row('Total', rp(o.total), true)}{o.status === 'lunas' && <>{row('Dibayar dengan', channelName(o.channel) ?? paymentNames(o, methods))}{row('Diterima', money(o.paymentAmount))}{row('Kembalian', money(o.change))}</>}{row('Komisi aplikasi', money(o.channelCommission))}</dl>

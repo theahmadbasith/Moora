@@ -11,10 +11,10 @@ export default function HorizontalNav() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
-    <nav aria-label={t('Navigasi utama')} className="hidden shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-6 py-2 dark:border-slate-800 dark:bg-[#0f172a] lg:flex">
+    <nav aria-label={t('Navigasi utama')} className="hidden shrink-0 gap-1 overflow-x-auto border-b bg-card/80 px-6 py-2 lg:flex">
       {useNavGroups().map(g => {
         const active = g.items.some(i => isActivePath(i.path, pathname));
-        const cls = cn('flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium', active ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800');
+        const cls = cn('flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium', active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground');
         if (g.items.length === 1) return <NavLink key={g.label} to={g.items[0].path} end={g.items[0].path === '/admin'} className={cls}><g.icon className="size-4" />{t(g.items[0].label)}</NavLink>;
         return (
           <DropdownMenu key={g.label}>

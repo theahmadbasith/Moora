@@ -7,9 +7,10 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Flag, LANGUAGES } from './LanguageMenu';
 
-const OPTIONS: { key: 'theme' | 'screen' | 'navLayout' | 'contentLayout'; title: string; wide?: boolean; items: [string, string][] }[] = [
-  { key: 'theme', title: 'Mode Tema', items: [['light', 'Terang'], ['dark', 'Gelap'], ['semi-dark', 'Semi Gelap']] },
+const OPTIONS: { key: 'theme' | 'screen' | 'sidebar' | 'navLayout' | 'contentLayout'; title: string; wide?: boolean; items: [string, string][] }[] = [
+  { key: 'theme', title: 'Mode Tema', items: [['light', 'Terang'], ['dark', 'Gelap']] },
   { key: 'screen', title: 'Layar Perangkat', items: [['on', 'Selalu menyala'], ['auto', 'Ikuti perangkat']] },
+  { key: 'sidebar', title: 'Warna Sidebar', items: [['brand', 'Warna toko'], ['light', 'Putih']] },
   // Menu mendatar dan isi berbingkai hanya terlihat di layar lebar.
   { key: 'navLayout', title: 'Tata Letak Menu', wide: true, items: [['vertical', 'Vertikal'], ['horizontal', 'Horizontal']] },
   { key: 'contentLayout', title: 'Tata Letak Konten', wide: true, items: [['full', 'Penuh'], ['boxed', 'Kotak']] },
@@ -44,7 +45,7 @@ export default function CustomizationDrawer({ open, onOpenChange }: { open: bool
           {OPTIONS.map(o => (
             <section key={o.key} className={cn(o.wide && 'max-lg:hidden')}>
               <h3 className="mb-3 text-sm font-semibold">{t(o.title)}</h3>
-              <div className={cn('grid gap-2', o.items.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+              <div className="grid grid-cols-2 gap-2">
                 {o.items.map(([value, label]) => <Choice key={value} active={config[o.key] === value} onClick={() => updateConfig({ [o.key]: value } as Partial<AppConfig>)}>{t(label)}</Choice>)}
               </div>
             </section>

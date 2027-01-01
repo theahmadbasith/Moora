@@ -16,13 +16,13 @@ export function useOutletFeatures() {
 
 /** Hak akses akun digabung dengan fitur outlet: dapur dan self order hilang bila tidak dinyalakan. */
 export function useModuleAccess() {
-  const { canView, isAdmin } = usePermissions();
+  const { canView } = usePermissions();
   const features = useOutletFeatures();
   return (module: Module): boolean => {
     if (!canView(module)) return false;
     if (module === 'kitchen') return features.kitchen;
-    // Admin tetap melihat Self Order supaya bisa menyalakannya.
-    if (module === 'selfOrder') return features.selfOrder || isAdmin;
+    // Meja & QR, banner, dan pengaturannya tidak ada sampai fitur dinyalakan di Pengaturan, Fitur Outlet.
+    if (module === 'selfOrder') return features.selfOrder;
     return true;
   };
 }

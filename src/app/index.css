@@ -1,4 +1,5 @@
 @import '@fontsource-variable/public-sans';
+@import './layout/shell.css';
 
 @tailwind base;
 @tailwind components;
@@ -86,10 +87,6 @@
 
   .skip-link { position: fixed; left: 1rem; top: -10rem; z-index: 9999; }
   .skip-link:focus { top: calc(var(--sat) + 1rem); padding: 0.5rem 1rem; border-radius: 8px; background: hsl(var(--primary)); color: #fff; font-weight: 600; }
-}
-
-@layer components {
-  .nav-active { background-image: linear-gradient(to right, hsl(var(--primary)), color-mix(in srgb, hsl(var(--primary)) 70%, white)); }
 }
 
 @layer utilities {

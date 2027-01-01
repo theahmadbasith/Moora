@@ -1,28 +1,31 @@
 import { useState } from 'react';
-import { Camera, ImageIcon, Loader2, ScanBarcode, Trash2 } from 'lucide-react';
+import { Loader2, ScanBarcode } from 'lucide-react';
 import { toast } from 'sonner';
 import CodeScanner from '@/components/CodeScanner';
+import PhotoField from '@/components/photo/PhotoField';
+import { Field, SwitchRow } from '@/components/ui/field';
+import { CheckRow } from '@/components/ui/check-row';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
-import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { sellAtOutlets, type useStock } from '@/data/stock';
 import { cleanVariants, nextSku } from '@/domain/product';
 import { UNITS } from '@/domain/product-import';
 import { dbInsert, dbUpdate, dbUploadFile, useDbQuery, type Brand, type Category, type Product } from '@/hooks/db-hooks';
 import { compressImage } from '@/lib/image-utils';
 import { digits, rp } from '@/lib/money';
-import PhotoCropModal from './PhotoCropModal';
+import { cn } from '@/lib/utils';
 import ProductVariantEditor from './ProductVariantEditor';
 
-const FIELD = 'mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base';
+const FIELD = 'h-12 rounded-xl bg-card text-base';
 interface Props { product: Product | null; stock: ReturnType<typeof useStock>; categories: Category[]; onClose: () => void }
 
 export default function ProductForm({ product: old, stock: { products, outlets, rows }, categories, onClose }: Props) {
   const brands = useDbQuery<Brand>('brands');
   const [f, setF] = useState(() => ({
-    name: old?.name ?? '', sku: old?.sku ?? '', barcode: old?.barcode ?? '', categoryId: String(old?.categoryId ?? categories[0]?.id ?? ''), brandId: String((old ? old.brandId : brands.length === 1 && brands[0].id) || ''),
+    name: old?.name ?? '', description: old?.description ?? '', sku: old?.sku ?? '', barcode: old?.barcode ?? '', categoryId: String(old?.categoryId ?? categories[0]?.id ?? ''), brandId: String((old ? old.brandId : brands.length === 1 && brands[0].id) || ''),
     price: old?.price ?? 0, hpp: old?.hpp ?? 0, stock: old?.stock ?? 0, unit: old?.unit || 'pcs', trackStock: old?.trackStock !== false, photo: old?.photo ?? '', variants: structuredClone(old?.variants ?? []),
   }));
   const set = (part: Partial<typeof f>) => setF(was => ({ ...was, ...part }));
@@ -31,7 +34,6 @@ export default function ProductForm({ product: old, stock: { products, outlets, 
   const places = outlets.filter(o => ownMenu.has(String(o.id)) && (!f.brandId || String(o.brandId) === f.brandId));
   const [skipped, setSkipped] = useState<string[]>([]);
   const stocked = rows.filter(r => String(r.productId) === String(old?.id)).length;
-  const [crop, setCrop] = useState<File | null>(null);
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -51,7 +53,7 @@ export default function ProductForm({ product: old, stock: { products, outlets, 
       const now = new Date().toISOString();
       const category = categories.find(c => String(c.id) === f.categoryId);
       const data = {
-        name: f.name.trim(), sku, barcode: barcode || null, categoryId: category?.id ?? f.categoryId, brandId: f.brandId || null, price: f.price, hpp: f.hpp, unit: f.unit, trackStock: f.trackStock, variants: groups, photo: photo || null, updatedAt: now,
+        name: f.name.trim(), description: f.description.trim() || null, sku, barcode: barcode || null, categoryId: category?.id ?? f.categoryId, brandId: f.brandId || null, price: f.price, hpp: f.hpp, unit: f.unit, trackStock: f.trackStock, variants: groups, photo: photo || null, updatedAt: now,
         // Stok hanya ditulis bila diubah di sini, supaya penjualan yang sedang berjalan tidak tertimpa.
         ...(!old || (!stocked && f.stock !== old.stock) ? { stock: f.trackStock ? f.stock : 0 } : {}),
       };
@@ -61,36 +63,69 @@ export default function ProductForm({ product: old, stock: { products, outlets, 
       onClose();
     } catch (err) { toast.error((err as Error).message || 'Produk gagal disimpan.', f.photo.startsWith('data:') ? { description: 'Mengunggah foto memerlukan internet. Simpan tanpa foto bila sedang offline.' } : undefined); } finally { setBusy(false); }
   };
-  const pickPhoto = (label: string, Icon: typeof Camera, capture?: 'environment') => (
-    <Button type="button" variant="outline" className="h-11" asChild><label className="cursor-pointer"><Icon />{label}<input type="file" accept="image/*" capture={capture} className="sr-only" onChange={e => { setCrop(e.target.files?.[0] ?? null); e.target.value = ''; }} /></label></Button>
+  const money = (label: string, key: 'price' | 'hpp') => (
+    <Field label={label} htmlFor={`produk-${key}`}>
+      <div className="relative">
+        <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
+        <Input id={`produk-${key}`} inputMode="numeric" placeholder="0" className={cn(FIELD, 'pl-11 tabular-nums')} value={f[key] ? f[key].toLocaleString('id-ID') : ''} onChange={event => set({ [key]: digits(event.target.value) })} />
+      </div>
+    </Field>
   );
-  const money = (label: string, key: 'price' | 'hpp') => <label>{label}<Input inputMode="numeric" placeholder="0" className={FIELD} value={f[key] ? f[key].toLocaleString('id-ID') : ''} onChange={e => set({ [key]: digits(e.target.value) })} /></label>;
+  const margin = f.price - f.hpp;
+
   return (
-    <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="flex max-w-2xl flex-col">
-        <DialogHeader className="text-left"><DialogTitle>{old ? `Ubah ${old.name}` : 'Tambah produk'}</DialogTitle><DialogDescription>Harga khusus per outlet diatur di Merek & Outlet.</DialogDescription></DialogHeader>
-        <form id="produk" onSubmit={save} className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto p-1 text-sm font-medium">
-          <div className="flex items-center gap-3">{f.photo ? <img src={f.photo} alt="Foto produk" className="size-24 rounded-xl object-cover" /> : <span className="grid size-24 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><ImageIcon className="size-8" /></span>}
-            <div className="flex flex-wrap gap-2">{pickPhoto('Kamera', Camera, 'environment')}{pickPhoto('Galeri', ImageIcon)}{f.photo && <Button type="button" variant="outline" className="h-11 text-destructive" onClick={() => set({ photo: '' })}><Trash2 />Hapus foto</Button>}</div></div>
-          <label className="block">Nama<Input required maxLength={80} className={FIELD} value={f.name} onChange={e => set({ name: e.target.value })} /></label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label>Kategori<SelectBox label="Kategori" className="mt-1.5" value={f.categoryId} onChange={value => set({ categoryId: value })} options={optionsOf(categories)} /></label>
-            {brands.length > 1 && <label>Merek<SelectBox label="Merek" className="mt-1.5" value={f.brandId} onChange={value => set({ brandId: value })} options={optionsOf(brands, 'Semua merek')} /></label>}
-            {money('Harga jual (Rp)', 'price')}{money('Harga modal atau HPP (Rp)', 'hpp')}
-            <label>Barcode<span className="relative block"><Input className={`${FIELD} pr-12`} value={f.barcode} onChange={e => set({ barcode: e.target.value })} /><button type="button" aria-label="Pindai barcode produk" onClick={() => setCamera(true)} className="absolute bottom-1 right-1 grid size-10 place-items-center rounded-lg hover:bg-accent"><ScanBarcode className="size-5" /></button></span></label>
-            <label>SKU<Input placeholder="Dibuat otomatis" className={FIELD} value={f.sku} onChange={e => set({ sku: e.target.value })} /></label>
+    <Dialog open onOpenChange={on => !on && !busy && onClose()}>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogHeader><DialogTitle>{old ? `Ubah ${old.name}` : 'Tambah produk'}</DialogTitle><DialogDescription>Harga khusus per outlet diatur di Merek & Outlet.</DialogDescription></DialogHeader>
+        <form id="produk" onSubmit={save} className="space-y-5">
+          <PhotoField label="Foto produk" value={f.photo} onChange={photo => set({ photo })} note="Foto persegi yang terang paling enak dilihat." />
+          <Field label="Nama" htmlFor="produk-nama"><Input id="produk-nama" required maxLength={80} className={FIELD} value={f.name} onChange={event => set({ name: event.target.value })} /></Field>
+          <Field label="Keterangan" htmlFor="produk-keterangan"><Textarea id="produk-keterangan" rows={2} maxLength={200} placeholder="Boleh kosong. Misalnya bahan atau rasa." className="rounded-xl bg-card text-base" value={f.description} onChange={event => set({ description: event.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Kategori" className={brands.length > 1 ? undefined : 'col-span-2'}><SelectBox label="Kategori" value={f.categoryId} onChange={categoryId => set({ categoryId })} options={optionsOf(categories)} /></Field>
+            {brands.length > 1 && <Field label="Merek"><SelectBox label="Merek" value={f.brandId} onChange={brandId => set({ brandId })} options={optionsOf(brands, 'Semua merek')} /></Field>}
+            {money('Harga jual', 'price')}
+            {money('Harga modal', 'hpp')}
+            {f.price > 0 && f.hpp > 0 && (
+              <p className={cn('col-span-2 -mt-1 rounded-xl px-3.5 py-2.5 text-sm', margin < 0 ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300')}>
+                {margin < 0 ? `Harga jual lebih rendah ${rp(-margin)} dari modal.` : `Untung ${rp(margin)} per ${f.unit}, ${Math.round((margin / f.price) * 100)}% dari harga jual.`}
+              </p>
+            )}
+            <Field label="Barcode" htmlFor="produk-barcode" className="max-sm:col-span-2">
+              <div className="relative">
+                <Input id="produk-barcode" className={cn(FIELD, 'pr-12')} value={f.barcode} onChange={event => set({ barcode: event.target.value })} />
+                <button type="button" aria-label="Pindai barcode produk" onClick={() => setCamera(true)} className="absolute right-1 top-1 grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"><ScanBarcode className="size-5" /></button>
+              </div>
+            </Field>
+            <Field label="SKU" htmlFor="produk-sku" className="max-sm:col-span-2"><Input id="produk-sku" placeholder="Dibuat otomatis" className={FIELD} value={f.sku} onChange={event => set({ sku: event.target.value })} /></Field>
           </div>
-          {f.price > 0 && f.hpp > 0 && <p className={f.price < f.hpp ? 'text-destructive' : 'font-normal text-muted-foreground'}>{f.price < f.hpp ? `Harga jual lebih rendah ${rp(f.hpp - f.price)} dari modal.` : `Untung ${rp(f.price - f.hpp)} per ${f.unit}.`}</p>}
-          <div className="space-y-3 rounded-xl border p-3.5">
-            <label className="flex items-center gap-4"><span className="flex-1">Hitung stok<span className="block font-normal text-muted-foreground">Matikan untuk menu yang dibuat saat dipesan.</span></span><Switch aria-label="Hitung stok" checked={f.trackStock} onCheckedChange={trackStock => set({ trackStock })} /></label>
-            <div className="grid grid-cols-2 gap-4">{f.trackStock && <label>Stok{!old && ' awal'}<Input inputMode="numeric" className={FIELD} disabled={stocked > 0} value={f.stock} onChange={e => set({ stock: digits(e.target.value) })} /></label>}<label>Satuan<SelectBox label="Satuan" className="mt-1.5" value={f.unit} onChange={value => set({ unit: value })} options={[...new Set([f.unit, ...UNITS])].map(u => ({ value: u, label: u }))} /></label></div>
-            {f.trackStock && stocked > 0 && <p className="font-normal text-muted-foreground">Jumlah dari {stocked} outlet. Ubah lewat Manajemen Stok.</p>}
+
+          <div className="space-y-3">
+            <SwitchRow label="Hitung stok" note="Matikan untuk menu yang dibuat saat dipesan." checked={f.trackStock} onChange={trackStock => set({ trackStock })} />
+            <div className="grid grid-cols-2 gap-4">
+              {f.trackStock && <Field label={old ? 'Stok' : 'Stok awal'} htmlFor="produk-stok"><Input id="produk-stok" inputMode="numeric" className={cn(FIELD, 'tabular-nums')} disabled={stocked > 0} value={f.stock} onChange={event => set({ stock: digits(event.target.value) })} /></Field>}
+              <Field label="Satuan" className={f.trackStock ? undefined : 'col-span-2'}><SelectBox label="Satuan" value={f.unit} onChange={unit => set({ unit })} options={[...new Set([f.unit, ...UNITS])].map(unit => ({ value: unit, label: unit }))} /></Field>
+            </div>
+            {f.trackStock && stocked > 0 && <p className="text-sm text-muted-foreground">Jumlah dari {stocked} outlet. Ubah lewat Manajemen Stok.</p>}
           </div>
-          {!old && places.length > 0 && <fieldset className="rounded-xl border p-3.5"><legend className="px-1">Dijual di</legend>{places.map(o => { const id = String(o.id); return <label key={id} className="flex min-h-11 items-center gap-3 font-normal"><input type="checkbox" className="size-5 accent-primary" checked={!skipped.includes(id)} onChange={e => setSkipped(e.target.checked ? skipped.filter(x => x !== id) : [...skipped, id])} />{o.name}</label>; })}</fieldset>}
+
+          {!old && places.length > 0 && (
+            <fieldset className="min-w-0">
+              <legend className="mb-1.5 text-sm font-medium">Dijual di</legend>
+              <div className="divide-y rounded-xl border">
+                {places.map(outlet => {
+                  const id = String(outlet.id);
+                  return <CheckRow key={id} checked={!skipped.includes(id)} onChange={on => setSkipped(on ? skipped.filter(other => other !== id) : [...skipped, id])}>{outlet.name}</CheckRow>;
+                })}
+              </div>
+            </fieldset>
+          )}
           <ProductVariantEditor variants={f.variants} onChange={variants => set({ variants })} />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <Button type="button" variant="outline" className="h-12 sm:px-6" disabled={busy} onClick={onClose}>Batal</Button>
+            <Button type="submit" className="h-12 sm:px-8" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
+          </div>
         </form>
-        <Button type="submit" form="produk" className="h-12 text-base" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
-        <PhotoCropModal open={!!crop} file={crop} onOpenChange={on => !on && setCrop(null)} onCropped={photo => { set({ photo }); setCrop(null); }} />
         <CodeScanner open={camera} onClose={() => setCamera(false)} onScan={barcode => set({ barcode })} />
       </DialogContent>
     </Dialog>

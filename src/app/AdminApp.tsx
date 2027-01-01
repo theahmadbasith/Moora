@@ -19,7 +19,7 @@ const ActiveOrders = lazy(() => import("@/features/sales/ActiveOrders"));
 const OutletsPage = lazy(() => import("@/features/outlets/OutletsPage"));
 const Shifts = lazy(() => import("@/features/sales/Shifts"));
 const AccountsPage = lazy(() => import("@/features/outlets/AccountsPage"));
-const Vouchers = lazy(() => import("@/features/sales/Vouchers"));
+const Vouchers = lazy(() => import("@/features/sales/vouchers/Vouchers"));
 const BarcodePrint = lazy(() => import("@/features/inventory/BarcodePrint"));
 const Expenses = lazy(() => import("@/features/finance/Expenses"));
 const KitchenPage = lazy(() => import("@/features/kitchen/KitchenPage"));

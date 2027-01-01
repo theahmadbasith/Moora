@@ -2,18 +2,20 @@
 import { useSyncExternalStore } from 'react';
 
 export type Language = 'id' | 'en';
-type ThemeMode = 'light' | 'dark' | 'semi-dark';
+type ThemeMode = 'light' | 'dark';
 
 export interface AppConfig {
   language: Language;
   theme: ThemeMode;
   navLayout: 'vertical' | 'horizontal';
+  /** Warna sidebar: mengikuti warna toko, atau putih. */
+  sidebar: 'brand' | 'light';
   contentLayout: 'full' | 'boxed';
   /** Layar tetap menyala, atau padam sesuai pengaturan perangkat. */
   screen: 'on' | 'auto';
 }
 
-export const DEFAULT_CONFIG: AppConfig = { language: 'id', theme: 'light', navLayout: 'vertical', contentLayout: 'full', screen: 'on' };
+export const DEFAULT_CONFIG: AppConfig = { language: 'id', theme: 'light', navLayout: 'vertical', sidebar: 'brand', contentLayout: 'full', screen: 'on' };
 
 // Kunci ini juga dibaca skrip awal di index.html agar tema tidak berkedip saat dibuka.
 const KEY = 'moora-config';
@@ -30,8 +32,9 @@ function load(): AppConfig {
   const legacy = localStorage.getItem('moora-theme') === 'dark' ? 'dark' : DEFAULT_CONFIG.theme;
   return {
     language: pick(raw.language, ['id', 'en'], DEFAULT_CONFIG.language),
-    theme: pick(raw.theme, ['light', 'dark', 'semi-dark'], legacy),
+    theme: pick(raw.theme, ['light', 'dark'], legacy),
     navLayout: pick(raw.navLayout, ['vertical', 'horizontal'], DEFAULT_CONFIG.navLayout),
+    sidebar: pick(raw.sidebar, ['brand', 'light'], DEFAULT_CONFIG.sidebar),
     contentLayout: pick(raw.contentLayout, ['full', 'boxed'], DEFAULT_CONFIG.contentLayout),
     screen: pick(raw.screen, ['on', 'auto'], DEFAULT_CONFIG.screen),
   };

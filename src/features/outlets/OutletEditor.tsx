@@ -11,11 +11,11 @@ import { pointOf } from '@/domain/geo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { SwitchRow } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Segmented } from '@/components/ui/segmented';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import FeatureToggles, { outletFeatures } from './FeatureToggles';
 import LocationField from './LocationField';
 import MenuEditor from './MenuEditor';
@@ -115,36 +115,26 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
   const field = (key: 'name' | 'code' | 'phone' | 'qrisAccountName', label: string, placeholder: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`outlet-${key}`}>{label}</Label>
-      <Input id={`outlet-${key}`} className="h-11" value={form[key]} placeholder={placeholder}
+      <Input id={`outlet-${key}`} className="h-12" value={form[key]} placeholder={placeholder}
         onChange={e => setForm({ ...form, [key]: key === 'code' ? e.target.value.toUpperCase().slice(0, 8) : e.target.value })} />
     </div>
   );
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
-      <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] p-0 gap-0 flex flex-col overflow-hidden">
-        <DialogHeader className="p-5 pb-4 border-b text-left">
+      <DialogContent hideClose className="flex h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:h-auto sm:max-w-3xl">
+        <DialogHeader className="shrink-0 border-b p-4 sm:p-5">
           <DialogTitle>{outlet ? `Atur ${outlet.name}` : 'Outlet baru'}</DialogTitle>
           <DialogDescription>Data outlet, akun login, dan menu disimpan sekaligus.</DialogDescription>
-          <div className="flex gap-2 pt-2" role="tablist">
-            {STEPS.map((label, i) => (
-              <button key={label} type="button" role="tab" aria-selected={step === i} onClick={() => go(i)}
-                className={cn('flex-1 h-10 rounded-lg text-xs sm:text-sm font-medium border transition-colors', step === i ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground hover:bg-muted')}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented as="tab" label="Bagian outlet" fill value={STEPS[step]} options={STEPS.map(label => ({ value: label, label }))} onChange={label => go(STEPS.indexOf(label))} className="mt-3 shadow-none" />
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {step === 0 && (
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Merek</Label>
-                <Select value={form.brandId} onValueChange={brandId => setForm({ ...form, brandId })}>
-                  <SelectTrigger className="h-11"><SelectValue placeholder="Pilih merek" /></SelectTrigger>
-                  <SelectContent>{brands.map(b => <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <SelectBox label="Merek" value={form.brandId} onChange={brandId => setForm({ ...form, brandId })} options={optionsOf(brands)} />
               </div>
               {field('name', 'Nama outlet', 'Teh Warga - Alun-alun')}
               {field('code', 'Kode outlet (tampil di nomor struk)', 'TW1')}
@@ -154,32 +144,26 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
                 <Label htmlFor="outlet-address">Alamat</Label>
                 <Textarea id="outlet-address" rows={2} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
               </div>
-              <LocationField name={form.name} value={form.location} onChange={location => setForm({ ...form, location })} />
+              <div className="sm:col-span-2"><LocationField name={form.name} value={form.location} onChange={location => setForm(was => ({ ...was, location }))} onAddress={address => setForm(was => ({ ...was, address }))} /></div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="outlet-qris">Kode QRIS outlet</Label>
                 <Textarea id="outlet-qris" rows={2} className="font-mono text-xs" placeholder="000201..." value={form.qrisString} onChange={e => setForm({ ...form, qrisString: e.target.value.trim() })} />
               </div>
-              <label className="sm:col-span-2 flex items-center justify-between rounded-xl border p-3.5 text-sm">
-                <span><b className="block">Outlet aktif</b><span className="text-muted-foreground">Jika dimatikan, akun kasir dan dapur outlet ini tidak bisa login.</span></span>
-                <Switch checked={form.isActive} onCheckedChange={isActive => setForm({ ...form, isActive })} />
-              </label>
+              <SwitchRow className="sm:col-span-2" label="Outlet aktif" note="Jika dimatikan, akun kasir dan dapur outlet ini tidak bisa login." checked={form.isActive} onChange={isActive => setForm({ ...form, isActive })} />
             </div>
           )}
           {step === 1 && <FeatureToggles id="editor" value={form} onChange={patch => setForm({ ...form, ...patch })} />}
           {step === 2 && (
             <div className="space-y-4">
               {!linked && (
-                <label className="flex items-center justify-between rounded-xl border p-3.5 text-sm">
-                  <span><b className="block">Buat akun kasir</b><span className="text-muted-foreground">Langsung terhubung ke outlet ini. Hak aksesnya diatur di menu Akun.</span></span>
-                  <Switch checked={withAccount} onCheckedChange={setWithAccount} />
-                </label>
+                <SwitchRow label="Buat akun kasir" note="Langsung terhubung ke outlet ini. Hak aksesnya diatur di menu Akun." checked={withAccount} onChange={setWithAccount} />
               )}
               {withAccount && (
                 <div className="grid sm:grid-cols-2 gap-4">
                   {([['username', 'Username', 'tehwarga1'], ['name', 'Nama kasir', 'Kasir Teh Warga 1'], ['whatsapp', 'WhatsApp', '0812...'], ['password', linked ? 'Password baru (kosongkan jika tetap)' : 'Password', 'Minimal 8 karakter']] as const).map(([key, label, placeholder]) => (
                     <div key={key} className="space-y-1.5">
                       <Label htmlFor={`account-${key}`}>{label}</Label>
-                      <Input id={`account-${key}`} className="h-11" autoComplete={key === 'password' ? 'new-password' : 'off'} autoCapitalize="none" placeholder={placeholder}
+                      <Input id={`account-${key}`} className="h-12" autoComplete={key === 'password' ? 'new-password' : 'off'} autoCapitalize="none" placeholder={placeholder}
                         value={account[key]} onChange={e => setAccount({ ...account, [key]: e.target.value })} />
                     </div>
                   ))}
@@ -192,11 +176,11 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
             : <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>)}
         </div>
 
-        <div className="border-t p-4 flex gap-2 justify-end">
-          <Button variant="outline" className="h-11" disabled={saving} onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? 'Kembali' : 'Batal'}</Button>
-          {step < LAST && <Button variant={outlet ? 'outline' : 'default'} className="h-11" onClick={() => go(step + 1)}>Lanjut</Button>}
+        <div className="flex shrink-0 gap-2 border-t p-3 max-sm:[&>*]:flex-1 sm:justify-end sm:p-4">
+          <Button variant="outline" className="h-12" disabled={saving} onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? 'Kembali' : 'Batal'}</Button>
+          {step < LAST && <Button variant={outlet ? 'outline' : 'default'} className="h-12" onClick={() => go(step + 1)}>Lanjut</Button>}
           {(step === LAST || outlet) && (
-            <Button className="h-11 min-w-32 gap-2" onClick={save} disabled={saving}>{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Simpan</Button>
+            <Button className="h-12 sm:min-w-32" onClick={save} disabled={saving}>{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Simpan</Button>
           )}
         </div>
       </DialogContent>

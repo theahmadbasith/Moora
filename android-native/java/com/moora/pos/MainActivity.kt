@@ -1,5 +1,6 @@
 package com.moora.pos
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -17,12 +18,25 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 
 class MainActivity : TauriActivity() {
-  private companion object {
+  companion object {
     /** Splash tetap dilepas walau halaman gagal dimuat, agar pesan kesalahannya terlihat. */
-    const val SPLASH_LIMIT_MS = 6_000L
+    private const val SPLASH_LIMIT_MS = 6_000L
+
+    /** Aplikasi sedang dilihat pengguna, jadi kabar dari server tidak perlu muncul dua kali. */
+    @Volatile var visible = false
+      private set
+    private var current: WeakReference<MainActivity>? = null
+
+    fun tokenChanged() {
+      current?.get()?.let { activity -> activity.runOnUiThread { activity.tell("window.__mooraPush&&window.__mooraPush()") } }
+    }
   }
+
+  /** Halaman tujuan dari notifikasi yang ditekan sebelum aplikasinya siap. */
+  @Volatile private var launchUrl: String? = null
 
   private var onPermissions: ((Boolean) -> Unit)? = null
   private var onScan: ((ActivityResult) -> Unit)? = null
@@ -54,6 +68,9 @@ class MainActivity : TauriActivity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     setSystemBars(night)
+    current = WeakReference(this)
+    MooraNotifier.createChannels(this)
+    if (savedInstanceState == null) launchUrl = intent?.getStringExtra(MooraNotifier.EXTRA_URL)
     watchInsets(findViewById(android.R.id.content))
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() = goBack()
@@ -71,6 +88,28 @@ class MainActivity : TauriActivity() {
     bridge = MooraBridge(this, webView)
     webView.addJavascriptInterface(bridge, "MooraNative")
   }
+
+  override fun onStart() {
+    super.onStart()
+    visible = true
+  }
+
+  override fun onStop() {
+    visible = false
+    super.onStop()
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    val url = intent.getStringExtra(MooraNotifier.EXTRA_URL) ?: return
+    intent.removeExtra(MooraNotifier.EXTRA_URL)
+    tell("window.__mooraOpen&&window.__mooraOpen(${JSONObject.quote(url)})")
+  }
+
+  /** Dipanggil halaman sekali saat siap; setelah itu tujuan dikirim lewat __mooraOpen. */
+  fun takeLaunchUrl(): String? = launchUrl.also { launchUrl = null }
+
+  private fun tell(script: String) { webView?.evaluateJavascript(script, null) }
 
   override fun onDestroy() {
     if (::bridge.isInitialized) bridge.close()

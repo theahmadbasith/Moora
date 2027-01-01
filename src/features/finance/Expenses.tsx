@@ -1,25 +1,29 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Tags, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import CategoryManager from '@/components/CategoryManager';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import RangePicker from '@/components/RangePicker';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ShareBar from '@/components/charts/ShareBar';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
+import { Card, EmptyState, SectionCard } from '@/components/ui/surface';
 import { Textarea } from '@/components/ui/textarea';
 import { CASH } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
 import { sortCategories } from '@/domain/categories';
 import { jakartaDate } from '@/domain/dates';
+import type { Rank } from '@/domain/sales';
 import { inRange, presets, type Range } from '@/domain/report';
 import { dbDelete, dbInsert, dbUpdate, useDbQuery, type Expense, type ExpenseCategory, type Outlet, type PaymentMethod } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 const FIELD = 'mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base';
-const PICK = 'h-12 min-w-44 flex-1 rounded-xl border bg-card px-3 text-sm sm:flex-none';
 
 export default function Expenses() {
   const { canEdit } = usePermissions();
@@ -40,34 +44,84 @@ export default function Expenses() {
   const categoryOf = (e: Expense) => categories.find(c => String(c.id) === String(e.categoryId));
   const list = all.filter(e => !e.isDeleted && inRange(e.date, range) && (!category || String(e.categoryId) === category) && (!outlet || String(e.outletId ?? '') === outlet))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-  const drop = async () => {
-    try { await dbDelete('expenses', remove!.id!); toast.success('Pengeluaran dihapus.'); } catch (e) { toast.error((e as Error).message || 'Pengeluaran gagal dihapus.'); }
-  };
+  const total = list.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const ranks = useMemo(() => {
+    const sums = new Map<string, Rank>();
+    for (const expense of list) {
+      const name = categories.find(item => String(item.id) === String(expense.categoryId))?.name ?? 'Lainnya';
+      const row = sums.get(name) ?? { key: name, label: name, value: 0, count: 0 };
+      sums.set(name, { ...row, value: row.value + (Number(expense.amount) || 0), count: row.count + 1 });
+    }
+    return [...sums.values()].sort((a, b) => b.value - a.value);
+  }, [list, categories]);
+  const days = new Map<string, Expense[]>();
+  for (const expense of list) {
+    const day = expense.date.slice(0, 10);
+    days.set(day, [...(days.get(day) ?? []), expense]);
+  }
+
   return (
     <div className="space-y-4 pb-10">
       <RangePicker value={range} onChange={setRange} />
-      <div className="flex flex-wrap gap-2">
-        <SelectBox label="Kategori" className="min-w-0 sm:w-52" value={category} onChange={value => setCategory(value)} options={optionsOf(categories, 'Semua kategori')} />
-        {!scope && outlets.length > 1 && <SelectBox label="Outlet" className="min-w-0 sm:w-52" value={outlet} onChange={value => setOutlet(value)} options={optionsOf(outlets, 'Semua outlet')} />}
-        {edit && <><Button variant="outline" className="h-12 sm:ml-auto" onClick={() => setManage(true)}><Tags />Kategori</Button><Button className="h-12" onClick={() => setForm('baru')}><Plus />Catat pengeluaran</Button></>}
+      <div className="grid grid-cols-2 gap-2 md:flex">
+        <SelectBox label="Kategori" className={cn('md:w-52', (scope || outlets.length < 2) && 'max-md:col-span-2')} value={category} onChange={setCategory} options={optionsOf(categories, 'Semua kategori')} />
+        {!scope && outlets.length > 1 && <SelectBox label="Outlet" className="md:w-52" value={outlet} onChange={setOutlet} options={optionsOf(outlets, 'Semua outlet')} />}
+        {edit && <>
+          <Button variant="outline" className="h-12 md:ml-auto" onClick={() => setManage(true)}><Tags />Kategori</Button>
+          <Button className="h-12 max-sm:px-3" onClick={() => setForm('baru')}><Plus />Catat<span className="max-sm:sr-only">pengeluaran</span></Button>
+        </>}
       </div>
-      <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total pengeluaran, {list.length} catatan</p><p className="mt-1 text-3xl font-semibold tabular-nums">{rp(list.reduce((n, e) => n + (Number(e.amount) || 0), 0))}</p></div>
-      {!list.length ? <p className="rounded-2xl border border-dashed p-14 text-center text-sm text-muted-foreground">{all.length ? 'Tidak ada pengeluaran di periode atau saringan ini.' : 'Belum ada pengeluaran yang dicatat.'}</p> : (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{list.map(e => {
-          const c = categoryOf(e);
-          return <li key={String(e.id)} className="flex flex-wrap items-center gap-3 p-3.5">
-            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${c?.color ?? '#6B7280'}22` }}>{c?.icon ?? '📦'}</span>
-            <div className="min-w-44 flex-1"><p className="font-semibold">{e.title}</p><p className="text-sm text-muted-foreground">{[new Date(`${e.date.slice(0, 10)}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), c?.name ?? 'Lainnya', methods.find(m => String(m.id) === String(e.paymentMethodId))?.name, outlets.find(o => String(o.id) === String(e.outletId))?.name].filter(Boolean).join(', ')}</p>{e.notes && <p className="text-sm">{e.notes}</p>}</div>
-            <b className="tabular-nums">{rp(e.amount)}</b>
-            {edit && <div className="flex gap-2"><Button variant="outline" className="size-11 p-0" aria-label={`Ubah ${e.title}`} onClick={() => setForm(e)}><Pencil /></Button><Button variant="outline" className="size-11 p-0 text-destructive" aria-label={`Hapus ${e.title}`} onClick={() => setRemove(e)}><Trash2 /></Button></div>}
-          </li>;
-        })}</ul>
+      {!list.length ? <EmptyState icon={Wallet} title={all.length ? 'Tidak ada pengeluaran' : 'Belum ada pengeluaran'} note={all.length ? 'Ubah periode, kategori, atau outlet.' : 'Catat biaya operasional supaya laba bersih di laporan tepat.'} /> : (
+        <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+          <div className="space-y-4 max-lg:order-2">
+            {[...days].map(([day, rows]) => (
+              <section key={day}>
+                <h2 className="flex items-baseline justify-between gap-3 px-1 pb-2 text-sm font-semibold">
+                  {new Date(`${day}T12:00:00+07:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  <span className="shrink-0 font-medium tabular-nums text-muted-foreground">{rp(rows.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0))}</span>
+                </h2>
+                <Card className="overflow-hidden">
+                  <ul className="divide-y">
+                    {rows.map(expense => {
+                      const kind = categoryOf(expense);
+                      const method = methods.find(item => String(item.id) === String(expense.paymentMethodId))?.name;
+                      const where = outlets.find(item => String(item.id) === String(expense.outletId))?.name;
+                      return (
+                        <li key={String(expense.id)} className="flex items-center gap-3 py-3 pl-3.5 pr-2">
+                          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${kind?.color ?? '#6B7280'}22` }}>{kind?.icon ?? '📦'}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold leading-snug">{expense.title}</p>
+                            <p className="truncate text-[13px] text-muted-foreground">{[kind?.name ?? 'Lainnya', method, where].filter(Boolean).join(', ')}</p>
+                            {expense.notes && <p className="line-clamp-2 text-[13px]">{expense.notes}</p>}
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
+                            <b className="pr-2 tabular-nums sm:pr-0">{rp(expense.amount)}</b>
+                            {edit && (
+                              <div className="flex">
+                                <Button variant="ghost" size="icon" className="size-10" aria-label={`Ubah ${expense.title}`} onClick={() => setForm(expense)}><Pencil /></Button>
+                                <Button variant="ghost" size="icon" className="size-10 text-destructive hover:text-destructive" aria-label={`Hapus ${expense.title}`} onClick={() => setRemove(expense)}><Trash2 /></Button>
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Card>
+              </section>
+            ))}
+          </div>
+          <div className="lg:sticky lg:top-0">
+            <SectionCard title="Total pengeluaran" note={`${list.length} catatan`}>
+              <p className="mb-4 break-words text-3xl font-bold leading-none tracking-tight tabular-nums">{rp(total)}</p>
+              <ShareBar rows={ranks} label="Pengeluaran per kategori" empty="" />
+            </SectionCard>
+          </div>
+        </div>
       )}
       {form && <Form expense={form === 'baru' ? null : form} categories={categories} methods={methods.length ? methods : [CASH]} outlets={outlets} scope={scope} onClose={() => setForm(null)} />}
       {manage && <CategoryManager table="expenseCategories" title="Kategori pengeluaran" note="Dipakai untuk mengelompokkan biaya di laporan." categories={categories} onClose={() => setManage(false)} />}
-      <AlertDialog open={!!remove} onOpenChange={on => !on && setRemove(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Hapus {remove?.title}?</AlertDialogTitle><AlertDialogDescription>Pengeluaran {rp(remove?.amount)} tidak lagi dihitung di laporan.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Kembali</AlertDialogCancel><AlertDialogAction onClick={() => void drop()}>Hapus</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-      </AlertDialog>
+      {remove && <ConfirmDialog title={`Hapus ${remove.title}?`} note={`Pengeluaran ${rp(remove.amount)} tidak lagi dihitung di laporan.`} done="Pengeluaran dihapus." onConfirm={() => dbDelete('expenses', remove.id!)} onClose={() => setRemove(null)} />}
     </div>
   );
 }
@@ -95,12 +149,12 @@ function Form({ expense: old, categories, methods, outlets, scope, onClose }: Fo
   };
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="max-w-lg overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="text-left"><DialogTitle>{old ? 'Ubah pengeluaran' : 'Catat pengeluaran'}</DialogTitle><DialogDescription>Uang yang diambil dari laci saat shift dicatat di Shift & Kas.</DialogDescription></DialogHeader>
         <form onSubmit={save} className="grid grid-cols-2 gap-4 text-sm font-medium">
           <label className="col-span-2">Untuk apa<Input required maxLength={120} className={FIELD} value={f.title} onChange={e => set({ title: e.target.value })} /></label>
           <label>Jumlah (Rp)<Input required inputMode="numeric" className={FIELD} value={f.amount ? f.amount.toLocaleString('id-ID') : ''} onChange={e => set({ amount: digits(e.target.value) })} /></label>
-          <label>Tanggal<Input required type="date" max={jakartaDate()} className={FIELD} value={f.date} onChange={e => set({ date: e.target.value })} /></label>
+          <label>Tanggal<DatePicker label="Tanggal" max={jakartaDate()} className="mt-1.5" value={f.date} onChange={date => set({ date })} /></label>
           <label>Kategori<SelectBox label="Kategori" className="mt-1.5" value={f.categoryId} onChange={value => set({ categoryId: value })} options={[...optionsOf(categories), { value: '', label: 'Lainnya' }]} /></label>
           <label>Dibayar dengan<SelectBox label="Dibayar dengan" className="mt-1.5" value={f.paymentMethodId} onChange={value => set({ paymentMethodId: value })} options={optionsOf(methods)} /></label>
           {!scope && <label className="col-span-2">Outlet<SelectBox label="Outlet" className="mt-1.5" value={f.outletId} onChange={value => set({ outletId: value })} options={optionsOf(outlets, 'Umum, bukan outlet tertentu')} /></label>}
