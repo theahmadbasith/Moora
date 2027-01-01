@@ -195,7 +195,7 @@ export default function OutletsPage() {
           <Segmented
             label="Tampilan outlet"
             fill
-            className="max-sm:w-full"
+            className="max-sm:w-full sm:w-fit"
             value={showMap ? 'peta' : 'daftar'}
             options={[
               { value: 'daftar', label: 'Daftar', icon: <List /> },

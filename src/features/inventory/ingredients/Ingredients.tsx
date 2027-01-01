@@ -42,7 +42,7 @@ export default function Ingredients() {
         <Segmented
           as="tab"
           fill
-          className="max-sm:w-full"
+          className="max-sm:w-full sm:w-fit"
           label="Bahan dan resep"
           value={active.id}
           onChange={(tab) => setParams({ tab })}

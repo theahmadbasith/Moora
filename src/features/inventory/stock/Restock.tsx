@@ -31,6 +31,7 @@ import { useDbQuery, type Supplier } from '@/hooks/db-hooks';
 import { useReadsSales } from '@/hooks/use-permissions';
 import { rp } from '@/lib/money';
 import { openExternal } from '@/lib/native';
+import { cn } from '@/lib/utils';
 import { OutletSelect, useStockOutlet } from './use-stock-outlet';
 
 /** Dua minggu cukup panjang untuk menangkap akhir pekan, cukup pendek untuk mengikuti musim. */
@@ -157,16 +158,16 @@ export default function Restock() {
 
   return (
     <section className="space-y-4">
-      <div className="grid gap-2 sm:grid-cols-2 lg:flex lg:items-center">
+      <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
         <SearchField
-          className="lg:flex-1"
+          className="col-span-2 lg:flex-1"
           label="Cari barang"
           placeholder="Cari barang"
           value={text}
           onChange={setText}
         />
         {outlets.length > 1 && !locked && (
-          <div className="lg:w-52">
+          <div className="max-lg:col-span-2 lg:w-52">
             <OutletSelect
               outlets={outlets}
               outlet={outlet}
@@ -189,7 +190,7 @@ export default function Restock() {
         )}
         <SelectBox
           label="Cukup untuk"
-          className="lg:w-44"
+          className={cn('lg:w-44', !suppliers.length && 'max-lg:col-span-2')}
           value={cover}
           onChange={(value) => {
             setCover(value);

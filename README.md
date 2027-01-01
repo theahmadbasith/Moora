@@ -27,6 +27,13 @@ Diatur per outlet di **Merek & Outlet > Layanan**.
 
 Pesanan dari kasir bernomor antrian seperti `A42`. Pesanan dari web diawali `W`, misalnya `W7`, dan dimulai lagi dari 1 setiap hari.
 
+## Bahan, resep, dan target
+
+- **Inventori > Bahan & Resep** mencatat bahan baku per outlet. Sisa bahan dihitung dari hitungan fisik terakhir, ditambah bahan masuk, dikurangi yang terbuang dan yang terpakai penjualan menurut resepnya. Kasir tidak perlu mencatat apa pun. Hitungan yang lebih tua dari 45 hari diminta diulang.
+- Biaya resep bisa langsung dipakai sebagai HPP. HPP di transaksi lama tidak berubah. Tambahan bahan dari pilihan varian mengurangi sisa bahan, tetapi belum menambah HPP transaksi.
+- **Inventori > Manajemen Stok > Belanja** memperkirakan barang yang perlu dibeli dan mengirim daftarnya ke supplier lewat WhatsApp.
+- **Target penjualan** per outlet diatur admin di Beranda dan berlaku setiap bulan sampai diubah.
+
 ## Saat internet mati
 
 Transaksi, shift, kas kecil, dan stok tetap tersimpan di perangkat, dan struk tetap tercetak. Semuanya terkirim sendiri setelah internet kembali. Bagian atas layar menunjukkan jumlah yang belum terkirim. Login pertama, Midtrans, dan unggah foto tetap memerlukan internet. Jangan menghapus data aplikasi selama masih ada yang belum terkirim.
@@ -43,7 +50,7 @@ npm run dev:local   # emulator Firebase + data contoh di http://127.0.0.1:8080
 npm run dev         # memakai Firebase dari .env
 ```
 
-Akun contoh untuk `dev:local`: `owner`, `admin`, `tehwarga1`, `dapur1`, kata sandi `password8`. Data ini hanya ada di emulator.
+Akun contoh untuk `dev:local`: `owner`, `admin`, `kasir1`, `gerobak1`, `dapur1`, kata sandi `password8`. Data ini hanya ada di emulator.
 
 ## Pemeriksaan
 
@@ -77,6 +84,7 @@ VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID,
 VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
 VITE_CLOUDINARY_CLOUD_NAME, VITE_CLOUDINARY_UPLOAD_PRESET
 VITE_MIDTRANS_CLIENT_KEY, VITE_MIDTRANS_IS_PRODUCTION
+VITE_VAPID_PUBLIC_KEY, VITE_SELF_ORDER_URL
 ```
 
 Kunci server Midtrans diisi admin di **Pengaturan > Metode Pembayaran**. Kunci itu disimpan di Firestore dan bisa dibaca akun yang menerima pembayaran, tidak ditanam di aplikasi. `FIREBASE_SERVICE_ACCOUNT` hanya dipakai `npm run accounts:setup` di komputer Anda.
@@ -112,7 +120,9 @@ Printer thermal USB atau Bluetooth dipasang dulu di Windows, lalu dipilih di **P
 
 ## Notifikasi
 
-Pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan memunculkan bunyi, getar, dan notifikasi perangkat selama aplikasi berjalan. Aplikasi yang ditutup paksa tidak menerima notifikasi.
+Pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan memunculkan bunyi, getar, dan notifikasi perangkat selama aplikasi berjalan.
+
+Pesanan web juga dikabarkan saat aplikasinya ditutup, di Android dan di browser, lewat Firebase Cloud Messaging. Perangkat mendaftar sendiri setelah login dan izin notifikasi diberikan. Pengirimnya adalah server SelfMoora, jadi proyek Vercel itu perlu `FIREBASE_SERVICE_ACCOUNT`, dan Moora versi web perlu `VITE_VAPID_PUBLIC_KEY`. Android tidak mengirim kabar ke aplikasi yang dihentikan lewat **Paksa berhenti** sampai aplikasinya dibuka lagi. Di Windows, notifikasi muncul selama aplikasinya berjalan.
 
 ## Struktur
 

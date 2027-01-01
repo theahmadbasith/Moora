@@ -274,7 +274,7 @@ function StockCard({
           <StatusPill tone={state.tone}>{state.label}</StatusPill>
         </div>
         <p className="mt-2 text-2xl font-bold tabular-nums">
-          {left === null ? '–' : amountText(left, ingredient.unit)}
+          {left === null ? '–' : amountText(Math.max(0, left), ingredient.unit)}
         </p>
         <div
           aria-hidden="true"
@@ -286,9 +286,11 @@ function StockCard({
           />
         </div>
         <p className="mt-2.5 text-sm text-muted-foreground">
-          {daily > 0
-            ? `Terpakai ${amountText(daily, ingredient.unit)} per hari${daysLeft !== null ? `, cukup ${daysLeft} hari` : ''}`
-            : 'Belum ada pemakaian dari resep'}
+          {left !== null && left < 0
+            ? `Terpakai ${amountText(-left, ingredient.unit)} lebih banyak dari catatan. Hitung ulang bahannya.`
+            : daily > 0
+              ? `Terpakai ${amountText(daily, ingredient.unit)} per hari${daysLeft !== null ? `, cukup ${daysLeft} hari` : ''}`
+              : 'Belum ada pemakaian dari resep'}
         </p>
         {buy > 0 && (
           <p className="mt-1 text-sm font-medium">
