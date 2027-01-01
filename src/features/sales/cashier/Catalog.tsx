@@ -9,7 +9,7 @@ import { useScanner } from '@/hooks/use-scanner';
 import { cldThumb } from '@/lib/cld';
 import { rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import BarcodeScanner from '@/features/inventory/components/BarcodeScanner';
+import CodeScanner from '@/components/CodeScanner';
 import { useCashier } from './use-cashier';
 
 /** Bunyi pendek agar kasir tidak perlu melihat layar saat memindai. */
@@ -107,7 +107,7 @@ export default function Catalog({ onPick, scanning }: { onPick: (product: Produc
           </p>
         )}
       </div>
-      <BarcodeScanner open={camera} onClose={() => setCamera(false)} onScan={code => { setCamera(false); scan(code); }} />
+      <CodeScanner open={camera} onClose={() => setCamera(false)} onScan={code => { setCamera(false); scan(code); }} />
     </section>
   );
 }

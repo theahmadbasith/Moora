@@ -1,118 +1,63 @@
-import { useState, useCallback } from "react";
-import { parseQRIS, convertQRIS, validateQRIS } from "@/lib/qris-dinamis";
-import type { QRISData, ConvertOptions } from "@/lib/qris-dinamis/types";
-import { QRISInput } from "@/features/sales/qris-dinamis/QRISInput";
-import { QRISInfo } from "@/features/sales/qris-dinamis/QRISInfo";
-import { ConvertForm } from "@/features/sales/qris-dinamis/ConvertForm";
-import { QRISResult } from "@/features/sales/qris-dinamis/QRISResult";
-import { QrCode } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { Copy, Download, MessageCircle, ScanLine, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import CodeScanner from '@/components/CodeScanner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useDbQuery, type PaymentMethod } from '@/hooks/db-hooks';
+import { digits, rp } from '@/lib/money';
+import { saveFile, shareToWhatsApp } from '@/lib/native';
+import { convertQRIS, parseQRIS, validateQRIS } from '@/lib/qris-dinamis';
+import { readQrImage } from '@/lib/read-code';
+import { QrisCard } from './payment/QrisCard';
 
+/** Membuat QRIS dengan nominal tertentu dari QRIS statis toko, di luar transaksi kasir. */
 export default function QrisDinamisMenu() {
-  const [qrisString, setQrisString] = useState("");
-  const [parsed, setParsed] = useState<QRISData | null>(null);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [result, setResult] = useState("");
+  const shops = useDbQuery<PaymentMethod>('paymentMethods').filter(m => m.category === 'qris' && m.qrisString);
+  const [source, setSource] = useState<string | null>(null);
+  const [amount, setAmount] = useState(0);
+  const [fee, setFee] = useState(0);
+  const [camera, setCamera] = useState(false);
+  const [image, setImage] = useState('');
 
-  const handleQRISInput = useCallback((value: string) => {
-    setQrisString(value);
-    setResult("");
-    setErrors([]);
-    setParsed(null);
+  const code = (source ?? shops[0]?.qrisString ?? '').trim();
+  const check = code ? validateQRIS(code) : null;
+  const data = check?.valid ? parseQRIS(code) : null;
+  const fixed = data?.method === 'dynamic';
+  const result = data && !fixed && amount > 0 ? convertQRIS(code, { amount, ...(fee > 0 && { fee: { type: 'fixed' as const, value: fee } }) }) : '';
+  useEffect(() => setImage(''), [result]);
+  const total = amount + fee;
+  const name = `QRIS ${data?.merchantName ?? 'Moora'} ${total}.png`.replace(/[\\/:*?"<>|]/g, '');
 
-    if (!value.trim()) return;
-
-    const validation = validateQRIS(value.trim());
-    if (!validation.valid) {
-      setErrors(validation.errors);
-      return;
-    }
-
-    try {
-      const data = parseQRIS(value.trim());
-      setParsed(data);
-    } catch {
-      setErrors(["Gagal membaca data QRIS"]);
-    }
-  }, []);
-
-  const handleConvert = useCallback(
-    (options: ConvertOptions) => {
-      if (!qrisString.trim()) return;
-
-      try {
-        const converted = convertQRIS(qrisString.trim(), options);
-        setResult(converted);
-      } catch {
-        setErrors(["Gagal mengkonversi QRIS"]);
-      }
-    },
-    [qrisString]
-  );
-
-  const handleReset = useCallback(() => {
-    setQrisString("");
-    setParsed(null);
-    setErrors([]);
-    setResult("");
-  }, []);
+  const attempt = (work: () => Promise<unknown>, done?: string) => () => void work().then(ok => { if (done && ok !== false) toast.success(done); }, e => { if ((e as Error).name !== 'AbortError') toast.error((e as Error).message || 'Gagal diproses.'); });
+  const upload = async (file?: Blob | null) => {
+    if (!file) return;
+    const found = await readQrImage(file).catch(() => null);
+    if (found) setSource(found); else toast.error('Kode QR tidak terbaca.', { description: 'Pakai gambar yang lebih terang dan tidak miring.' });
+  };
+  const money = (label: string, value: number, set: (n: number) => void) => <label className="block text-sm font-medium">{label}<Input inputMode="numeric" placeholder="0" className="mt-1.5 h-14 text-xl font-semibold tabular-nums" value={value ? value.toLocaleString('id-ID') : ''} onChange={e => set(digits(e.target.value))} /></label>;
 
   return (
-    <div className="pb-24 space-y-4 w-full animate-in fade-in duration-300">
-      
-      {/* Main Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-
-        {/* Kolom Kiri — Input */}
-        <div className="xl:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-border/50 bg-muted/30">
-              <h2 className="text-sm font-semibold flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-primary" />
-                Input String QRIS
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Paste string QRIS, scan kamera, atau upload gambar QR Code
-              </p>
-            </div>
-            <div className="p-5">
-              <QRISInput
-                value={qrisString}
-                onChange={handleQRISInput}
-                onReset={handleReset}
-                errors={errors}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Kolom Kanan — Info + Convert + Result */}
-        <div className="xl:col-span-7 space-y-4">
-          {!parsed && !result && (
-            <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 flex flex-col items-center justify-center py-16 text-center px-6">
-              <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-                <QrCode className="w-7 h-7 text-muted-foreground/40" />
-              </div>
-              <p className="text-sm font-medium text-foreground/60">Hasil akan muncul di sini</p>
-              <p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
-                Masukkan string QRIS statis di kolom kiri untuk mulai mengkonversi
-              </p>
-            </div>
-          )}
-
-          {parsed && (
-            <div className="space-y-4 animate-in slide-in-from-bottom-4 duration-500">
-              <QRISInfo data={parsed} />
-              <ConvertForm parsed={parsed} onConvert={handleConvert} />
-            </div>
-          )}
-
-          {result && (
-            <div className="animate-in slide-in-from-bottom-4 duration-500">
-              <QRISResult qrisString={result} />
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="grid items-start gap-4 pb-10 lg:grid-cols-2">
+      <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
+        {shops.length > 1 && <label className="block text-sm font-medium">QRIS toko<select className="mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base" value={shops.some(s => s.qrisString === code) ? code : ''} onChange={e => setSource(e.target.value)}>{!shops.some(s => s.qrisString === code) && <option value="">QRIS lain</option>}{shops.map(s => <option key={String(s.id)} value={s.qrisString}>{s.name}</option>)}</select></label>}
+        {data ? <p className="rounded-xl bg-emerald-100 p-3 text-sm text-emerald-950">QRIS atas nama <b>{data.merchantName}</b>, {data.merchantCity}</p> : <p className={`rounded-xl border border-dashed p-4 text-sm ${check ? 'text-destructive' : 'text-muted-foreground'}`}>{check?.errors[0] ?? 'Belum ada QRIS toko. Pindai atau unggah QRIS yang ditempel di toko.'}</p>}
+        {fixed && <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-950">QRIS ini sudah memuat nominal {rp(data?.amount)}. Pakai QRIS statis, yang nominalnya kosong.</p>}
+        {money('Nominal (Rp)', amount, setAmount)}
+        {money('Biaya tambahan (Rp), boleh kosong', fee, setFee)}
+        <div className="grid grid-cols-2 gap-2"><Button variant="outline" className="h-12" onClick={() => setCamera(true)}><ScanLine />Pindai QRIS lain</Button><Button variant="outline" className="h-12" asChild><label className="cursor-pointer"><Upload />Unggah gambar<input type="file" accept="image/*" aria-label="Gambar QRIS" className="sr-only" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label></Button></div>
+        <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">Isi kodenya sendiri</summary><Textarea aria-label="Kode QRIS" rows={4} className="mt-2 font-mono" value={code} onChange={e => setSource(e.target.value)} onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); void upload(f); } }} /></details>
+      </section>
+      <section className="rounded-2xl border bg-card p-4 sm:p-5">
+        {result ? <div className="flex flex-col items-center gap-4">
+          <QrisCard qrisString={result} onCanvasRendered={setImage} className="h-[435px] w-[300px] rounded-2xl border" />
+          <p className="text-3xl font-semibold tabular-nums">{rp(total)}</p>
+          <div className="grid w-full max-w-md grid-cols-3 gap-2"><Button className="h-12 px-2" disabled={!image} onClick={attempt(() => shareToWhatsApp({ fileName: name, dataUrl: image, text: `Pembayaran ${rp(total)} ke ${data?.merchantName}` }))}><MessageCircle />WhatsApp</Button><Button variant="outline" className="h-12 px-2" disabled={!image} onClick={attempt(() => saveFile(name, image), 'QRIS disimpan.')}><Download />Simpan</Button><Button variant="outline" className="h-12 px-2" onClick={attempt(() => navigator.clipboard.writeText(result), 'Kode disalin.')}><Copy />Salin</Button></div>
+          <p className="text-center text-sm text-muted-foreground">Uang yang masuk lewat QRIS ini tidak tercatat sebagai transaksi kasir.</p>
+        </div> : <p className="py-24 text-center text-sm text-muted-foreground">Isi nominal untuk menampilkan QRIS.</p>}
+      </section>
+      <CodeScanner kind="qr" open={camera} onClose={() => setCamera(false)} onScan={setSource} />
     </div>
   );
 }

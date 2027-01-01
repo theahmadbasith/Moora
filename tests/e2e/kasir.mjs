@@ -109,7 +109,7 @@ try {
     await pick('air');
     await button(/^Bayar/, cart).click();
     await button(/^Terima/, dialog()).click();
-    await page.getByText(/Tanpa internet/).waitFor();
+    await page.getByText('Tanpa internet', { exact: true }).waitFor();
     await shot('offline');
     await finish();
     await page.reload().catch(() => {});

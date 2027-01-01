@@ -7,7 +7,7 @@ import { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, Package as PackageIcon, Camera, X, ImageIcon, ZoomIn, ScanBarcode, Loader2, Tag, Layers, QrCode, Infinity as InfinityIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { compressImage } from '@/lib/image-utils';
-import BarcodeScanner from '@/features/inventory/components/BarcodeScanner';
+import CodeScanner from '@/components/CodeScanner';
 import PhotoCropModal from '@/features/inventory/components/PhotoCropModal';
 import ProductVariantEditor from '@/features/inventory/components/ProductVariantEditor';
 import { ProductVariantGroup } from '@/hooks/db-hooks';
@@ -616,7 +616,7 @@ export default function Produk() {
       )}
 
       {/* Barcode Scanner */}
-      <BarcodeScanner
+      <CodeScanner
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScan={(code) => {

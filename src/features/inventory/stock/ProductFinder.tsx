@@ -3,7 +3,7 @@ import { ScanBarcode, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import BarcodeScanner from '@/features/inventory/components/BarcodeScanner';
+import CodeScanner from '@/components/CodeScanner';
 import type { Product } from '@/hooks/db-hooks';
 import { useScanner } from '@/hooks/use-scanner';
 
@@ -49,7 +49,7 @@ export default function ProductFinder({ products, onPick, filter, onFilter }: { 
           {!found.length && <li className="p-4 text-sm text-muted-foreground">Barang tidak ditemukan.</li>}
         </ul>
       )}
-      <BarcodeScanner open={camera} onClose={() => setCamera(false)} onScan={code => { setCamera(false); scan(code); }} />
+      <CodeScanner open={camera} onClose={() => setCamera(false)} onScan={code => { setCamera(false); scan(code); }} />
     </div>
   );
 }
