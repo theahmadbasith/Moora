@@ -7,6 +7,7 @@ import { fromDb, useDbQuery, type Brand, type Outlet, type Product } from '@/hoo
 import { useOutletProducts } from '@/data/outlet-menu';
 import { saveOutlet, type Account, type MenuRow } from '@/data/accounts';
 import type { OutletProduct } from '@/domain/menu';
+import { pointOf } from '@/domain/geo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,10 +16,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import FeatureToggles from './FeatureToggles';
+import FeatureToggles, { outletFeatures } from './FeatureToggles';
+import LocationField from './LocationField';
 import MenuEditor from './MenuEditor';
 
-const STEPS = ['Data outlet', 'Akun login', 'Menu & harga'] as const;
+const STEPS = ['Data', 'Layanan', 'Akun', 'Menu'] as const;
+const LAST = STEPS.length - 1;
 
 interface Props { outlet: Outlet | null; brands: Brand[]; outlets: Outlet[]; accounts: Account[]; defaultBrandId?: string; onClose: () => void; onSaved: () => void }
 
@@ -32,7 +35,7 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
   const [form, setForm] = useState({
     brandId: String(outlet?.brandId ?? defaultBrandId ?? brands[0]?.id ?? ''), name: outlet?.name ?? '', code: outlet?.code ?? '',
     address: outlet?.address ?? '', phone: outlet?.phone ?? '', isActive: outlet?.isActive !== false,
-    kitchenEnabled: outlet?.kitchenEnabled === true, selfOrderEnabled: outlet?.selfOrderEnabled === true,
+    ...outletFeatures(outlet), location: pointOf(outlet),
     qrisString: outlet?.qrisString ?? '', qrisAccountName: outlet?.qrisAccountName ?? '',
   });
   const [withAccount, setWithAccount] = useState(!outlet || !!linked);
@@ -76,13 +79,13 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
       if (!form.name.trim()) return 'Nama outlet wajib diisi.';
       if (!/[a-z0-9]/i.test(form.code)) return 'Kode outlet wajib diisi, misalnya TW1.';
     }
-    if (at === 1 && withAccount) {
+    if (at === 2 && withAccount) {
       if (!/^[a-z0-9._-]{3,32}$/i.test(account.username.trim())) return 'Username 3-32 karakter tanpa spasi.';
       if (!account.name.trim()) return 'Nama akun wajib diisi.';
       if (!linked && !account.password) return 'Password wajib diisi.';
       if (account.password && account.password.length < 8) return 'Password minimal 8 karakter.';
     }
-    if (at === 2 && !rows) return 'Menu masih dimuat.';
+    if (at === LAST && !rows) return 'Menu masih dimuat.';
     return null;
   };
   const go = (to: number) => {
@@ -91,7 +94,7 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
   };
 
   const save = async () => {
-    for (let i = 0; i < 3; i++) { const p = problem(i); if (p) { setStep(i); toast.error(p); return; } }
+    for (let i = 0; i <= LAST; i++) { const p = problem(i); if (p) { setStep(i); toast.error(p); return; } }
     setSaving(true);
     try {
       await saveOutlet({
@@ -151,6 +154,7 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
                 <Label htmlFor="outlet-address">Alamat</Label>
                 <Textarea id="outlet-address" rows={2} value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
               </div>
+              <LocationField name={form.name} value={form.location} onChange={location => setForm({ ...form, location })} />
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="outlet-qris">Kode QRIS outlet</Label>
                 <Textarea id="outlet-qris" rows={2} className="font-mono text-xs" placeholder="000201..." value={form.qrisString} onChange={e => setForm({ ...form, qrisString: e.target.value.trim() })} />
@@ -159,10 +163,10 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
                 <span><b className="block">Outlet aktif</b><span className="text-muted-foreground">Jika dimatikan, akun kasir dan dapur outlet ini tidak bisa login.</span></span>
                 <Switch checked={form.isActive} onCheckedChange={isActive => setForm({ ...form, isActive })} />
               </label>
-              <FeatureToggles value={form} onChange={patch => setForm({ ...form, ...patch })} />
             </div>
           )}
-          {step === 1 && (
+          {step === 1 && <FeatureToggles id="editor" value={form} onChange={patch => setForm({ ...form, ...patch })} />}
+          {step === 2 && (
             <div className="space-y-4">
               {!linked && (
                 <label className="flex items-center justify-between rounded-xl border p-3.5 text-sm">
@@ -183,15 +187,15 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
               )}
             </div>
           )}
-          {step === 2 && (rows
+          {step === LAST && (rows
             ? <MenuEditor products={catalog} rows={rows} onChange={setRows} existing={existing} onCopy={copyFrom} copySources={outlets.filter(o => String(o.id) !== outletId)} />
             : <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>)}
         </div>
 
         <div className="border-t p-4 flex gap-2 justify-end">
           <Button variant="outline" className="h-11" disabled={saving} onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? 'Kembali' : 'Batal'}</Button>
-          {step < 2 && <Button variant={outlet ? 'outline' : 'default'} className="h-11" onClick={() => go(step + 1)}>Lanjut</Button>}
-          {(step === 2 || outlet) && (
+          {step < LAST && <Button variant={outlet ? 'outline' : 'default'} className="h-11" onClick={() => go(step + 1)}>Lanjut</Button>}
+          {(step === LAST || outlet) && (
             <Button className="h-11 min-w-32 gap-2" onClick={save} disabled={saving}>{saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Simpan</Button>
           )}
         </div>

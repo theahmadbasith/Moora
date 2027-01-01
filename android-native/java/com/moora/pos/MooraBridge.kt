@@ -27,7 +27,12 @@ import java.io.File
 class MooraBridge(private val activity: MainActivity, private val webView: WebView) {
   private val printer = BluetoothPrinter(activity)
 
-  fun close() = printer.close()
+  private val usb = UsbPrinter(activity)
+
+  fun close() {
+    printer.close()
+    usb.close()
+  }
 
   @JavascriptInterface
   fun call(id: String, method: String, args: String) {
@@ -43,6 +48,8 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
           activity.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
           reply(id, true, true)
         }
+        "usb.list" -> reply(id, true, usb.list())
+        "usb.print" -> usb.print(input.getString("address"), Base64.decode(input.getString("data"), Base64.DEFAULT)) { finish(id, it) }
         "network.allow" -> allowLocalNetwork(id)
         "scan" -> scan(id, input)
         else -> reply(id, false, "Fitur $method belum didukung versi aplikasi ini.")

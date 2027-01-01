@@ -33,11 +33,11 @@ const MARK = '<!-- moora-native -->';
 if (!manifest.includes(MARK)) {
   const permission = (name, extra = '') => `    <uses-permission android:name="android.permission.${name}"${extra} />\n`;
   const permissions = [
-    ['ACCESS_NETWORK_STATE'], ['ACCESS_LOCAL_NETWORK'], ['CAMERA'], ['VIBRATE'], ['POST_NOTIFICATIONS'],
+    ['ACCESS_NETWORK_STATE'], ['ACCESS_LOCAL_NETWORK'], ['CAMERA'], ['VIBRATE'], ['POST_NOTIFICATIONS'], ['ACCESS_COARSE_LOCATION'], ['ACCESS_FINE_LOCATION'],
     ['BLUETOOTH', ' android:maxSdkVersion="30"'], ['BLUETOOTH_ADMIN', ' android:maxSdkVersion="30"'], ['BLUETOOTH_CONNECT'],
   ].filter(([name]) => !manifest.includes(`permission.${name}"`)).map(([name, extra]) => permission(name, extra)).join('');
   manifest = manifest
-    .replace(/(\s*)<application\b/, `\n    ${MARK}\n${permissions}    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />\n\n    <application`)
+    .replace(/(\s*)<application\b/, `\n    ${MARK}\n${permissions}    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />\n    <uses-feature android:name="android.hardware.usb.host" android:required="false" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n\n    <application`)
     .replace('</application>', `    <activity
             android:name=".ScannerActivity"
             android:exported="false"

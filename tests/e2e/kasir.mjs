@@ -55,7 +55,8 @@ try {
     await button(/Lihat struk/).click();
     await button(/Struk pelanggan/).click();
     await shot('struk');
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    // Setiap dialog ditunggu hilang, karena Escape saat animasi tutup tidak sampai ke dialog berikutnya.
+    for (const title of [/^Struk E?\w+/, 'Cetak']) { const top = page.getByRole('dialog', { name: title, exact: true }); await page.keyboard.press('Escape'); await top.waitFor({ state: 'hidden' }); }
     await finish();
   });
 

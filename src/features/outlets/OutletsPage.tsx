@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { MapPin, Pencil, Plus, Store, UserRound } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { List, Map as MapIcon, MapPin, Pencil, Plus, Store, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
-import { dbInsert, dbUpdate, useDbQuery, type Brand, type Outlet } from '@/hooks/db-hooks';
+import { dbInsert, dbUpdate, useDbQuery, useDbTable, type Brand, type Outlet } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { listAccounts, type Account } from '@/data/accounts';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { mapsUrl, pointOf } from '@/domain/geo';
+import { channelName, activeChannels } from '@/domain/channels';
+import { SERVICE_MODES, serviceMode } from '@/domain/service-mode';
+import { openExternal } from '@/lib/native';
 import OutletEditor from './OutletEditor';
+
+const OutletMap = lazy(() => import('./OutletMap'));
 
 function BrandDialog({ brand, onClose }: { brand: Brand | null; onClose: () => void }) {
   const [name, setName] = useState(brand?.name ?? '');
@@ -43,8 +49,10 @@ function BrandDialog({ brand, onClose }: { brand: Brand | null; onClose: () => v
 export default function OutletsPage() {
   const { canEdit } = usePermissions();
   const editable = canEdit('outlets');
-  const brands = useDbQuery<Brand>('brands');
+  const { rows: brands, loading } = useDbTable<Brand>('brands');
   const outlets = useDbQuery<Outlet>('outlets');
+  const [showMap, setShowMap] = useState(false);
+  const pins = outlets.flatMap(o => { const point = pointOf(o); return point ? [{ id: String(o.id), name: o.name, point, color: brands.find(b => String(b.id) === String(o.brandId))?.color }] : []; });
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [brandDialog, setBrandDialog] = useState<{ brand: Brand | null } | null>(null);
   const [editor, setEditor] = useState<{ outlet: Outlet | null; brandId?: string } | null>(null);
@@ -69,15 +77,18 @@ export default function OutletsPage() {
     <div className="space-y-6 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">{brands.length} merek, {outlets.length} outlet</p>
-        {editable && (
-          <div className="flex gap-2">
-            <Button variant="outline" className="h-11 gap-2" onClick={() => setBrandDialog({ brand: null })}><Plus className="size-4" /> Merek</Button>
-            <Button className="h-11 gap-2" onClick={() => openEditor(null)}><Plus className="size-4" /> Outlet</Button>
-          </div>
-        )}
+        <div className="flex gap-2">
+          {pins.length > 0 && <Button variant="outline" className="h-11" aria-pressed={showMap} onClick={() => setShowMap(!showMap)}>{showMap ? <List /> : <MapIcon />}{showMap ? 'Daftar' : 'Peta'}</Button>}
+          {editable && <>
+            <Button variant="outline" className="h-11" onClick={() => setBrandDialog({ brand: null })}><Plus />Merek</Button>
+            <Button className="h-11" onClick={() => openEditor(null)}><Plus />Outlet</Button>
+          </>}
+        </div>
       </div>
 
-      {groups.length === 0 && (
+      {showMap && <Suspense fallback={<div className="h-[60vh] animate-pulse rounded-xl bg-muted" />}><OutletMap className="h-[60vh]" pins={pins} onOpen={id => { const o = outlets.find(x => String(x.id) === id); if (o && editable) openEditor(o); }} /></Suspense>}
+      {loading && <div aria-label="Memuat outlet" className="h-48 animate-pulse rounded-2xl bg-muted" />}
+      {!loading && groups.length === 0 && (
         <div className="rounded-2xl border border-dashed p-12 text-center">
           <Store className="mx-auto mb-3 size-10 text-muted-foreground" />
           <p className="font-semibold">Belum ada merek dan outlet</p>
@@ -106,9 +117,9 @@ export default function OutletsPage() {
                     <div className="min-w-0"><p className="font-semibold truncate">{o.name}</p><p className="text-xs font-mono text-muted-foreground">{o.code || 'Tanpa kode'}</p></div>
                     <Badge variant={o.isActive === false ? 'secondary' : 'default'}>{o.isActive === false ? 'Nonaktif' : 'Aktif'}</Badge>
                   </div>
-                  <p className="flex gap-2 text-xs text-muted-foreground"><MapPin className="size-3.5 shrink-0" />{o.address || 'Alamat belum diisi'}</p>
-                  <p className="flex gap-2 text-xs text-muted-foreground"><UserRound className="size-3.5 shrink-0" />{accounts ? users.map(u => u.username).join(', ') || 'Belum ada akun' : 'Memuat akun...'}</p>
-                  {(o.kitchenEnabled || o.selfOrderEnabled) && <p className="flex gap-1.5">{o.kitchenEnabled && <Badge variant="outline">Dapur</Badge>}{o.selfOrderEnabled && <Badge variant="outline">Self Order</Badge>}</p>}
+                  <p className="flex gap-2 text-sm text-muted-foreground"><MapPin className="mt-0.5 size-4 shrink-0" /><span>{o.address || 'Alamat belum diisi'}{pointOf(o) && <button type="button" className="ml-2 font-medium text-primary" onClick={() => void openExternal(mapsUrl(pointOf(o)!))}>Buka peta</button>}</span></p>
+                  <p className="flex gap-2 text-sm text-muted-foreground"><UserRound className="mt-0.5 size-4 shrink-0" />{accounts ? users.map(u => u.username).join(', ') || 'Belum ada akun' : 'Memuat akun...'}</p>
+                  <p className="flex flex-wrap gap-1.5">{[SERVICE_MODES.find(m => m.id === serviceMode(o))!.name, o.kitchenEnabled && 'Dapur', o.selfOrderEnabled && 'Self order', ...activeChannels(o.channels).map(channelName)].filter(Boolean).map(label => <Badge key={String(label)} variant="outline">{label}</Badge>)}</p>
                   {editable && <Button variant="outline" className="w-full h-11" onClick={() => openEditor(o)}>Atur outlet, akun & menu</Button>}
                 </li>
               );

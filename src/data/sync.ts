@@ -48,10 +48,14 @@ export function startSyncWatch(): () => void {
 
 export const useSync = () => useSyncExternalStore(l => { listeners.add(l); return () => { listeners.delete(l); }; }, () => state);
 
+const MESSAGES: Record<string, string> = {
+  'permission-denied': 'Akses ditolak. Akun ini tidak memiliki izin untuk menyimpan data ini.',
+  'not-found': 'Data ini sudah dihapus dari perangkat lain.',
+};
+/** Pesan untuk kasir. Kode aslinya tetap dibawa supaya pemanggil bisa membedakan penyebabnya. */
 const friendlyError = (error: unknown): Error => {
   const code = (error as { code?: string })?.code;
-  if (code === 'permission-denied') return new Error('Akses ditolak. Akun ini tidak memiliki izin untuk menyimpan data ini.');
-  if (code === 'not-found') return new Error('Data ini sudah dihapus dari perangkat lain.');
+  if (code && MESSAGES[code]) return Object.assign(new Error(MESSAGES[code], { cause: error }), { code });
   return error instanceof Error ? error : new Error(String(error));
 };
 

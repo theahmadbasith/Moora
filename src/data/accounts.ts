@@ -1,4 +1,7 @@
 /** Akun dan outlet. Ditulis langsung ke Firebase; batas hak aksesnya ada di firestore.rules. */
+import type { ChannelSettings } from '@/domain/channels';
+import type { Point } from '@/domain/geo';
+import type { ServiceMode } from '@/domain/service-mode';
 import { createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { collection, doc, getDocsFromServer, query, runTransaction, where, type Transaction } from 'firebase/firestore';
 import { cleanAccess, grantList, isOutletRole, normalizeRole, type AccessMap, type Role } from '@/domain/roles';
@@ -15,6 +18,7 @@ export interface MenuRow { productId: string; isActive: boolean; price: number |
 export interface OutletInput {
   id?: string; brandId: string; name: string; code: string; address?: string; phone?: string;
   isActive: boolean; qrisString?: string; qrisAccountName?: string; kitchenEnabled?: boolean; selfOrderEnabled?: boolean;
+  serviceMode?: ServiceMode; channels?: ChannelSettings; location?: Point | null;
 }
 
 const text = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -148,6 +152,8 @@ export function saveOutlet({ outlet: o, account, menu = [] }: { outlet: OutletIn
         is_active: o.isActive !== false, qris_string: text(o.qrisString, 1000), qris_account_name: text(o.qrisAccountName),
         ...(o.kitchenEnabled === undefined ? {} : { kitchen_enabled: o.kitchenEnabled }),
         ...(o.selfOrderEnabled === undefined ? {} : { self_order_enabled: o.selfOrderEnabled }),
+        ...(o.serviceMode === undefined ? {} : { service_mode: o.serviceMode, channels: o.channels ?? {} }),
+        ...(o.location === undefined ? {} : { latitude: o.location?.latitude ?? null, longitude: o.location?.longitude ?? null }),
         qris_provider: 'manual', updated_at: now, ...(current.exists() ? {} : { created_at: now }),
       }, { merge: true });
       for (const m of menu) {

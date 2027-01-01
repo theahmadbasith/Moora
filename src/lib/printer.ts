@@ -4,7 +4,7 @@ import { barcodeLabel, buildJob, DOTS, DRAWER, rasterize, textBytes, type PaperS
 import { isTauri } from './native';
 
 export interface PrinterConfig {
-  id: string; role: string; name: string; type: 'bluetooth' | 'wifi' | 'windows' | 'usb_otg' | 'system';
+  id: string; role: string; name: string; type: 'bluetooth' | 'wifi' | 'windows' | 'usb' | 'system';
   address: string; port?: string; paperSize: string; copies: number; buzzer: boolean;
   /** Laci uang tersambung ke printer ini. */
   drawer?: boolean;
@@ -12,17 +12,25 @@ export interface PrinterConfig {
   autoPrint?: boolean;
 }
 
-const RECEIPT_ROLE = 'Struk Pembelian';
+const PRINTERS_KEY = 'moora_printers';
+export const PRINTER_ROLES = [
+  { id: 'Struk Pembelian', name: 'Struk dan laporan', note: 'Struk pelanggan, tagihan, dan laporan shift' },
+  { id: 'Tiket Dapur', name: 'Tiket dapur', note: 'Daftar pesanan untuk dapur' },
+  { id: 'Label Harga & Barcode', name: 'Label', note: 'Barcode, label harga, dan label varian' },
+] as const;
+const RECEIPT_ROLE = PRINTER_ROLES[0].id;
 
-function readPrinters(): PrinterConfig[] {
+export const savePrinters = (list: PrinterConfig[]) => localStorage.setItem(PRINTERS_KEY, JSON.stringify(list));
+export function readPrinters(): PrinterConfig[] {
   try {
-    const list = JSON.parse(localStorage.getItem('moora_printers') || '[]');
-    return Array.isArray(list) ? list : [];
+    const list = JSON.parse(localStorage.getItem(PRINTERS_KEY) || '[]');
+    // `usb_otg` dari versi lama hanya membuka dialog cetak Android.
+    return Array.isArray(list) ? list.map(p => (p.type === 'usb_otg' ? { ...p, type: 'system' } : p)) : [];
   } catch { return []; }
 }
 
 /** Menerima ESC/POS langsung, tanpa dialog cetak. */
-export const isDirect = (p: PrinterConfig) => p.type === 'bluetooth' || p.type === 'wifi' || p.type === 'windows';
+export const isDirect = (p: PrinterConfig) => p.type !== 'system';
 
 /** Printer thermal untuk struk, atau undefined bila memakai cetak sistem. */
 export const receiptPrinter = () =>
@@ -55,6 +63,10 @@ async function sendToPrinter(printer: PrinterConfig, job: Uint8Array): Promise<v
   if (printer.type === 'bluetooth') {
     // Waktu tunggu mengikuti ukuran data: 512 byte per 8 ms ditambah sambungan.
     await callNative('bluetooth.print', { address: printer.address, data: toBase64(job) }, 45_000 + job.length / 10);
+    return;
+  }
+  if (printer.type === 'usb') {
+    await callNative('usb.print', { address: printer.address, data: toBase64(job) }, 45_000 + job.length / 10);
     return;
   }
   if (printer.type === 'wifi') {
@@ -143,4 +155,5 @@ export async function listWindowsPrinters(): Promise<string[]> {
   return (await import('@tauri-apps/api/core')).invoke<string[]>('list_system_printers');
 }
 export const listPairedPrinters = () => callNative<{ name: string; address: string }[]>('bluetooth.list');
-export const canUseBluetooth = hasNativeBridge;
+export const listUsbPrinters = () => callNative<{ name: string; address: string }[]>('usb.list');
+export const openBluetoothSettings = () => callNative('bluetooth.settings');
