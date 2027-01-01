@@ -25,7 +25,7 @@ export default function ShiftReport({ shift, summary: s, onClose }: { shift: Shi
   const moves = shift.cashMoves ?? [];
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle>{closed ? 'Laporan tutup shift' : 'Laporan sementara'}</DialogTitle><DialogDescription>{shift.outletName}, {time(shift.openedAt)}</DialogDescription></DialogHeader>
         <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">
           <Paper ref={slip.ref} config={readReceiptConfig(store)}>

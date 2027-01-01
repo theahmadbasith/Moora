@@ -104,7 +104,7 @@ function Detail({ order: o, items, onClose }: { order: Order; items: Transaction
   const money = (n?: number) => (n ? rp(n) : null);
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle className="flex items-center gap-2">{o.queueNumber ? `Pesanan ${o.queueNumber}` : 'Rincian transaksi'}<Status order={o} /></DialogTitle><DialogDescription>{o.receiptNumber}</DialogDescription></DialogHeader>
         {view === 'batal' ? (
           <div className="space-y-3"><p className="text-sm">Transaksi {rp(o.total)} akan dibatalkan. Stok kembali dan pembatalan tercatat di laporan. Uang yang sudah diterima perlu dikembalikan sendiri ke pelanggan.</p>

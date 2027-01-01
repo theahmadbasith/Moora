@@ -49,7 +49,7 @@ function Detail({ customer: c, onClose }: { customer: Customer<Transaction>; onC
   const { canView } = usePermissions();
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle>{c.name}</DialogTitle><DialogDescription>{[c.phone && `+${c.phone}`, `${c.orders.length} transaksi`, rp(c.spent)].filter(Boolean).join(', ')}</DialogDescription></DialogHeader>
         <ul className="min-h-0 flex-1 divide-y overflow-y-auto border-y text-sm">{c.orders.map(o => {
           const body = <><span className="min-w-0 flex-1"><b className="block font-medium">{day(o.date)}</b><span className="text-muted-foreground">{[o.receiptNumber, o.outletName].filter(Boolean).join(', ')}</span></span><b className="tabular-nums">{rp(o.total)}</b></>;

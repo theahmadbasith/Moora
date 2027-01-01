@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { startOfDay } from 'date-fns';
 import { Flame, History, Maximize, Minimize } from 'lucide-react';
 import { toast } from 'sonner';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { advanceOrder } from '@/data/order-service';
 import { useOutletFeatures } from '@/data/features';
 import { useOutletScope } from '@/data/scope';
@@ -93,9 +94,7 @@ export default function KitchenPage() {
           ))}
         </div>
         {!scope && kitchens.length > 1 && (
-          <select aria-label="Outlet" value={String(outlet?.id ?? '')} onChange={e => setChosen(e.target.value)} className="h-11 rounded-xl border bg-card px-3 text-sm font-medium">
-            {kitchens.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}
-          </select>
+          <SelectBox label="Outlet" value={String(outlet?.id ?? '')} onChange={value => setChosen(value)} options={optionsOf(kitchens)} />
         )}
         {loading && <span className="text-xs text-muted-foreground">Memuat pesanan...</span>}
         {document.fullscreenEnabled && (

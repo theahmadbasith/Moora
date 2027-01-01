@@ -37,7 +37,7 @@ export default function CategoryManager({ table, title, note, categories, kitche
   };
   return (
     <Dialog open onOpenChange={on => !on && (form ? setForm(null) : onClose())}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle>{form ? (form.id ? 'Ubah kategori' : 'Kategori baru') : title}</DialogTitle><DialogDescription>{note}</DialogDescription></DialogHeader>
         {form ? (
           <form onSubmit={save} className="space-y-4 overflow-y-auto p-1 text-sm">

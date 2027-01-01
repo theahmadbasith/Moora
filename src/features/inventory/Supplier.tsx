@@ -37,7 +37,7 @@ export default function Suppliers() {
           <div className="flex gap-2">{s.phone && <Button variant="outline" className="size-11 p-0" aria-label={`WhatsApp ${s.name}`} onClick={() => void openExternal(`https://wa.me/${phoneKey(s.phone)}`)}><MessageCircle /></Button>}{edit && <><Button variant="outline" className="size-11 p-0" aria-label={`Ubah ${s.name}`} onClick={() => setForm({ ...s, phone: s.phone ?? '', address: s.address ?? '', notes: s.notes ?? '' })}><Pencil /></Button><Button variant="outline" className="size-11 p-0 text-destructive" aria-label={`Hapus ${s.name}`} onClick={() => setRemove(s)}><Trash2 /></Button></>}</div></li>
       ))}</ul>}
       <Dialog open={!!form} onOpenChange={on => !on && setForm(null)}>
-        {form && <DialogContent className="max-h-[94dvh] max-w-lg overflow-y-auto"><DialogHeader className="text-left"><DialogTitle>{form.id ? 'Ubah supplier' : 'Tambah supplier'}</DialogTitle><DialogDescription>Dipilih saat mencatat stok masuk.</DialogDescription></DialogHeader>
+        {form && <DialogContent className="max-w-lg overflow-y-auto"><DialogHeader className="text-left"><DialogTitle>{form.id ? 'Ubah supplier' : 'Tambah supplier'}</DialogTitle><DialogDescription>Dipilih saat mencatat stok masuk.</DialogDescription></DialogHeader>
           <form onSubmit={save} className="space-y-4 text-sm font-medium">
             <label className="block">Nama<Input required maxLength={80} className="mt-1.5 h-12 text-base" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
             <label className="block">Nomor WhatsApp<Input type="tel" className="mt-1.5 h-12 text-base" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>

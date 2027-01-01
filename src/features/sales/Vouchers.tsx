@@ -75,7 +75,7 @@ function Form({ voucher, codes, onClose }: { voucher: Voucher | null; codes: str
   };
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="max-h-[94dvh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-w-lg overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{voucher ? `Ubah ${voucher.code}` : 'Buat voucher'}</DialogTitle><DialogDescription>Pelanggan atau kasir mengetik kode ini saat membayar.</DialogDescription></DialogHeader>
         <form onSubmit={save} className="space-y-4 text-sm">
           <label className="block font-medium">Kode<Input required maxLength={20} pattern="[A-Za-z0-9\-]+" title="Huruf, angka, dan tanda hubung" className="mt-1.5 h-12 text-base uppercase" value={code} onChange={e => setCode(e.target.value)} /></label>

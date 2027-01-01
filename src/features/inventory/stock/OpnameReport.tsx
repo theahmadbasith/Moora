@@ -19,7 +19,7 @@ export default function OpnameReport({ opname: o, onClose }: { opname: Opname; o
   const slip = useSlip(`Opname-${o.outletName.replace(/\W+/g, '-')}-${o.startedAt.slice(0, 10)}`, receiptPrinter, `Stok opname ${o.outletName} ${time(o.closedAt)}. ${s.counted} barang, ${s.less} kurang, ${s.more} lebih. Nilai kurang ${rp(s.lossValue)}.`);
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle>Hasil opname</DialogTitle><DialogDescription>{o.outletName}, {time(o.closedAt)}</DialogDescription></DialogHeader>
         <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">
           <Paper ref={slip.ref} config={readReceiptConfig(store)}>

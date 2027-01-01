@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { outletTables } from '@/domain/tables';
 import { dbUpdate, useDbQuery, type Outlet, type StoreSettings } from '@/hooks/db-hooks';
 
@@ -28,9 +29,7 @@ export default function TablesCard({ settings }: { settings?: StoreSettings }) {
   return (
     <div className="space-y-3 p-4">
       {outlets.length > 1 && (
-        <select aria-label="Outlet" value={String(outlet.id)} onChange={e => setChosen(e.target.value)} className="h-11 w-full rounded-xl border bg-background px-3 text-sm font-medium">
-          {outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}
-        </select>
+        <SelectBox label="Outlet" value={String(outlet.id)} onChange={value => setChosen(value)} options={optionsOf(outlets)} />
       )}
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void add(); }}>
         <Input aria-label="Nama meja" value={name} onChange={e => setName(e.target.value)} placeholder="Teras - 1" maxLength={60} className="h-11" />

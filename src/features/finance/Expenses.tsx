@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Textarea } from '@/components/ui/textarea';
 import { CASH } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
@@ -46,8 +47,8 @@ export default function Expenses() {
     <div className="space-y-4 pb-10">
       <RangePicker value={range} onChange={setRange} />
       <div className="flex flex-wrap gap-2">
-        <select aria-label="Kategori" className={PICK} value={category} onChange={e => setCategory(e.target.value)}><option value="">Semua kategori</option>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}</select>
-        {!scope && outlets.length > 1 && <select aria-label="Outlet" className={PICK} value={outlet} onChange={e => setOutlet(e.target.value)}><option value="">Semua outlet</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
+        <SelectBox label="Kategori" className="min-w-0 sm:w-52" value={category} onChange={value => setCategory(value)} options={optionsOf(categories, 'Semua kategori')} />
+        {!scope && outlets.length > 1 && <SelectBox label="Outlet" className="min-w-0 sm:w-52" value={outlet} onChange={value => setOutlet(value)} options={optionsOf(outlets, 'Semua outlet')} />}
         {edit && <><Button variant="outline" className="h-12 sm:ml-auto" onClick={() => setManage(true)}><Tags />Kategori</Button><Button className="h-12" onClick={() => setForm('baru')}><Plus />Catat pengeluaran</Button></>}
       </div>
       <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">Total pengeluaran, {list.length} catatan</p><p className="mt-1 text-3xl font-semibold tabular-nums">{rp(list.reduce((n, e) => n + (Number(e.amount) || 0), 0))}</p></div>
@@ -94,15 +95,15 @@ function Form({ expense: old, categories, methods, outlets, scope, onClose }: Fo
   };
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="max-h-[94dvh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-w-lg overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{old ? 'Ubah pengeluaran' : 'Catat pengeluaran'}</DialogTitle><DialogDescription>Uang yang diambil dari laci saat shift dicatat di Shift & Kas.</DialogDescription></DialogHeader>
         <form onSubmit={save} className="grid grid-cols-2 gap-4 text-sm font-medium">
           <label className="col-span-2">Untuk apa<Input required maxLength={120} className={FIELD} value={f.title} onChange={e => set({ title: e.target.value })} /></label>
           <label>Jumlah (Rp)<Input required inputMode="numeric" className={FIELD} value={f.amount ? f.amount.toLocaleString('id-ID') : ''} onChange={e => set({ amount: digits(e.target.value) })} /></label>
           <label>Tanggal<Input required type="date" max={jakartaDate()} className={FIELD} value={f.date} onChange={e => set({ date: e.target.value })} /></label>
-          <label>Kategori<select className={FIELD} value={f.categoryId} onChange={e => set({ categoryId: e.target.value })}>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}<option value="">Lainnya</option></select></label>
-          <label>Dibayar dengan<select className={FIELD} value={f.paymentMethodId} onChange={e => set({ paymentMethodId: e.target.value })}>{methods.map(m => <option key={String(m.id)} value={String(m.id)}>{m.name}</option>)}</select></label>
-          {!scope && <label className="col-span-2">Outlet<select className={FIELD} value={f.outletId} onChange={e => set({ outletId: e.target.value })}><option value="">Umum, bukan outlet tertentu</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select></label>}
+          <label>Kategori<SelectBox label="Kategori" className="mt-1.5" value={f.categoryId} onChange={value => set({ categoryId: value })} options={[...optionsOf(categories), { value: '', label: 'Lainnya' }]} /></label>
+          <label>Dibayar dengan<SelectBox label="Dibayar dengan" className="mt-1.5" value={f.paymentMethodId} onChange={value => set({ paymentMethodId: value })} options={optionsOf(methods)} /></label>
+          {!scope && <label className="col-span-2">Outlet<SelectBox label="Outlet" className="mt-1.5" value={f.outletId} onChange={value => set({ outletId: value })} options={optionsOf(outlets, 'Umum, bukan outlet tertentu')} /></label>}
           <label className="col-span-2">Catatan<Textarea rows={2} className="mt-1.5 text-base" value={f.notes} onChange={e => set({ notes: e.target.value })} /></label>
           <Button type="submit" className="col-span-2 h-12 text-base" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
         </form>

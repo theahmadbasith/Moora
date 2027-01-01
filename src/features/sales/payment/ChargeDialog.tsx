@@ -26,7 +26,7 @@ function ManualCharge({ method, amount, outlet, onPaid, onClose }: Props) {
   const copy = () => navigator.clipboard.writeText(method.accountNumber ?? '').then(() => toast.success('Nomor disalin.'), () => toast.error('Nomor gagal disalin.'));
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="max-h-[94dvh] max-w-md overflow-y-auto">
+      <DialogContent className="max-w-md overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{method.name}</DialogTitle><DialogDescription>Pastikan uang sudah masuk sebelum menekan Sudah diterima.</DialogDescription></DialogHeader>
         <p className="text-center text-3xl font-bold tabular-nums">{rp(amount)}</p>
         {qris === 'salah' && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Kode QRIS {method.name} tidak valid. Perbaiki di Pengaturan, Pembayaran.</p>}

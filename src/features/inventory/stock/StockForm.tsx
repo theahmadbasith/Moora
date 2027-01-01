@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { recordStock, useStock, type StockEntry } from '@/data/stock';
 import { useDbQuery, type Product, type Supplier } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -82,7 +83,7 @@ export default function StockForm({ kind, onDone }: { kind: 'in' | 'out'; onDone
         <aside className="space-y-4 rounded-2xl border bg-card p-4 lg:sticky lg:top-0">
           <OutletSelect {...at} onChoose={id => { at.choose(id); setLines([]); }} />
           {incoming ? (
-            <div className="space-y-2"><Label htmlFor="stok-supplier">Supplier</Label><select id="stok-supplier" value={supplierId} onChange={e => setSupplierId(e.target.value)} className="h-12 w-full rounded-xl border bg-background px-3 text-base"><option value="">Tanpa supplier</option>{suppliers.map(s => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}</select></div>
+            <div className="space-y-2"><Label htmlFor="stok-supplier">Supplier</Label><SelectBox id="stok-supplier" label="Supplier" value={supplierId} onChange={value => setSupplierId(value)} options={optionsOf(suppliers, 'Tanpa supplier')} /></div>
           ) : (
             <fieldset><legend className="mb-2 text-sm font-medium">Alasan</legend><div className="flex flex-wrap gap-2">{REASONS.map(r => <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)} className={cn('h-11 rounded-xl border px-3 text-sm', reason === r && 'border-primary bg-primary/10 font-medium text-primary')}>{r}</button>)}</div></fieldset>
           )}

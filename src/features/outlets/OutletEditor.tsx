@@ -122,7 +122,7 @@ export default function OutletEditor({ outlet, brands, outlets, accounts, defaul
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
-      <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] max-h-[92dvh] p-0 gap-0 flex flex-col overflow-hidden">
+      <DialogContent className="max-w-3xl w-[calc(100vw-1.5rem)] p-0 gap-0 flex flex-col overflow-hidden">
         <DialogHeader className="p-5 pb-4 border-b text-left">
           <DialogTitle>{outlet ? `Atur ${outlet.name}` : 'Outlet baru'}</DialogTitle>
           <DialogDescription>Data outlet, akun login, dan menu disimpan sekaligus.</DialogDescription>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { dropOpname, finishOpname, saveCount, type Opname } from '@/data/stock';
 import { lineGap, opnameLines, opnameSummary, type OpnameLine } from '@/domain/opname';
 import { useDbQuery, type Category, type Product } from '@/hooks/db-hooks';
@@ -71,7 +72,7 @@ export default function OpnameSheet({ opname, products, place, editable, onClose
       <ProductFinder products={products} onPick={scanned} filter={text} onFilter={setText} />
       <div className="flex gap-2 overflow-x-auto scrollbar-hide">
         {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={cn('h-11 shrink-0 rounded-full border px-4 text-sm', view === id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card')}>{label}{id === 'gap' && s.less + s.more > 0 && ` ${s.less + s.more}`}</button>)}
-        <select aria-label="Saring kategori" className="ml-auto h-11 shrink-0 rounded-full border bg-card px-4 text-sm" value={category} onChange={e => setCategory(e.target.value)}><option value="">Semua kategori</option>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}</select>
+        <SelectBox label="Saring kategori" className="ml-auto shrink-0" value={category} onChange={value => setCategory(value)} options={optionsOf(categories, 'Semua kategori')} />
       </div>
       {!shown.length ? <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">{view === 'todo' ? 'Semua barang sudah dihitung.' : view === 'gap' ? 'Belum ada selisih.' : 'Barang tidak ditemukan.'}</p>
         : <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{shown.map(l => <CountRow key={l.productId} line={l} active={last === l.productId} editable={editable} onCount={n => count(l.productId, n)} />)}</ul>}

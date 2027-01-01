@@ -100,7 +100,7 @@ function Form({ method: old, order, onClose }: { method: PaymentMethod | null; o
   };
   return (
     <Dialog open onOpenChange={on => !on && onClose()}>
-      <DialogContent className="max-h-[94dvh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-w-lg overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>{old ? `Ubah ${old.name}` : 'Tambah metode pembayaran'}</DialogTitle><DialogDescription>Muncul di kasir dan self order.</DialogDescription></DialogHeader>
         <form onSubmit={save} className="space-y-4 text-sm">
           <div role="group" aria-label="Jenis" className="grid grid-cols-5 gap-1.5">{KINDS.map(([id, label, img]) => <button key={id} type="button" aria-pressed={f.category === id} onClick={() => set({ category: id, name: f.name && !KINDS.some(k => k[1] === f.name) ? f.name : label, iconName: '', bankName: '' })} className={cn('flex flex-col items-center gap-1.5 rounded-xl border p-2 text-xs font-medium', f.category === id && 'border-primary bg-primary/5 ring-2 ring-primary')}><span className="block h-8 w-full rounded bg-white p-1"><img src={`/ico/${img}.svg`} alt="" className="size-full object-contain" /></span>{label}</button>)}</div>

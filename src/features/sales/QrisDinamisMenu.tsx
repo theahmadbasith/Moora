@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import CodeScanner from '@/components/CodeScanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectBox } from '@/components/ui/select-box';
 import { Textarea } from '@/components/ui/textarea';
 import { useDbQuery, type PaymentMethod } from '@/hooks/db-hooks';
 import { digits, rp } from '@/lib/money';
@@ -41,7 +42,7 @@ export default function QrisDinamisMenu() {
   return (
     <div className="grid items-start gap-4 pb-10 lg:grid-cols-2">
       <section className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
-        {shops.length > 1 && <label className="block text-sm font-medium">QRIS toko<select className="mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base" value={shops.some(s => s.qrisString === code) ? code : ''} onChange={e => setSource(e.target.value)}>{!shops.some(s => s.qrisString === code) && <option value="">QRIS lain</option>}{shops.map(s => <option key={String(s.id)} value={s.qrisString}>{s.name}</option>)}</select></label>}
+        {shops.length > 1 && <label className="block text-sm font-medium">QRIS toko<SelectBox label="QRIS toko" className="mt-1.5" value={shops.some(s => s.qrisString === code) ? code : ''} onChange={value => setSource(value)} options={[...(shops.some(s => s.qrisString === code) ? [] : [{ value: '', label: 'QRIS lain' }]), ...shops.map(s => ({ value: s.qrisString ?? '', label: s.name }))]} /></label>}
         {data ? <p className="rounded-xl bg-emerald-100 p-3 text-sm text-emerald-950">QRIS atas nama <b>{data.merchantName}</b>, {data.merchantCity}</p> : <p className={`rounded-xl border border-dashed p-4 text-sm ${check ? 'text-destructive' : 'text-muted-foreground'}`}>{check?.errors[0] ?? 'Belum ada QRIS toko. Pindai atau unggah QRIS yang ditempel di toko.'}</p>}
         {fixed && <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-950">QRIS ini sudah memuat nominal {rp(data?.amount)}. Pakai QRIS statis, yang nominalnya kosong.</p>}
         {money('Nominal (Rp)', amount, setAmount)}

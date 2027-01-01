@@ -7,7 +7,7 @@ export default function Receipt({ onClose, transaction, items }: { onClose: () =
   const { slip, paper } = useReceipt(transaction, items);
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-lg flex-col">
+      <DialogContent className="flex max-w-lg flex-col">
         <DialogHeader className="text-left"><DialogTitle>{transaction.status === 'lunas' ? 'Struk' : 'Tagihan'} {transaction.queueNumber ?? ''}</DialogTitle><DialogDescription>{transaction.receiptNumber}</DialogDescription></DialogHeader>
         <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">{paper}</div>
         <SlipActions slip={slip} />

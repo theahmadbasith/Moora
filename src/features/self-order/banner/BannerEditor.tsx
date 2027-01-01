@@ -6,6 +6,7 @@ import BannerView from '@/components/BannerView';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { PageSkeleton } from '@/components/SkeletonLoaders';
 import { Button } from '@/components/ui/button';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { useOutletScope } from '@/data/scope';
 import { NEW_BANNER, bannerRow, change, plainText, readBanner, redo, safeLink, undo, type BannerDesign, type TextPart, type Timeline } from '@/domain/banner';
 import { dbInsert, dbUpdate, dbUploadFile, useDbQuery, type Banner, type Outlet } from '@/hooks/db-hooks';
@@ -98,7 +99,7 @@ function Editor({ row }: { row?: Banner }) {
         <h1 className="mr-auto hidden font-semibold sm:block">{row ? 'Ubah banner' : 'Banner baru'}</h1>
         <Button variant="ghost" className="size-11 p-0" aria-label="Urungkan" disabled={!time.past.length} onClick={() => setTime(undo)}><Undo2 /></Button>
         <Button variant="ghost" className="size-11 p-0" aria-label="Ulangi" disabled={!time.next.length} onClick={() => setTime(redo)}><Redo2 /></Button>
-        {!scope && <select aria-label="Tampil di outlet" className="h-11 min-w-0 max-w-44 flex-1 rounded-lg border bg-card px-3 text-sm sm:flex-none" value={outletId} onChange={e => setOutletId(e.target.value)}><option value="">Semua outlet</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
+        {!scope && <SelectBox label="Tampil di outlet" className="max-w-44 flex-1 sm:flex-none" value={outletId} onChange={value => setOutletId(value)} options={optionsOf(outlets, 'Semua outlet')} />}
         <Button className="h-11" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />}Simpan</Button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

@@ -41,7 +41,7 @@ function AccountDialog({ account, outlets, onClose, onSaved }: { account: Accoun
   };
   return (
     <Dialog open onOpenChange={o => { if (!o && !saving) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto">
+      <DialogContent className="max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{account ? 'Ubah akun' : 'Akun baru'}</DialogTitle><DialogDescription>Centang fitur yang boleh dipakai akun ini. Perubahan langsung berlaku.</DialogDescription></DialogHeader>
         <div className="grid sm:grid-cols-2 gap-4">
           {([['name', 'Nama'], ['username', 'Username'], ['whatsapp', 'WhatsApp'], ['password', account ? 'Password baru (opsional)' : 'Password (min. 8)']] as const).map(([key, label]) => (

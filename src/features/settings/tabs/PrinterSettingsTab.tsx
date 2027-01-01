@@ -135,7 +135,7 @@ function EditDialog({ printer, onSave, onClose }: { printer: PrinterConfig; onSa
   );
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-h-[92dvh] max-w-md overflow-y-auto">
+      <DialogContent className="max-w-md overflow-y-auto">
         <DialogHeader className="text-left"><DialogTitle>Atur printer</DialogTitle><DialogDescription>{p.address || KIND[p.type].note}</DialogDescription></DialogHeader>
         <div className="space-y-2"><Label htmlFor="printer-nama">Nama</Label><Input id="printer-nama" className="h-12 text-base" maxLength={40} value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></div>
         {direct && <>

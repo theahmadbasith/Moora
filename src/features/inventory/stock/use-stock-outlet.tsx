@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { useOutletScope } from '@/data/scope';
 import { useStock } from '@/data/stock';
 import type { Outlet } from '@/hooks/db-hooks';
@@ -17,5 +18,5 @@ export function useStockOutlet() {
 
 export function OutletSelect({ outlets, outlet, locked, onChoose }: { outlets: Outlet[]; outlet?: Outlet; locked: boolean; onChoose: (id: string) => void }) {
   if (locked || outlets.length < 2) return <p className="flex h-11 items-center text-sm font-semibold">{outlet?.name}</p>;
-  return <select aria-label="Outlet" value={String(outlet?.id ?? '')} onChange={e => onChoose(e.target.value)} className="h-11 max-w-full rounded-xl border bg-card px-3 text-sm font-medium">{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>;
+  return <SelectBox label="Outlet" value={String(outlet?.id ?? '')} onChange={value => onChoose(value)} options={optionsOf(outlets)} />;
 }

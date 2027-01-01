@@ -60,12 +60,18 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      boxShadow: {
+        card: "0 1px 2px rgb(15 35 70 / 0.04), 0 6px 20px -12px rgb(15 35 70 / 0.12)",
+        pop: "0 4px 10px rgb(15 35 70 / 0.06), 0 18px 40px -14px rgb(15 35 70 / 0.28)",
+        modal: "0 24px 70px -20px rgb(4 16 40 / 0.5)",
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        scan: { "0%, 100%": { top: "8%" }, "50%": { top: "90%" } },
         "accordion-down": {
           from: {
             height: "0",
@@ -88,6 +94,7 @@ export default {
         },
       },
       animation: {
+        scan: "scan 2.4s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         shimmer: "shimmer 2.5s infinite linear",

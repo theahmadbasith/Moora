@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Printer, RotateCcw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SelectBox } from '@/components/ui/select-box';
 import { channelName } from '@/domain/channels';
 import type { Transaction, TransactionItemRecord } from '@/hooks/db-hooks';
 import { formatReceiptTable } from '@/lib/utils';
@@ -27,8 +28,8 @@ export default function DoneList({ orders, items, onPrint, onUndo }: { orders: R
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
       <dl className="grid grid-cols-3 gap-3 text-center">{[['Pesanan', orders.length], ['Porsi', portions], ['Rata-rata selesai', waits.length ? `${Math.round(waits.reduce((a, b) => a + b, 0) / waits.length)} mnt` : '-']].map(([k, v]) => <div key={k} className="rounded-2xl border bg-card p-4"><dd className="text-2xl font-semibold tabular-nums">{v}</dd><dt className="text-sm text-muted-foreground">{k}</dt></div>)}</dl>
       <div className="flex flex-wrap gap-2"><div className="relative min-w-60 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari pesanan selesai" placeholder="Cari nomor, nama, meja, atau menu" className="h-12 bg-card pl-10 text-base" value={text} onChange={e => setText(e.target.value)} /></div>
-        <select aria-label="Jam masuk" value={hour} onChange={e => setHour(e.target.value)} className={SELECT}><option value="">Semua jam</option>{choices(hourOf).map(h => <option key={h} value={h}>Jam {h}.00 - {h}.59</option>)}</select>
-        <select aria-label="Meja atau tempat" value={table} onChange={e => setTable(e.target.value)} className={SELECT}><option value="">Semua meja</option>{choices(placeOf).map(p => <option key={p}>{p}</option>)}</select>
+        <SelectBox label="Jam masuk" className="min-w-0 sm:w-48" value={hour} onChange={value => setHour(value)} options={[{ value: '', label: 'Semua jam' }, ...choices(hourOf).map(h => ({ value: h, label: `Jam ${h}.00 - ${h}.59` }))]} />
+        <SelectBox label="Meja atau tempat" className="min-w-0 sm:w-48" value={table} onChange={value => setTable(value)} options={[{ value: '', label: 'Semua meja' }, ...choices(placeOf).map(p => ({ value: p, label: p }))]} />
       </div>
       {!list.length ? <p className="rounded-2xl border border-dashed p-12 text-center text-sm text-muted-foreground">{orders.length ? 'Pesanan tidak ditemukan.' : 'Belum ada pesanan selesai hari ini.'}</p> : (
         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">{list.map(o => (

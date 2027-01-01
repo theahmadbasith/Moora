@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SelectBox } from '@/components/ui/select-box';
 import { deviceCode, QUEUE_LETTERS, setQueueLetter } from '@/lib/device-code';
 import { getPlatform, isNative } from '@/lib/native';
 import { useSync } from '@/data/sync';
@@ -22,7 +23,7 @@ export default function DiagnosticsPanel() {
   ];
   return (
     <>
-    <label className="flex items-center gap-4 py-3 text-sm"><span className="flex-1 font-medium">Huruf nomor antrian<span className="block font-normal text-muted-foreground">Bila satu outlet memakai beberapa tablet, pilih huruf yang berbeda di tiap tablet.</span></span><select className="h-12 rounded-lg border bg-card px-3 text-base" value={code[0]} onChange={e => { setQueueLetter(e.target.value); setCode(deviceCode()); }}>{QUEUE_LETTERS.map(l => <option key={l}>{l}</option>)}</select></label>
+    <label className="flex items-center gap-4 py-3 text-sm"><span className="flex-1 font-medium">Huruf nomor antrian<span className="block font-normal text-muted-foreground">Bila satu outlet memakai beberapa tablet, pilih huruf yang berbeda di tiap tablet.</span></span><SelectBox label="Huruf nomor antrian" value={code[0]} onChange={value => { setQueueLetter(value); setCode(deviceCode()); }} options={QUEUE_LETTERS.map(l => ({ value: l, label: l }))} /></label>
     <dl className="divide-y border-t text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="grid gap-1 py-2.5 sm:grid-cols-[160px_1fr]"><dt className="text-muted-foreground">{label}</dt><dd className="break-words">{value}</dd></div>

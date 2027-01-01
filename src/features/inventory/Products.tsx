@@ -6,6 +6,7 @@ import CodeScanner from '@/components/CodeScanner';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { useOutletFeatures } from '@/data/features';
 import { useStock } from '@/data/stock';
 import { sortCategories } from '@/domain/categories';
@@ -51,7 +52,7 @@ export default function Products() {
     <div className="space-y-4 pb-10">
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-60 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari produk" placeholder="Cari nama, SKU, atau barcode" className="h-12 bg-card pl-10 pr-12 text-base" value={text} onChange={e => { setText(e.target.value); setShown(STEP); }} /><button type="button" aria-label="Pindai barcode" onClick={() => setCamera(true)} className="absolute right-1 top-1 grid size-10 place-items-center rounded-lg hover:bg-accent"><ScanBarcode className="size-5" /></button></div>
-        <select aria-label="Kategori" className="h-12 min-w-44 rounded-xl border bg-card px-3 text-sm" value={category} onChange={e => { setCategory(e.target.value); setShown(STEP); }}><option value="">Semua kategori</option>{categories.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}</select>
+        <SelectBox label="Kategori" value={category} onChange={value => { setCategory(value); setShown(STEP); }} options={optionsOf(categories, 'Semua kategori')} />
         {edit && <><Button variant="outline" className="h-12" onClick={() => setManage(true)}><Tags />Kategori</Button><Button className="h-12" onClick={() => (categories.length ? setForm('baru') : setManage(true))}><Plus />Tambah produk</Button></>}
       </div>
       <p className="text-sm text-muted-foreground">{list.length} produk</p>

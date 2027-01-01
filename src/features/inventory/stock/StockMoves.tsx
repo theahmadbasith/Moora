@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { removeStock } from '@/data/stock';
 import { useDbTable, useDbQuery, type Outlet, type Product, type Supplier } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -52,8 +53,8 @@ export default function StockMoves({ kind }: { kind: 'in' | 'out' }) {
     <section className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-52 flex-1"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Cari catatan stok" placeholder="Cari barang atau catatan" className="h-12 bg-card pl-10 text-base" value={text} onChange={e => setText(e.target.value)} /></div>
-        {names.outlets.length > 1 && <select aria-label="Saring outlet" className={select} value={outletId} onChange={e => setOutletId(e.target.value)}><option value="">Semua outlet</option>{names.outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
-        <select aria-label={incoming ? 'Saring supplier' : 'Saring alasan'} className={select} value={group} onChange={e => setGroup(e.target.value)}><option value="">{incoming ? 'Semua supplier' : 'Semua alasan'}</option>{incoming ? names.suppliers.map(s => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>) : REASONS.map(r => <option key={r}>{r}</option>)}</select>
+        {names.outlets.length > 1 && <SelectBox label="Saring outlet" className="min-w-0 sm:w-48" value={outletId} onChange={value => setOutletId(value)} options={optionsOf(names.outlets, 'Semua outlet')} />}
+        <SelectBox label={incoming ? 'Saring supplier' : 'Saring alasan'} className="min-w-0 sm:w-48" value={group} onChange={value => setGroup(value)} options={incoming ? optionsOf(names.suppliers, 'Semua supplier') : [{ value: '', label: 'Semua alasan' }, ...REASONS.map(r => ({ value: r, label: r }))]} />
         {editable && <Button className="h-12" onClick={() => setAdding(true)}><Plus />{incoming ? 'Stok masuk' : 'Stok keluar'}</Button>}
       </div>
       {loading ? <div aria-label="Memuat catatan stok" className="h-60 animate-pulse rounded-2xl bg-muted" /> : !list.length ? (

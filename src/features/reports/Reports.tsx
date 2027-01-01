@@ -4,6 +4,7 @@ import { Share2 } from 'lucide-react';
 import RangePicker, { segment } from '@/components/RangePicker';
 import TrendChart from '@/components/TrendChart';
 import { Button } from '@/components/ui/button';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { cashLookup } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
 import { useStock } from '@/data/stock';
@@ -35,7 +36,7 @@ export default function Reports() {
     <div className="space-y-4 pb-10">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Jenis laporan" className="flex rounded-xl border bg-card p-1">{(['sales', 'stock'] as const).map(k => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setParams({ tab: k }, { replace: true })} className={segment(tab === k)}>{k === 'sales' ? 'Penjualan' : 'Stok'}</button>)}</div>
-        {!scope && outlets.length > 1 && <select aria-label="Outlet" value={chosen} onChange={e => setChosen(e.target.value)} className="h-12 min-w-48 rounded-xl border bg-card px-3 text-sm"><option value="">Semua outlet</option>{outlets.map(o => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}</select>}
+        {!scope && outlets.length > 1 && <SelectBox label="Outlet" value={chosen} onChange={value => setChosen(value)} options={optionsOf(outlets, 'Semua outlet')} />}
       </div>
       <RangePicker value={range} onChange={setRange} />
       {tab === 'sales' ? <Sales {...view} /> : <Stock {...view} />}

@@ -29,7 +29,7 @@ export default function VariantLabelModal({ transaction: o, items, onClose }: { 
   };
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] max-w-xl flex-col">
+      <DialogContent className="flex max-w-xl flex-col">
         <DialogHeader className="text-left"><DialogTitle>Label {o.queueNumber ?? ''}</DialogTitle><DialogDescription>{total} label, satu untuk tiap porsi</DialogDescription></DialogHeader>
         <div ref={sheet} className="-mx-2 flex min-h-0 flex-1 flex-wrap content-start justify-center gap-3 overflow-auto rounded-xl bg-muted p-3">{labels.map(({ item, n }) => (
           <div key={n} className="flex h-[174px] w-[232px] flex-col bg-white p-2.5 font-sans text-black">

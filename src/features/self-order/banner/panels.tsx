@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { segment } from '@/components/RangePicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Switch } from '@/components/ui/switch';
 import { MAX_STICKERS, NO_FILTER, cleanHtml, type BannerDesign, type Filter, type Sticker } from '@/domain/banner';
 import PhotoCropModal from '@/features/inventory/components/PhotoCropModal';
@@ -39,7 +40,7 @@ function RichText({ label, value, onChange }: { label: string; value: string; on
     </div></div>
   );
 }
-const Look = ({ label, options, value, onChange }: { label: string; options: string[][]; value: string; onChange: (v: string) => void }) => <label className="block">{label}<select className="mt-1.5 h-12 w-full rounded-lg border bg-card px-3 text-base" value={value} onChange={e => onChange(e.target.value)}>{options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>;
+const Look = ({ label, options, value, onChange }: { label: string; options: string[][]; value: string; onChange: (v: string) => void }) => <label className="block">{label}<SelectBox label={label} className="mt-1.5" value={value} onChange={value => onChange(value)} options={options.map(([id, name]) => ({ value: id, label: name }))} /></label>;
 
 export function TextPanel({ design: d, set }: Props) {
   return <>
@@ -84,7 +85,7 @@ export function StickerPanel({ design: d, set, selected, onSelect }: Props & { s
   const icon = 'size-11 p-0';
   return <>
     {d.stickers.length < MAX_STICKERS ? <div className="space-y-2"><Pick label="Tambah gambar" onPick={f => void readFile(f).then(add, () => toast.error('Gambar tidak bisa dibaca.'))} />
-      {products.length > 0 && <select aria-label="Ambil dari foto produk" className="h-12 w-full rounded-lg border bg-card px-3 text-base" value="" onChange={e => add(products.find(p => String(p.id) === e.target.value)!.photo!)}><option value="">Ambil dari foto produk</option>{products.map(p => <option key={String(p.id)} value={String(p.id)}>{p.name}</option>)}</select>}</div> : <p className="text-muted-foreground">Paling banyak {MAX_STICKERS} gambar per banner.</p>}
+      {products.length > 0 && <SelectBox label="Ambil dari foto produk" value="" onChange={value => add(products.find(p => String(p.id) === value)!.photo!)} options={optionsOf(products, 'Ambil dari foto produk')} />}</div> : <p className="text-muted-foreground">Paling banyak {MAX_STICKERS} gambar per banner.</p>}
     {d.stickers.map((s, i) => (
       <div key={s.id} className={cn('rounded-xl border p-3', selected === s.id && 'border-primary')}>
         <div className="flex items-center gap-1"><button type="button" aria-expanded={selected === s.id} onClick={() => onSelect(selected === s.id ? null : s.id)} className="mr-auto flex min-h-11 items-center gap-3"><img src={s.imageUrl} alt="" className="size-11 rounded-lg bg-muted object-contain" />Gambar {i + 1}</button>

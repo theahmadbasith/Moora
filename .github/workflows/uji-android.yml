@@ -1,0 +1,72 @@
+name: Uji kamera Android
+
+# Membangun APK rilis untuk emulator lalu memindai QR sungguhan lewat kamera tiruan.
+on:
+  push:
+    paths: ['android-native/**', 'tools/patch-android-native.mjs', 'tools/uji-kamera-android.sh', '.github/workflows/uji-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kamera:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
+      VITE_FIREBASE_API_KEY: uji
+      VITE_FIREBASE_AUTH_DOMAIN: uji.firebaseapp.com
+      VITE_FIREBASE_PROJECT_ID: demo-moora
+      VITE_FIREBASE_APP_ID: uji
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-linux-android }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json', 'src-tauri/Cargo.toml', 'android-native/**') }}
+          restore-keys: gradle-
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri -> target }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - name: Kamera tiruan berisi QR
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg qrencode v4l-utils "linux-headers-$(uname -r)" "linux-modules-extra-$(uname -r)"
+          git clone --depth 1 --branch v0.15.1 https://github.com/umlaeute/v4l2loopback /tmp/v4l2loopback
+          make -C /tmp/v4l2loopback -j4 v4l2loopback.ko
+          sudo modprobe videodev
+          sudo insmod /tmp/v4l2loopback/v4l2loopback.ko video_nr=10 card_label=Kamera exclusive_caps=1
+          sudo chmod 666 /dev/video10
+          qrencode -o qr.png -s 14 -m 4 'https://contoh.moora.test/?meja=A7'
+          nohup ffmpeg -loglevel error -re -stream_loop -1 -loop 1 -i qr.png -vf 'scale=420:420,pad=640:480:110:30:white,format=yuv420p' -r 15 -f v4l2 /dev/video10 > ffmpeg.log 2>&1 &
+          sleep 4; v4l2-ctl --list-devices; cat ffmpeg.log
+      - run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" > /dev/null
+      - run: npm ci
+      - run: npx tauri android init
+      - run: node tools/patch-android-native.mjs
+      - run: npx tauri android build --apk --target x86_64
+      - name: Izinkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back webcam0 -camera-front none
+          script: bash tools/uji-kamera-android.sh "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: hasil-uji-kamera, path: hasil-uji }

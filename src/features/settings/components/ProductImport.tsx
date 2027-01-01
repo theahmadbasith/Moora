@@ -37,7 +37,7 @@ export default function ProductImport({ plan: { rows, problems }, onClose }: { p
 
   return (
     <Dialog open onOpenChange={on => !on && !busy && onClose()}>
-      <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col">
+      <DialogContent className="flex max-w-2xl flex-col">
         <DialogHeader className="text-left"><DialogTitle>Periksa sebelum disimpan</DialogTitle><DialogDescription>{fresh.length} produk baru, {rows.length - fresh.length} diperbarui, {problems.length} baris dilewati.</DialogDescription></DialogHeader>
         <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 text-sm">
           {problems.length > 0 && <ul aria-label="Baris dilewati" className="space-y-1 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
