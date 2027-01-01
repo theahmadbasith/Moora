@@ -166,7 +166,12 @@ function TableCard({ table }: { table: ReportTable }) {
     </tr>
   );
   return (
-    <SectionCard title={table.title} bodyClassName="px-0 pb-0 sm:px-0 sm:pb-0">
+    <SectionCard
+      title={table.title}
+      // Tabel berkolom banyak memakai lebar penuh supaya angkanya tidak terpotong.
+      className={cn(table.columns.length > 4 && 'md:col-span-2')}
+      bodyClassName="px-0 pb-0 sm:px-0 sm:pb-0"
+    >
       {!table.rows.length ? (
         <p className="px-5 pb-8 pt-4 text-center text-sm text-muted-foreground">
           {table.empty}

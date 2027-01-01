@@ -209,6 +209,13 @@ export const EN: Record<string, string> = {
   Tentang: 'About',
   'Versi aplikasi dan bantuan': 'App version and support',
   'Kembali ke pengaturan': 'Back to settings',
+  'Bahan & Resep': 'Ingredients & Recipes',
+  'Sisa bahan baku dan biaya tiap menu':
+    'Ingredient stock and the cost of each item',
+  Bahan: 'Ingredients',
+  Resep: 'Recipes',
+  Catatan: 'Records',
+  Belanja: 'Shopping List',
   'Stok Masuk': 'Stock In',
   'Stok Keluar': 'Stock Out',
   Supplier: 'Suppliers',

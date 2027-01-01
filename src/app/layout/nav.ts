@@ -7,6 +7,7 @@ import {
   History,
   House,
   Landmark,
+  Milk,
   Package,
   Settings,
   ShoppingCart,
@@ -162,6 +163,13 @@ export const NAV: NavGroup[] = [
         note: 'Stok masuk, keluar, opname, dan supplier',
         icon: Boxes,
         modules: ['stockIn', 'stockOut', 'stockOpname', 'suppliers'],
+      },
+      {
+        path: '/admin/ingredients',
+        label: 'Bahan & Resep',
+        note: 'Sisa bahan baku dan biaya tiap menu',
+        icon: Milk,
+        modules: ['stockIn'],
       },
       {
         path: '/admin/barcode',

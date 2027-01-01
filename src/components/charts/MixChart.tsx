@@ -86,7 +86,7 @@ export default function MixChart({ mix }: { mix: MenuMix }) {
             key={id}
             aria-hidden="true"
             className={cn(
-              'pointer-events-none absolute z-10 max-w-[38%] text-xs font-semibold leading-tight',
+              'pointer-events-none absolute z-10 max-w-[38%] rounded bg-card px-1 text-xs font-semibold leading-tight',
               id === shown.group ? 'text-foreground' : 'text-muted-foreground',
               CORNERS[id],
             )}

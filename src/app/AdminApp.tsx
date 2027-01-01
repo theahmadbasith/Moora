@@ -14,6 +14,9 @@ const Products = lazy(() => import('@/features/inventory/Products'));
 const Reports = lazy(() => import('@/features/reports/Reports'));
 const Settings = lazy(() => import('@/features/settings/Settings'));
 const Inventory = lazy(() => import('@/features/inventory/Inventory'));
+const Ingredients = lazy(
+  () => import('@/features/inventory/ingredients/Ingredients'),
+);
 const TransactionHistory = lazy(
   () => import('@/features/sales/TransactionHistory'),
 );
@@ -140,6 +143,7 @@ export default function AdminApp() {
             <Inventory />,
           )}
         />
+        <Route path="ingredients" element={page('stockIn', <Ingredients />)} />
         <Route path="barcode" element={page('tools', <BarcodePrint />)} />
         <Route path="outlets" element={page('outlets', <OutletsPage />)} />
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />

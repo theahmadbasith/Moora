@@ -24,6 +24,9 @@ const MASTER = [
   'stock_outs',
   'hpp_history',
   'stock_opnames',
+  'ingredients',
+  'recipes',
+  'ingredient_moves',
 ];
 /** Riwayat penjualan ikut dicadangkan, tetapi tidak pernah ditimpa. Akun tidak ikut karena berisi kata sandi. */
 const HISTORY = ['transactions', 'transaction_items', 'daily_stats', 'shifts'];

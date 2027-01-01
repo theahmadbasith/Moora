@@ -65,6 +65,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import TargetCard from './TargetCard';
 
 const PERIODS = [
   { value: '1', label: 'Hari ini' },
@@ -387,6 +388,8 @@ export default function Dashboard() {
           />
         </StatGrid>
       </div>
+
+      <TargetCard outlets={chosen} today={today} />
 
       {quick.length > 1 && (
         <nav

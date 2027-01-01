@@ -25,6 +25,9 @@ export const ALL = [
   '/inventory?tab=opname',
   '/inventory?tab=supplier',
   '/inventory?tab=belanja',
+  '/ingredients',
+  '/ingredients?tab=resep',
+  '/ingredients?tab=catatan',
   '/reports?tab=menu',
   '/reports?tab=staff',
   ...['toko', 'fitur', 'struk', 'printer', 'pembayaran', 'data', 'tentang'].map(

@@ -206,6 +206,8 @@ export interface Outlet {
   channels?: ChannelSettings;
   latitude?: number | null;
   longitude?: number | null;
+  /** Target omzet per bulan. Kosong berarti tidak memakai target. */
+  salesTarget?: number | null;
   /** Nomor WhatsApp di self order: tidak diminta, boleh diisi, atau wajib. */ askWhatsapp?:
     'tidak' | 'opsional' | 'wajib';
 }
@@ -275,6 +277,9 @@ const TABLE_MAP: Record<string, string> = {
   brands: 'brands',
   shifts: 'shifts',
   banners: 'banners',
+  ingredients: 'ingredients',
+  ingredientMoves: 'ingredient_moves',
+  recipes: 'recipes',
 };
 
 /** Data milik outlet: akun kasir hanya memuat outlet yang sedang dibuka. */
@@ -283,6 +288,7 @@ const OUTLET_TABLES = new Set([
   'stock_ins',
   'stock_outs',
   'stock_opnames',
+  'ingredient_moves',
 ]);
 
 const tableOf = (name: string) => TABLE_MAP[name] ?? name;

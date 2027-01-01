@@ -186,6 +186,16 @@ service cloud.firestore {
       allow create: if edits('stockOut', request.resource.data.outlet_id);
       allow update, delete: if edits('stockOut', resource.data.outlet_id);
     }
+    // Bahan baku dan resep. Sisa bahan dihitung dari catatan ini, jadi catatan tidak diubah, hanya ditambah atau dihapus.
+    match /ingredients/{id} { allow read: if signedIn(); allow write: if granted(['stockIn:edit']); }
+    match /recipes/{id} { allow read: if signedIn(); allow write: if granted(['products:edit']); }
+    match /ingredient_moves/{id} {
+      allow read: if reads(['stockIn:view', 'reports:view']);
+      allow create: if edits('stockIn', request.resource.data.outlet_id)
+        && request.resource.data.kind in ['masuk', 'buang', 'hitung']
+        && request.resource.data.quantity is number && request.resource.data.quantity >= 0;
+      allow delete: if edits('stockIn', resource.data.outlet_id);
+    }
     match /hpp_history/{id} { allow read: if granted(['products:view', 'stockIn:view', 'reports:view']); allow create: if granted(['products:edit', 'stockIn:edit']); allow update, delete: if isAdmin(); }
     // Opname yang sudah selesai tidak bisa diubah, jadi stok tidak terkoreksi dua kali.
     match /stock_opnames/{id} {

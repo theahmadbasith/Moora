@@ -81,6 +81,21 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Modul yang boleh membaca transaksi. Harus sama dengan aturan di firestore.rules. */
+const SALES_READERS: Module[] = [
+  'dashboard',
+  'reports',
+  'history',
+  'shifts',
+  'customers',
+  'cashier',
+  'activeOrders',
+  'kitchen',
+];
+/** Akun yang hanya mengurus stok tidak bisa membaca penjualan. */
+export const useReadsSales = (): boolean =>
+  SALES_READERS.some(usePermissions().canView);
+
 export function usePermissions() {
   const authData = useSyncExternalStore(subscribe, readSession, readSession);
   const who = sessionWho(authData);

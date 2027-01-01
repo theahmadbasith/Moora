@@ -28,6 +28,7 @@ import {
   type Urgency,
 } from '@/domain/restock';
 import { useDbQuery, type Supplier } from '@/hooks/db-hooks';
+import { useReadsSales } from '@/hooks/use-permissions';
 import { rp } from '@/lib/money';
 import { openExternal } from '@/lib/native';
 import { OutletSelect, useStockOutlet } from './use-stock-outlet';
@@ -52,6 +53,7 @@ interface StockIn {
 export default function Restock() {
   const { outlet, outlets, locked, choose, products } = useStockOutlet();
   const outletId = outlet ? String(outlet.id) : '';
+  const readsSales = useReadsSales();
   const [cover, setCover] = useState('7');
   const [show, setShow] = useState<Show>('perlu');
   const [text, setText] = useState('');
@@ -286,7 +288,9 @@ export default function Restock() {
           </p>
           <p className="text-2xl font-bold tabular-nums">{rp(cost)}</p>
           <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-            Dari harga modal terakhir dan penjualan {LOOK_BACK} hari ini.
+            {readsSales
+              ? `Dari harga modal terakhir dan penjualan ${LOOK_BACK} hari ini.`
+              : 'Akun ini tidak bisa melihat penjualan, jadi yang dihitung hanya stok minimum.'}
           </p>
           <div className="mt-5 grid gap-2">
             <Button

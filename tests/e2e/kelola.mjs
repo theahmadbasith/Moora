@@ -221,6 +221,45 @@ await step('daftar belanja', async () => {
   await fits();
 });
 
+await step('bahan dan resep', async () => {
+  await go('/admin/ingredients');
+  await page.getByText('Susu segar').waitFor();
+  await shot('bahan');
+  await fits();
+  await button('Catat Susu segar masuk').click();
+  await button('Tambah karton', dialog()).click();
+  await shot('bahan-masuk');
+  await button('Simpan', dialog()).click();
+  await until('bahan masuk', async () =>
+    (await allDocs('ingredient_moves')).some(
+      (move) =>
+        move.kind === 'masuk' &&
+        move.ingredient_id === 'susu' &&
+        move.quantity === 2000,
+    ),
+  );
+  await page.getByRole('tab', { name: 'Resep' }).click();
+  await shot('resep');
+  await page.getByRole('button', { name: /Es Teh Manis/ }).click();
+  await dialog().getByRole('combobox', { name: 'Bahan' }).click();
+  await page.getByRole('option', { name: 'Teh celup' }).click();
+  await dialog()
+    .getByRole('textbox', { name: 'Takaran Teh celup' })
+    .fill('1,5');
+  await shot('resep-isi');
+  await button('Simpan resep', dialog()).click();
+  // Satu kotak 100 celup Rp 30.000, jadi 1,5 celup bernilai Rp 450.
+  await until('resep', async () => {
+    const recipe = await row('recipes', 'esteh');
+    const product = await row('products', 'esteh');
+    return recipe?.items[0].quantity === 1.5 && product?.hpp === 450;
+  });
+  await page.getByRole('tab', { name: 'Catatan' }).click();
+  await page.getByText(/^Kurang 800/).waitFor();
+  await shot('bahan-catatan');
+  await fits();
+});
+
 await step('metode pembayaran', async () => {
   await go('/admin/settings?tab=pembayaran');
   await page.getByRole('button', { name: 'Tambah', exact: true }).click();
@@ -288,6 +327,22 @@ await step('label barcode', async () => {
     .fill('12');
   await button('Cetak 12 label').waitFor();
   await shot('barcode');
+});
+
+await step('target penjualan', async () => {
+  await go('/admin');
+  await button('Atur target').click();
+  await dialog().getByLabel('Moora Coffee Pusat').fill('5000000');
+  await shot('target-isi');
+  await button('Simpan', dialog()).click();
+  await page.getByRole('heading', { name: /^Target / }).waitFor();
+  await until(
+    'target',
+    async () => (await row('outlets', 'pusat'))?.sales_target === 5_000_000,
+  );
+  await page.getByRole('button', { name: 'Per hari' }).click();
+  await shot('target-kalender');
+  await page.keyboard.press('Escape');
 });
 
 await step('beranda', async () => {

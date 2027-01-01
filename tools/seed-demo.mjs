@@ -255,6 +255,70 @@ export function demoData(now = Date.now()) {
       sell('gerobak', id, 30, id === 'kopsus' ? 15000 : null),
     );
 
+  // Bahan dihitung sepuluh hari lalu, lalu berkurang sendiri oleh penjualan contoh di bawah.
+  const counted = new Date(now - 10 * 24 * H).toISOString();
+  for (const [
+    id,
+    name,
+    unit,
+    packName,
+    packSize,
+    packPrice,
+    minStock,
+    left,
+  ] of [
+    [
+      'bijikopi',
+      'Biji kopi house blend',
+      'gram',
+      'bungkus',
+      1000,
+      180000,
+      500,
+      2000,
+    ],
+    ['susu', 'Susu segar', 'ml', 'karton', 1000, 21000, 2000, 3500],
+    ['gula', 'Gula aren cair', 'ml', 'botol', 1000, 45000, 300, 1000],
+    ['cup', 'Cup 16 oz', 'pcs', 'slop', 50, 40000, 50, 12],
+    ['teh', 'Teh celup', 'pcs', 'kotak', 100, 30000, 20, null],
+  ]) {
+    seed[`ingredients/${id}`] = {
+      id,
+      name,
+      unit,
+      pack_name: packName,
+      pack_size: packSize,
+      pack_price: packPrice,
+      min_stock: minStock,
+    };
+    if (left !== null)
+      seed[`ingredient_moves/demo-${id}`] = {
+        id: `demo-${id}`,
+        ingredient_id: id,
+        outlet_id: 'pusat',
+        kind: 'hitung',
+        quantity: left,
+        expected: id === 'susu' ? 4300 : null,
+        by: 'Admin',
+        note: '',
+        date: counted,
+      };
+  }
+  const recipe = (id, ...items) => ({
+    [`recipes/${id}`]: {
+      id,
+      items: items.map(([ingredientId, quantity]) => ({
+        ingredient_id: ingredientId,
+        quantity,
+      })),
+    },
+  });
+  Object.assign(
+    seed,
+    recipe('kopsus', ['bijikopi', 18], ['susu', 120], ['gula', 25], ['cup', 1]),
+    recipe('latte', ['bijikopi', 18], ['susu', 180], ['cup', 1]),
+  );
+
   // Dua minggu penjualan agar beranda dan laporan berisi.
   const stats = {};
   const pick = [

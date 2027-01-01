@@ -148,6 +148,7 @@ try {
     await button(/^Meja/).click();
     await dialog()
       .getByRole('button', { name: /^Meja 2, kosong/ })
+      .first()
       .click();
     await dialog().waitFor({ state: 'hidden' });
     await button('Simpan', cart).click();
