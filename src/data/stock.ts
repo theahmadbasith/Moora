@@ -5,6 +5,7 @@ import { toDb, useDbQuery, type Outlet, type Product } from '@/hooks/db-hooks';
 import { outletProductId, type OutletProduct } from '@/domain/menu';
 import { useAllOutletProducts } from './outlet-menu';
 import { useOutletScope } from './scope';
+import { settle } from './sync';
 
 /** Tempat stok disimpan. Catatan lama tanpa penanda selalu memakai stok katalog. */
 type StockPlace = 'outlet' | 'catalog';
@@ -13,12 +14,7 @@ type Kind = 'in' | 'out';
 
 const TABLE = { in: 'stock_ins', out: 'stock_outs' } as const;
 
-/** Offline: tulisan sudah aman di perangkat, jadi UI tidak menunggu server. */
-async function commit(batch: WriteBatch) {
-  const done = batch.commit();
-  done.catch(e => console.error('[stok] ditolak server:', e?.message));
-  await (navigator.onLine ? done : Promise.resolve());
-}
+const commit = (batch: WriteBatch) => settle(batch.commit());
 
 function shift(batch: WriteBatch, m: Movement, delta: number, extra: Record<string, unknown> = {}) {
   const product = doc(db, 'products', String(m.productId));

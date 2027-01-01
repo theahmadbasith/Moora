@@ -3,6 +3,7 @@ import { doc, getDocFromServer, onSnapshot, type DocumentData } from 'firebase/f
 import { isOutletRole, normalizeRole } from '@/domain/roles';
 import { notifyAuthChange, readSession, SESSION_KEY, writeSession, type Session } from '@/hooks/use-permissions';
 import { auth, db } from '@/lib/firebase';
+import { closeLive } from '@/data/live';
 
 const WRONG = 'Username atau password salah.';
 const OFFLINE = 'Tidak bisa terhubung ke server. Periksa koneksi internet.';
@@ -93,6 +94,7 @@ export async function login(username: string, password: string): Promise<Session
 
 export async function logout(): Promise<void> {
   clearSession();
+  closeLive();
   await signOut(auth);
 }
 

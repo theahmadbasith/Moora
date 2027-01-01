@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
+import { startSyncWatch } from '@/data/sync';
 import { useOrders } from '@/data/use-orders';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -35,6 +36,7 @@ export default function AppLayout() {
   const main = useRef<HTMLElement>(null);
   const closeMenu = useCallback(() => setMobileOpen(false), []);
 
+  useEffect(startSyncWatch, []);
   useEffect(() => { setMobileOpen(false); main.current?.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
     const sync = () => setFullscreen(!!document.fullscreenElement);

@@ -38,7 +38,7 @@ export default function TransactionHistory() {
   const [voidReason, setVoidReason] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'lunas' | 'belum lunas'>('all');
 
-  const { data: transactionsData, loading: txLoading, hasMore: txHasMore, loadMore: txLoadMore, refresh: refreshTx } = usePaginatedTransactions(20);
+  const { data: transactionsData, loading: txLoading, hasMore: txHasMore, loadMore: txLoadMore } = usePaginatedTransactions(20);
   const transactions = useMemo(() => transactionsData || [], [transactionsData]);
   
   const allTxItems = useOrderItems(transactions);
@@ -144,7 +144,6 @@ export default function TransactionHistory() {
     if (!selectedTx?.id) return;
     try {
       await cancelOrder(selectedTx.id, voidReason);
-      refreshTx();
       setVoidReason('');
       setDeleteDialogOpen(false);
       setDetailOpen(false);

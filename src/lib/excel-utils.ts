@@ -1,9 +1,7 @@
 import { saveFile } from './native';
 import * as XLSX from 'xlsx-js-style';
-import { type Product } from '@/hooks/db-hooks';
+import { dbFetch, dbWriteMany, type Category, type Product } from '@/hooks/db-hooks';
 import { toast } from 'sonner';
-import { dbAdmin as db } from './db';
-import { mapProduct, mapCategory } from './sync';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const HEADER_BG   = 'FF1D4ED8'; // blue-700
@@ -82,7 +80,7 @@ export async function downloadProductTemplate() {
     ['═══════════════════════════════════════════════════════════════'],
     ['1. Jangan hapus atau ubah baris HEADER (baris pertama berwarna biru)'],
     ['2. Hapus baris CONTOH sebelum import (baris 2 ke bawah yang berisi data contoh)'],
-    ['3. SKU yang sudah ada di aplikasi akan DILEWATI (tidak duplikat)'],
+    ['3. SKU yang sudah ada di aplikasi akan DIPERBARUI sesuai isi file'],
     ['4. SKU duplikat dalam satu file juga akan dilewati'],
     ['5. Baris yang kosong sepenuhnya akan diabaikan otomatis'],
     ['6. Format file yang didukung: .xlsx, .xls, .csv'],
@@ -158,20 +156,13 @@ export async function importProductsFromExcel(file: File): Promise<ImportResult>
     return result;
   }
 
-  const [{ data: cats }, { data: prods }] = await Promise.all([
-    db.from('categories').select('*'),
-    db.from('products').select('*')
-  ]);
-
-  const categories = cats?.map(mapCategory) || [];
-  const existingProducts = prods?.map(mapProduct) || [];
+  const [categories, existingProducts] = await Promise.all([dbFetch<Category>('categories'), dbFetch<Product>('products')]);
 
   const existingMap = new Map<string, Product>();
-  existingProducts.forEach(p => existingMap.set(p.sku.toLowerCase(), p));
+  existingProducts.forEach(p => { if (p.sku) existingMap.set(String(p.sku).toLowerCase(), p); });
 
   const VALID_UNITS = ['pcs', 'kg', 'gram', 'liter', 'ml', 'porsi', 'cup', 'botol', 'bungkus'];
-  const toAdd: any[] = [];
-  const toUpdate: { id: string | number, changes: any }[] = [];
+  const changes: { id?: string | number; data: any }[] = [];
   const skusSeen = new Set<string>();
 
   for (let i = 1; i < rows.length; i++) {
@@ -199,20 +190,9 @@ export async function importProductsFromExcel(file: File): Promise<ImportResult>
       result.skipped++; continue;
     }
 
-    let resolvedCategoryId = categories[0]?.id ?? 0;
-    if (iKat !== -1) {
-      const katVal = String(row[iKat] ?? '').trim();
-      
-      // Jika ID angka
-      if (!isNaN(Number(katVal))) {
-        resolvedCategoryId = Number(katVal);
-      } else {
-        // Jika pakai Nama
-        const found = categories.find(c => c.name.toLowerCase() === katVal.toLowerCase());
-        if (found) resolvedCategoryId = found.id!;
-        else if (katVal) result.errors.push(`Baris ${rowNum}: Kategori "${row[iKat]}" tidak ditemukan, pakai kategori pertama`);
-      }
-    }
+    const katVal = iKat !== -1 ? String(row[iKat] ?? '').trim() : '';
+    const category = katVal ? categories.find(c => String(c.id) === katVal || c.name.toLowerCase() === katVal.toLowerCase()) : undefined;
+    if (katVal && !category) result.errors.push(`Baris ${rowNum}: Kategori "${katVal}" tidak ditemukan${categories.length ? ', pakai kategori pertama' : ''}`);
 
     const hargaJual = iHarga !== -1 ? Number(row[iHarga]) || 0 : 0;
     const hppVal    = iHpp !== -1   ? Number(row[iHpp])   || 0 : 0;
@@ -228,43 +208,25 @@ export async function importProductsFromExcel(file: File): Promise<ImportResult>
 
     skusSeen.add(skuLower);
 
-    if (existingMap.has(skuLower)) {
-      const existing = existingMap.get(skuLower)!;
-      toUpdate.push({
-        id: existing.id!,
-        changes: {
-          name: namaProduk,
-          category_id: resolvedCategoryId !== 0 ? resolvedCategoryId : existing.categoryId,
-          price: iHarga !== -1 ? hargaJual : existing.price,
-          hpp: iHpp !== -1 ? hppVal : existing.hpp,
-          stock: iStok !== -1 ? stokAwal : existing.stock,
-          unit: iSatuan !== -1 ? satuanVal : existing.unit,
-          barcode: iBarcode !== -1 ? barcodeVal : existing.barcode,
-          updated_at: new Date().toISOString()
-        }
-      });
+    const now = new Date().toISOString();
+    const existing = existingMap.get(skuLower);
+    if (existing) {
+      // Kolom yang tidak ada di file tidak diubah.
+      changes.push({ id: existing.id, data: {
+        name: namaProduk, updatedAt: now,
+        ...(category ? { categoryId: category.id } : {}),
+        ...(iHarga !== -1 ? { price: hargaJual } : {}), ...(iHpp !== -1 ? { hpp: hppVal } : {}), ...(iStok !== -1 ? { stock: stokAwal } : {}),
+        ...(iSatuan !== -1 ? { unit: satuanVal } : {}), ...(iBarcode !== -1 ? { barcode: barcodeVal } : {}),
+      } });
     } else {
-      toAdd.push({
-        name: namaProduk, sku: skuRaw,
-        category_id: resolvedCategoryId,
-        price: hargaJual, hpp: hppVal, stock: stokAwal,
-        unit: satuanVal, barcode: barcodeVal || undefined,
-        created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-      });
+      changes.push({ data: {
+        name: namaProduk, sku: skuRaw, categoryId: (category ?? categories[0])?.id ?? null, price: hargaJual, hpp: hppVal, stock: stokAwal,
+        unit: satuanVal, barcode: barcodeVal, createdAt: now, updatedAt: now,
+      } });
     }
   }
 
-  if (toAdd.length > 0) {
-    await db.from('products').insert(toAdd);
-    result.imported += toAdd.length;
-  }
-  
-  if (toUpdate.length > 0) {
-    for (const update of toUpdate) {
-      await db.from('products').update(update.changes).eq('id', update.id);
-    }
-    result.imported += toUpdate.length;
-  }
-
+  await dbWriteMany('products', changes);
+  result.imported = changes.length;
   return result;
 }

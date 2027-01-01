@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, getDocs, query, orderBy, limit as dbLimit, startAfter as dbStartAfter, DocumentData, QueryDocumentSnapshot, increment, writeBatch, where } from 'firebase/firestore';
-import { db as firestoreDb } from '@/lib/firebase';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { collection, deleteDoc, doc, getDocs, increment, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { uploadToCloudinary } from '@/lib/cloudinary';
-import { OfflineQueueService } from '@/lib/offlineQueue';
-import { outletScope, useOutletScope } from '@/data/scope';
+import { liveDoc, liveKey, liveReady, liveRows, watch } from '@/data/live';
+import { settle } from '@/data/sync';
+import { useOutletScope } from '@/data/scope';
 
 // ══════════════════════════════════════════════════════════
 //  Types
@@ -19,7 +20,7 @@ export interface PaymentMethod { id?: string | number; name: string; category: s
 export interface Transaction { id?: string | number; subtotal: number; discountType: string | null; discountValue: number; discountAmount: number; taxAndService?: number; taxAmount?: number; adminFee?: number; total: number; paymentMethodId: string | number; paymentAmount: number; payments?: any[]; change: number; profit: number; date: Date | string; receiptNumber: string; status: 'lunas' | 'belum lunas' | 'batal' | 'partial' | string; cashierName?: string; orderNumber?: string; customerName?: string; tableNumber?: string; remarks?: string; openedAt?: Date | string; closedAt?: Date | string; outletId?: string | number; outletName?: string; source?: 'self_order' | string; kitchenStatus?: string | null; whatsapp?: string | null; paymentChannel?: 'kasir' | 'manual' | 'online'; }
 export interface TransactionItemRecord { id?: string | number; transactionId: string | number; productId: string | number; productName: string; quantity: number; price: number; hpp: number; discountType: string | null; discountValue: number; discountAmount: number; subtotal: number; selectedVariants?: any[]; notes?: string; }
 export interface Brand { id?: string | number; name: string; code?: string; color?: string; isActive?: boolean; }
-export interface Outlet { id?: string | number; brandId?: string | null; name: string; code?: string; address?: string; phone?: string; isActive?: boolean; qrisString?: string; qrisProvider?: string; qrisAccountName?: string; createdAt?: string; kitchenEnabled?: boolean; selfOrderEnabled?: boolean; selfOrderOpen?: boolean; tables?: string[]; tableAreas?: string[]; deliveryMode?: 'diantar' | 'ambil'; splitBillEnabled?: boolean; askWhatsapp?: boolean; selfOrderTheme?: string; }
+export interface Outlet { id?: string | number; brandId?: string | null; name: string; code?: string; address?: string; phone?: string; isActive?: boolean; qrisString?: string; qrisProvider?: string; qrisAccountName?: string; createdAt?: string; kitchenEnabled?: boolean; selfOrderEnabled?: boolean; selfOrderOpen?: boolean; tables?: string[]; tableAreas?: string[]; deliveryMode?: 'diantar' | 'ambil'; splitBillEnabled?: boolean; selfOrderTheme?: string; }
 export interface StockSessionItem { productId: string | number; productName: string; sku?: string; unit?: string; openingStock: number; closingStock?: number | null; soldQty?: number; stockInQty?: number; stockOutQty?: number; diff?: number; }
 export interface StockSession { id?: string | number; outletId: string | number; outletName?: string; date: string; status: 'open' | 'closed'; openedAt: string; closedAt?: string; openedBy?: string; closedBy?: string; items: StockSessionItem[]; notes?: string; }
 export interface StoreSettings { id?: string | number; storeName: string; address: string; phone: string; receiptFooter: string; receiptFooterImg?: string; onboardingDone: boolean; themeColor?: string; logo?: string; tables?: string[]; enableTax?: boolean; taxPercentage?: number; enableAdminFee?: boolean; adminFeeValue?: number; customerUrl?: string; }
@@ -50,10 +51,9 @@ const TABLE_MAP: Record<string, string> = {
 };
 
 /** Data milik outlet: akun kasir hanya memuat outlet yang sedang dibuka. */
-const OUTLET_TABLES = new Set(['expenses', 'stock_ins', 'stock_outs', 'outlets']);
+const OUTLET_TABLES = new Set(['expenses', 'stock_ins', 'stock_outs']);
 
-const inScope = (tableName: string, scope: string | null) => (row: any): boolean =>
-  !scope || !OUTLET_TABLES.has(tableName) || String(tableName === 'outlets' ? row.id : row.outlet_id) === scope;
+const tableOf = (name: string) => TABLE_MAP[name] ?? name;
 
 // ── Converters ────────────────────────────────────────────────
 const mapSnakeToCamel = (obj: any): any => {
@@ -88,375 +88,69 @@ export const fromDb = mapSnakeToCamel;
 export const toDb = mapCamelToSnake;
 
 // ══════════════════════════════════════════════════════════
-//  IndexedDB Local Cache System for 100% Offline Autonomy
+//  Membaca data
 // ══════════════════════════════════════════════════════════
 
-const CACHE_DB_NAME = 'MooraLocalCacheDB';
-const CACHE_DB_VERSION = 4;
-
-function openCacheDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(CACHE_DB_NAME, CACHE_DB_VERSION);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    request.onupgradeneeded = (event) => {
-      const db = request.result;
-      const tables = Object.values(TABLE_MAP);
-      tables.forEach(tableName => {
-        if (!db.objectStoreNames.contains(tableName)) {
-          db.createObjectStore(tableName, { keyPath: 'id' });
-        }
-      });
-    };
-  });
+/** Isi koleksi yang selalu terbaru. Tanpa internet, isinya dari penyimpanan perangkat. */
+export function useDbQuery<T = any>(name: string): T[] {
+  return useDbTable<T>(name).rows;
 }
 
-export async function getLocalCache(tableName: string): Promise<any[]> {
-  try {
-    const db = await openCacheDB();
-    const transaction = db.transaction(tableName, 'readonly');
-    const store = transaction.objectStore(tableName);
-    return new Promise((resolve, reject) => {
-      const request = store.getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
-    });
-  } catch (e) {
-    console.error(`[LocalCache] Failed to read cache for ${tableName}:`, e);
-    return [];
-  }
-}
-
-async function writeLocalCache(tableName: string, data: any[]): Promise<void> {
-  try {
-    const queue = await OfflineQueueService.getQueue();
-    const pendingInsertOrUpdateIds = new Set(
-      queue
-        .filter(item => item.tableName === tableName && (item.type === 'insert' || item.type === 'update'))
-        .map(item => String(item.recordId))
-    );
-    const pendingDeleteIds = new Set(
-      queue
-        .filter(item => item.tableName === tableName && item.type === 'delete')
-        .map(item => String(item.recordId))
-    );
-
-    const db = await openCacheDB();
-    const transaction = db.transaction(tableName, 'readwrite');
-    const store = transaction.objectStore(tableName);
-
-    // Get current cache entries
-    const allCached: any[] = await new Promise((resolve, reject) => {
-      const request = store.getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
-    });
-
-    const newDataIds = new Set(data.map(item => String(item.id)));
-
-    // 1. Delete items from cache if they are NOT in the new Firestore data AND NOT pending in the offline queue (as insert/update)
-    for (const cachedItem of allCached) {
-      if (cachedItem && cachedItem.id) {
-        const cachedIdStr = String(cachedItem.id);
-        if (!newDataIds.has(cachedIdStr) && !pendingInsertOrUpdateIds.has(cachedIdStr)) {
-          store.delete(cachedItem.id);
-        }
-      }
-    }
-
-    // 2. Put all new items from Firestore
-    // EXCEPT if they are pending delete in the offline queue,
-    // or if they have a pending update/insert (preserving local unsynced edits)
-    for (const item of data) {
-      if (item && item.id) {
-        const itemIdStr = String(item.id);
-        if (pendingDeleteIds.has(itemIdStr)) {
-          continue;
-        }
-        if (pendingInsertOrUpdateIds.has(itemIdStr)) {
-          continue;
-        }
-        store.put(item);
-      }
-    }
-    await new Promise<void>((resolve, reject) => {
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-  } catch (e) {
-    console.error(`[LocalCache] Failed to write cache for ${tableName}:`, e);
-  }
-}
-
-async function writeLocalCacheItem(tableName: string, item: any): Promise<void> {
-  try {
-    const db = await openCacheDB();
-    const transaction = db.transaction(tableName, 'readwrite');
-    const store = transaction.objectStore(tableName);
-    if (item && item.id) {
-      await new Promise<void>((resolve, reject) => {
-        const request = store.put(item);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error);
-      });
-    }
-  } catch (e) {
-    console.error(`[LocalCache] Failed to write item to cache for ${tableName}:`, e);
-  }
-}
-
-async function getLocalCacheItem(tableName: string, id: string): Promise<any | null> {
-  try {
-    const db = await openCacheDB();
-    const transaction = db.transaction(tableName, 'readonly');
-    const store = transaction.objectStore(tableName);
-    return new Promise((resolve, reject) => {
-      const request = store.get(id);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error);
-    });
-  } catch (e) {
-    console.error(`[LocalCache] Failed to read item ${id} from cache for ${tableName}:`, e);
-    return null;
-  }
-}
-
-async function deleteLocalCacheItem(tableName: string, id: string): Promise<void> {
-  try {
-    const db = await openCacheDB();
-    const transaction = db.transaction(tableName, 'readwrite');
-    const store = transaction.objectStore(tableName);
-    await new Promise<void>((resolve, reject) => {
-      const request = store.delete(id);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-    await new Promise<void>((resolve, reject) => {
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-  } catch (e) {
-    console.error(`[LocalCache] Failed to delete item from cache for ${tableName}:`, e);
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-//  useDbQuery — Offline-First with IndexedDB & Real-time Sync
-//  Strategi hemat cost:
-//  - REALTIME collections (transactions, storeSettings): onSnapshot selalu aktif
-//  - STATIC collections (products, categories, dll): snapshot sekali, cache 5 menit
-// ══════════════════════════════════════════════════════════
-
-/** Collections yang HARUS realtime (pesanan aktif, dll) */
-const REALTIME_COLLECTIONS = new Set([
-  'transactions',
-  'store_settings',
-  'payment_methods',
-  'outlets',
-  'brands',
-]);
-
-/** Waktu cache untuk non-realtime collections (ms) */
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit
-
-/** In-memory TTL store untuk tahu kapan terakhir fetch Firestore */
-const lastFirestoreFetch: Record<string, number> = {};
-
-export function useDbQuery<T = any>(tableCamelCase: string): T[] {
-  const tableName = TABLE_MAP[tableCamelCase] || tableCamelCase;
-  const [data, setData] = useState<T[]>([]);
-  const isRealtime = REALTIME_COLLECTIONS.has(tableName);
+export function useDbTable<T = any>(name: string): { rows: T[]; loading: boolean } {
+  const table = tableOf(name);
   const scope = useOutletScope();
+  const outletId = scope && OUTLET_TABLES.has(table) ? scope : null;
+  const key = liveKey(table, outletId);
+  const subscribe = useCallback((listener: () => void) => watch(table, outletId, mapSnakeToCamel, listener), [table, outletId]);
+  const all = useSyncExternalStore(subscribe, () => liveRows(key));
+  const ready = useSyncExternalStore(subscribe, () => liveReady(key));
+  // Kasir hanya melihat outlet yang sedang dibuka.
+  const rows = useMemo(() => (scope && table === 'outlets' ? all.filter(o => String(o.id) === scope) : all), [all, scope, table]);
+  return { rows: rows as T[], loading: !ready };
+}
 
-  useEffect(() => {
-    let mounted = true;
-    const visible = inScope(tableName, scope);
-    const source = scope && OUTLET_TABLES.has(tableName) && tableName !== 'outlets'
-      ? query(collection(firestoreDb, tableName), where('outlet_id', '==', scope))
-      : collection(firestoreDb, tableName);
-    const fetchKey = `${tableName}|${source.type === 'query' ? scope : ''}`;
-
-    // 1. Tampilkan data dari cache lokal IndexedDB terlebih dahulu (instan/luring)
-    getLocalCache(tableName).then(cachedData => {
-      if (mounted && cachedData && cachedData.length > 0) {
-        setData(mapSnakeToCamel(cachedData.filter(visible)) as T[]);
-      }
-    });
-
-    let unsubscribe = () => {};
-
-    if (isRealtime) {
-      // 2a. Koleksi REALTIME: Berlangganan ke Firestore snapshot
-      unsubscribe = onSnapshot(
-        source,
-        async (snapshot) => {
-          const docsData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-          lastFirestoreFetch[fetchKey] = Date.now();
-          await writeLocalCache(tableName, docsData).catch(console.error);
-          const updatedCachedData = await getLocalCache(tableName);
-          if (mounted) {
-            setData(mapSnakeToCamel(updatedCachedData.filter(visible)) as T[]);
-          }
-        },
-        (error) => {
-          if (import.meta.env.DEV) {
-            console.warn(`[useDbQuery] Firestore snapshot error for ${tableName}:`, error);
-          }
-        }
-      );
-    } else {
-      // 2b. Koleksi STATIS: Hanya fetch dari Firestore jika cache TTL kedaluwarsa atau belum pernah fetch
-      const now = Date.now();
-      const lastFetch = lastFirestoreFetch[fetchKey] || 0;
-      
-      if (now - lastFetch > CACHE_TTL_MS) {
-        getDocs(source).then(snapshot => {
-          const docsData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-          lastFirestoreFetch[fetchKey] = Date.now();
-          writeLocalCache(tableName, docsData).then(async () => {
-            const updatedCachedData = await getLocalCache(tableName);
-            if (mounted) {
-              setData(mapSnakeToCamel(updatedCachedData.filter(visible)) as T[]);
-            }
-          }).catch(console.error);
-        }).catch(error => {
-          if (import.meta.env.DEV) {
-            console.warn(`[useDbQuery] Firestore getDocs error for ${tableName}:`, error);
-          }
-        });
-      }
-    }
-
-    // 3. Listener custom untuk pembaruan lokal saat luring (offline write)
-    const handleLocalUpdate = async () => {
-      const cachedData = await getLocalCache(tableName);
-      if (mounted) {
-        setData(mapSnakeToCamel(cachedData.filter(visible)) as T[]);
-      }
-    };
-
-    window.addEventListener(`local-update-${tableName}`, handleLocalUpdate);
-
-    return () => {
-      mounted = false;
-      unsubscribe();
-      window.removeEventListener(`local-update-${tableName}`, handleLocalUpdate);
-    };
-  }, [tableName, isRealtime, scope]);
-
-  return data;
+/** Sekali baca, untuk impor dan ekspor. */
+export async function dbFetch<T = any>(name: string): Promise<T[]> {
+  const snap = await getDocs(collection(db, tableOf(name)));
+  return snap.docs.map(d => mapSnakeToCamel({ ...d.data(), id: d.id }) as T);
 }
 
 // ══════════════════════════════════════════════════════════
-//  CRUD helpers — Offline-First with Immediate Local Execution
+//  Menulis data. Aman tanpa internet: Firestore mengantre dan mengirimnya sendiri.
 // ══════════════════════════════════════════════════════════
 
-/** Ditolak aturan database: antrean offline tidak akan pernah berhasil, jadi perubahan lokal dibatalkan. */
-async function undoIfDenied(err: any, tableName: string, id: string, before: any): Promise<void> {
-  if (err?.code !== 'permission-denied') return;
-  if (before) await writeLocalCacheItem(tableName, before); else await deleteLocalCacheItem(tableName, id);
-  window.dispatchEvent(new CustomEvent(`local-update-${tableName}`));
-  throw new Error('Akses ditolak. Akun ini tidak memiliki izin untuk menyimpan data ini.');
+export async function dbInsert(name: string, data: any): Promise<string> {
+  const id = data?.id ? String(data.id) : crypto.randomUUID();
+  await settle(setDoc(doc(db, tableOf(name), id), { ...mapCamelToSnake(data), id }));
+  return id;
 }
 
-/** Insert satu record, kembalikan ID record baru secara instan */
-export async function dbInsert(tableCamelCase: string, data: any): Promise<string> {
-  const tableName = TABLE_MAP[tableCamelCase] || tableCamelCase;
-  const snakeData = mapCamelToSnake(data);
-  const docId = data?.id ? String(data.id) : String(Date.now() + Math.floor(Math.random() * 1000));
-  const record = { ...snakeData, id: docId };
-
-  // Tulis ke cache IndexedDB lokal secara instan
-  await writeLocalCacheItem(tableName, record);
-  // Picu event update lokal agar UI langsung memperbarui datanya (misal: Riwayat)
-  window.dispatchEvent(new CustomEvent(`local-update-${tableName}`));
-
-  const online = await OfflineQueueService.isOnline();
-  if (!online) {
-    // Simpan ke antrean sinkronisasi luring
-    await OfflineQueueService.enqueue('insert', tableName, docId, record);
-  } else {
-    const docRef = doc(firestoreDb, tableName, docId);
-    await setDoc(docRef, record).catch(async (err) => {
-      await undoIfDenied(err, tableName, docId, null);
-      console.warn("[dbInsert] Gagal menulis ke cloud Firestore, dialihkan ke antrean offline:", err);
-      await OfflineQueueService.enqueue('insert', tableName, docId, record);
-    });
+export async function dbUpdate(name: string, id: number | string, data: any): Promise<void> {
+  const table = tableOf(name);
+  const patch = mapCamelToSnake(data);
+  // Stok dikirim sebagai selisih supaya penjualan dari perangkat lain tidak tertimpa.
+  if (table === 'products' && typeof patch.stock === 'number') {
+    const known = liveDoc(table, String(id));
+    if (known) patch.stock = increment(patch.stock - (Number(known.stock) || 0));
   }
-
-  return docId;
+  await settle(updateDoc(doc(db, table, String(id)), patch));
 }
 
-/** Update record berdasarkan ID */
-export async function dbUpdate(tableCamelCase: string, id: number | string, data: any): Promise<void> {
-  const tableName = TABLE_MAP[tableCamelCase] || tableCamelCase;
-  const snakeData = mapCamelToSnake(data);
-
-  // Ambil data lama dari cache lokal untuk digabungkan agar properti lain tidak terhapus
-  const existing = await getLocalCacheItem(tableName, String(id));
-  const record = { ...(existing || {}), ...snakeData, id: String(id) };
-
-  // Perbarui cache IndexedDB lokal secara instan
-  await writeLocalCacheItem(tableName, record);
-  window.dispatchEvent(new CustomEvent(`local-update-${tableName}`));
-
-  const online = await OfflineQueueService.isOnline();
-  if (!online) {
-    const queueData = { ...snakeData };
-    if (tableName === 'products' && 'stock' in snakeData) {
-      const oldStock = existing?.stock !== undefined ? Number(existing.stock) : 0;
-      const newStock = Number(snakeData.stock);
-      queueData.stock_delta = newStock - oldStock;
-      delete queueData.stock;
-    }
-    await OfflineQueueService.enqueue('update', tableName, String(id), queueData);
-  } else {
-    const docRef = doc(firestoreDb, tableName, String(id));
-    const updateData = { ...snakeData };
-    if (tableName === 'products' && 'stock' in snakeData) {
-      const oldStock = existing?.stock !== undefined ? Number(existing.stock) : 0;
-      const newStock = Number(snakeData.stock);
-      const delta = newStock - oldStock;
-      updateData.stock = increment(delta);
-    }
-    await updateDoc(docRef, updateData).catch(async (err) => {
-      await undoIfDenied(err, tableName, String(id), existing);
-      console.warn("[dbUpdate] Gagal update ke cloud Firestore, dialihkan ke antrean offline:", err);
-      const queueData = { ...snakeData };
-      if (tableName === 'products' && 'stock' in snakeData) {
-        const oldStock = existing?.stock !== undefined ? Number(existing.stock) : 0;
-        const newStock = Number(snakeData.stock);
-        queueData.stock_delta = newStock - oldStock;
-        delete queueData.stock;
-      }
-      await OfflineQueueService.enqueue('update', tableName, String(id), queueData);
-    });
-  }
+export async function dbDelete(name: string, id: number | string): Promise<void> {
+  await settle(deleteDoc(doc(db, tableOf(name), String(id))));
 }
 
-/** Hard delete record berdasarkan ID */
-export async function dbDelete(tableCamelCase: string, id: number | string): Promise<void> {
-  const tableName = TABLE_MAP[tableCamelCase] || tableCamelCase;
-
-  const existing = await getLocalCacheItem(tableName, String(id));
-  // Hapus dari cache IndexedDB lokal secara instan
-  await deleteLocalCacheItem(tableName, String(id));
-  window.dispatchEvent(new CustomEvent(`local-update-${tableName}`));
-
-  const online = await OfflineQueueService.isOnline();
-  if (!online) {
-    await OfflineQueueService.enqueue('delete', tableName, String(id), null);
-  } else {
-    const docRef = doc(firestoreDb, tableName, String(id));
-    await deleteDoc(docRef).catch(async (err) => {
-      await undoIfDenied(err, tableName, String(id), existing);
-      console.warn("[dbDelete] Gagal menghapus di cloud Firestore, dialihkan ke antrean offline:", err);
-      await OfflineQueueService.enqueue('delete', tableName, String(id), null);
-    });
+/** Banyak perubahan dalam kelompok kecil. Tiap kelompok masuk semua atau gagal semua. */
+export async function dbWriteMany(name: string, changes: { id?: string | number; data: any; create?: boolean }[]): Promise<void> {
+  const table = tableOf(name);
+  for (let i = 0; i < changes.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const { id, data, create } of changes.slice(i, i + 400)) {
+      const key = id ? String(id) : crypto.randomUUID();
+      const ref = doc(db, table, key);
+      if (create || !id) batch.set(ref, { ...mapCamelToSnake(data), id: key }); else batch.update(ref, mapCamelToSnake(data));
+    }
+    await settle(batch.commit());
   }
 }
 
@@ -464,105 +158,23 @@ export async function dbDelete(tableCamelCase: string, id: number | string): Pro
 export const dbUploadFile = uploadToCloudinary;
 
 // ══════════════════════════════════════════════════════════
-//  Pagination — Transaction History with Offline Fallback
+//  Riwayat transaksi, dimuat bertahap
 // ══════════════════════════════════════════════════════════
-// Pagination relies on the types and helpers imported from 'firebase/firestore' at the top of the file.
 
-export function usePaginatedTransactions(limitCount: number = 20) {
+export function usePaginatedTransactions(step = 20) {
+  const scope = useOutletScope();
+  const [count, setCount] = useState(step);
   const [data, setData] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-
-  const loadMore = async (reset: boolean = false) => {
-    if (loading || (!hasMore && !reset)) return;
-    setLoading(true);
-    try {
-      const online = await OfflineQueueService.isOnline();
-      if (!online) {
-        // Mode Offline: ambil semua transaksi dari cache lokal IndexedDB, urutkan tanggal desc
-        const cachedTransactions = await getLocalCache('transactions');
-        const sorted = cachedTransactions.sort((a: any, b: any) => {
-          return new Date(b.date).getTime() - new Date(a.date).getTime();
-        });
-        const camelData = mapSnakeToCamel(sorted) as Transaction[];
-        setData(camelData);
-        setHasMore(false);
-        setLoading(false);
-        return;
-      }
-
-      const outlet = outletScope();
-      const colRef = outlet
-        ? query(collection(firestoreDb, 'transactions'), where('outlet_id', '==', outlet))
-        : collection(firestoreDb, 'transactions');
-      let q = query(colRef, orderBy('date', 'desc'), dbLimit(limitCount));
-      
-      if (!reset && lastDoc) {
-        q = query(colRef, orderBy('date', 'desc'), dbStartAfter(lastDoc), dbLimit(limitCount));
-      }
-      
-      const snapshot = await getDocs(q);
-      if (snapshot.empty) {
-        setHasMore(false);
-      } else {
-        const docsData = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        const camelData = mapSnakeToCamel(docsData) as Transaction[];
-        setData(prev => reset ? camelData : [...prev, ...camelData]);
-        setLastDoc(snapshot.docs[snapshot.docs.length - 1]);
-        if (snapshot.docs.length < limitCount) setHasMore(false);
-      }
-    } catch (err) {
-      console.error('Error fetching paginated transactions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadMore(true);
-  }, []); // Initial load
+    setLoading(true);
+    const source = query(collection(db, 'transactions'), ...(scope ? [where('outlet_id', '==', scope)] : []), orderBy('date', 'desc'), limit(count));
+    return onSnapshot(source, snap => {
+      setData(snap.docs.map(d => mapSnakeToCamel({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }) as Transaction));
+      setLoading(false);
+    }, error => { console.error('[riwayat]', error.message); setLoading(false); });
+  }, [scope, count]);
 
-  const refresh = () => {
-    setHasMore(true);
-    loadMore(true);
-  };
-
-  return { data, loading, hasMore, loadMore, refresh };
-}
-
-/** Update beberapa record sekaligus (batch) untuk sort order */
-export async function dbBatchUpdateSortOrder(tableCamelCase: string, updates: { id: string | number; sortOrder: number }[]): Promise<void> {
-  const tableName = TABLE_MAP[tableCamelCase] || tableCamelCase;
-  
-  // 1. Perbarui cache IndexedDB lokal secara instan untuk semua item
-  for (const u of updates) {
-    const existing = await getLocalCacheItem(tableName, String(u.id));
-    const record = { ...(existing || {}), sort_order: u.sortOrder, id: String(u.id) };
-    await writeLocalCacheItem(tableName, record);
-  }
-  window.dispatchEvent(new CustomEvent(`local-update-${tableName}`));
-
-  // 2. Kirim batch ke Firestore
-  const online = await OfflineQueueService.isOnline();
-  if (!online) {
-    // Jika offline, masukkan masing-masing ke antrean offline
-    for (const u of updates) {
-      await OfflineQueueService.enqueue('update', tableName, String(u.id), { sort_order: u.sortOrder });
-    }
-  } else {
-    // Jika online, gunakan writeBatch
-    const batch = writeBatch(firestoreDb);
-    for (const u of updates) {
-      const docRef = doc(firestoreDb, tableName, String(u.id));
-      batch.update(docRef, { sort_order: u.sortOrder });
-    }
-    
-    await batch.commit().catch(async (err) => {
-      console.warn("[dbBatchUpdateSortOrder] Gagal update ke cloud Firestore, dialihkan ke antrean offline:", err);
-      for (const u of updates) {
-        await OfflineQueueService.enqueue('update', tableName, String(u.id), { sort_order: u.sortOrder });
-      }
-    });
-  }
+  return { data, loading, hasMore: data.length >= count, loadMore: () => setCount(n => n + step) };
 }

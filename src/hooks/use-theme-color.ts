@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useDbQuery, dbUpdate, getLocalCache, type StoreSettings } from './db-hooks';
+import { useDbQuery, dbFetch, dbUpdate, type StoreSettings } from './db-hooks';
 import { useAppConfig } from '@/lib/app-config';
 import { applyNativeTheme } from '@/lib/native';
 
@@ -52,6 +52,6 @@ export function useThemeColor() {
 }
 
 export async function setThemeColor(hue: string) {
-  const [settings] = await getLocalCache('store_settings');
+  const [settings] = await dbFetch<StoreSettings>('storeSettings');
   if (settings?.id) await dbUpdate('store_settings', settings.id, { themeColor: hue });
 }

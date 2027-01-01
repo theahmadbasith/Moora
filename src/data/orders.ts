@@ -5,6 +5,7 @@ import { jakartaDate } from '@/domain/dates';
 import { outletProductId } from '@/domain/menu';
 import { SELF_ORDER } from '@/domain/kitchen';
 import { stockDeltas, type StockLine } from '@/domain/order';
+import { settle, type WriteResult } from './sync';
 
 type OrderStatus = 'belum lunas' | 'lunas' | 'batal';
 
@@ -36,8 +37,6 @@ export interface OrderDoc {
   items: OrderItem[];
   [field: string]: unknown;
 }
-
-export type CommitResult = 'saved' | 'queued';
 
 const lines = (order?: OrderDoc): StockLine[] =>
   !order || order.status === 'batal'
@@ -103,37 +102,14 @@ export function buildOrderBatch(db: Firestore, { order, previous, usesOutletStoc
   return { batch, next };
 }
 
-const QUEUED_AFTER_MS = 4000;
-
-/**
- * Tanpa koneksi, Firestore menyimpan batch di perangkat dan mengirimnya nanti,
- * tetapi promise-nya baru selesai saat terkirim. Kasir tidak boleh ikut menunggu.
- */
+/** Tanpa koneksi pesanan tetap tersimpan di perangkat, jadi kasir tidak menunggu server. */
 export async function saveOrder(
   db: Firestore,
   input: SaveOrderInput,
   onRejected: (order: OrderDoc, error: unknown) => void,
-): Promise<{ order: OrderDoc; result: CommitResult }> {
+): Promise<{ order: OrderDoc; result: WriteResult }> {
   const { batch, next } = buildOrderBatch(db, input);
-  let queued = false;
-  const commit = batch.commit().then(
-    (): CommitResult => 'saved',
-    (error): CommitResult => {
-      // Sudah dilaporkan tersimpan ke kasir, jadi penolakan harus dicatat, bukan dibuang.
-      if (queued) { onRejected(next, error); return 'queued'; }
-      throw error;
-    },
-  );
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const waited = new Promise<CommitResult>(resolve => {
-    timer = setTimeout(() => { queued = true; resolve('queued'); }, offline ? 0 : QUEUED_AFTER_MS);
-  });
-  try {
-    return { order: next, result: await Promise.race([commit, waited]) };
-  } finally {
-    clearTimeout(timer);
-  }
+  return { order: next, result: await settle(batch.commit(), error => onRejected(next, error)) };
 }
 
 export function voidOrder(

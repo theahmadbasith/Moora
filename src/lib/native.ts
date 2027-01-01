@@ -232,18 +232,3 @@ export async function openExternal(url: string): Promise<void> {
   if (isTauri()) await (await import('@tauri-apps/plugin-opener')).openUrl(url);
   else window.open(url, '_blank', 'noopener');
 }
-
-// ---- Network ----
-export async function getNetworkStatus(): Promise<{ connected: boolean; connectionType: string }> {
-  const w = window as any;
-  if (isAndroid() && w.MooraNative?.getNetworkStatus) {
-    try {
-      const raw = w.MooraNative.getNetworkStatus();
-      return typeof raw === 'string' ? JSON.parse(raw) : raw;
-    } catch {}
-  }
-  if (typeof navigator !== 'undefined') {
-    return { connected: navigator.onLine, connectionType: navigator.onLine ? 'wifi' : 'none' };
-  }
-  return { connected: true, connectionType: 'unknown' };
-}

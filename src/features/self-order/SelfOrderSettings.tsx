@@ -102,7 +102,6 @@ const MODES = [
 
 const TOGGLES = [
   { key: 'selfOrderOpen', label: 'Terima pesanan', note: 'Matikan saat tutup atau terlalu ramai. Menu tetap bisa dilihat.', on: (o: Outlet) => o.selfOrderOpen !== false },
-  { key: 'askWhatsapp', label: 'Minta nomor WhatsApp', note: 'Pelanggan bisa diberi tahu saat pesanannya siap.', on: (o: Outlet) => o.askWhatsapp === true },
   { key: 'splitBillEnabled', label: 'Split bill', note: 'Satu tagihan bisa dibagi ke beberapa orang.', on: (o: Outlet) => o.splitBillEnabled !== false },
 ] as const;
 

@@ -1,6 +1,6 @@
 import { hasNativeBridge, scanNative } from '@/lib/native-bridge';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { useDbQuery, dbInsert, dbUpdate, dbDelete, dbBatchUpdateSortOrder } from '@/hooks/db-hooks';
+import { useDbQuery, dbInsert, dbUpdate, dbDelete, dbWriteMany } from '@/hooks/db-hooks';
 import type { PaymentMethod } from '@/hooks/db-hooks';
 import { Section, SettingCard } from '@/features/settings/Settings';
 import MidtransKeyCard from './MidtransKeyCard';
@@ -99,11 +99,11 @@ export default function PaymentMethodsTab({ hasEditAccess }: { hasEditAccess: bo
       // Update sortOrder for all items in batch
       const updates = newOrder.map((pm, index) => ({
         id: pm.id!,
-        sortOrder: index
+        data: { sortOrder: index },
       }));
       
       try {
-        await dbBatchUpdateSortOrder('paymentMethods', updates);
+        await dbWriteMany('paymentMethods', updates);
       } catch (err: any) {
         toast.error('Gagal menyimpan urutan: ' + err.message);
       }

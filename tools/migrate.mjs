@@ -57,7 +57,7 @@ if (!outlet) {
     qris_string: qris?.qris_string ?? '', qris_account_name: qris?.account_name ?? '', qris_provider: 'manual', created_at: now, updated_at: now,
     kitchen_enabled: store.enable_kitchen === true, self_order_enabled: !!store.customer_url, self_order_open: true,
     tables: store.tables ?? [], table_areas: store.table_areas ?? [], delivery_mode: store.delivery_mode === 'ambil' ? 'ambil' : 'diantar',
-    split_bill_enabled: store.enable_split_bill !== false, ask_whatsapp: store.enable_whatsapp_notification === true, self_order_theme: store.self_order_theme || 'standar',
+    split_bill_enabled: store.enable_split_bill !== false, self_order_theme: store.self_order_theme || 'standar',
   });
 }
 const outletId = outlet.ref.id;
