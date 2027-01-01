@@ -172,6 +172,7 @@ await step('geser urutan dan nomor WhatsApp self order', async () => {
   await go('/admin/settings?tab=pembayaran');
   const rows = page.locator('[data-urut]');
   const names = () => rows.locator('p.font-semibold').allTextContents();
+  await rows.nth(1).waitFor();
   const before = await names();
   const from = await rows.nth(0).locator('[aria-hidden=true]').first().boundingBox();
   const to = await rows.nth(1).boundingBox();
@@ -203,6 +204,15 @@ await step('label barcode', async () => {
   await shot('barcode');
 });
 
+await step('beranda', async () => {
+  await go('/admin');
+  await page.getByRole('navigation', { name: 'Akses cepat' }).getByRole('link', { name: 'Kasir' }).waitFor();
+  await button('30 hari').click();
+  await shot('beranda');
+  await page.getByRole('link', { name: /Lunas/ }).first().scrollIntoViewIfNeeded();
+  await shot('beranda-terbaru');
+});
+
 await step('laporan dan Excel', async () => {
   await go('/admin/reports');
   await button('30 hari').click();
@@ -211,10 +221,12 @@ await step('laporan dan Excel', async () => {
   await page.getByRole('group', { name: 'Isi grafik' }).getByRole('button', { name: 'Kategori' }).click();
   await button('Grafik garis').click();
   await page.getByText('Lima kategori teratas').waitFor();
+  await page.getByText('Lihat sebagai tabel').scrollIntoViewIfNeeded();
   await shot('laporan-garis');
   await page.getByRole('heading', { name: 'Laba rugi' }).waitFor();
   await button('Cetak atau bagikan').click();
-  await dialog().locator('svg[aria-label="Lima kategori teratas"]').waitFor();
+  await dialog().locator('svg[aria-label="Lima kategori teratas"]').scrollIntoViewIfNeeded();
+  await shot('laporan-kertas');
   await page.getByText('Ubah pesan WhatsApp').click();
   await page.getByLabel('Pesan WhatsApp', { exact: true }).fill('Laporan untuk pemilik');
   const file = page.waitForEvent('download');
@@ -271,7 +283,8 @@ await step('tampilan struk', async () => {
 await step('produk dari Excel dan cadangan', async () => {
   await go('/admin/settings?tab=data');
   const csv = 'Nama Produk,Kategori,Harga Jual,HPP,Stok,Satuan\nTeh Impor,Non Kopi,"12.000",4000,30,cup\nSalah Harga,Kopi,mahal,,,\n';
-  await page.locator('input[accept*=".csv"]').setInputFiles({ name: 'produk.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.locator('input[accept*=".csv"]:enabled').waitFor({ state: 'attached' });
+  await page.locator('input[accept*=".csv"]:enabled').setInputFiles({ name: 'produk.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByText(/Salah Harga.*tidak terbaca/).waitFor();
   await shot('impor-produk');
   await button('Simpan 1 produk').click();

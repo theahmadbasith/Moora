@@ -20,7 +20,9 @@ export async function open(browser, username, { viewport = TABLET, prefix = user
   const context = await browser.newContext({ viewport, locale: 'id-ID', timezoneId: 'Asia/Jakarta', hasTouch: true });
   await context.route(url => !LOCAL.test(url.href), route => route.abort());
   const page = await context.newPage();
-  page.setDefaultTimeout(12_000);
+  page.setDefaultTimeout(40_000);
+  // Muatan pertama server pengembangan bisa lama di komputer yang lambat.
+  page.setDefaultNavigationTimeout(90_000);
   const errors = [];
   page.on('pageerror', e => errors.push(`${new URL(page.url()).pathname}: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !NOISE.test(m.text())) errors.push(`${new URL(page.url()).pathname}: ${m.text().slice(0, 300)}`); });

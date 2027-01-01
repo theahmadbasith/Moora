@@ -5,14 +5,16 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { planImport, type ImportPlan } from '@/domain/product-import';
 import ProductImport from '@/features/settings/components/ProductImport';
-import { useDbQuery, type Category, type Product } from '@/hooks/db-hooks';
+import { useDbTable, type Category, type Product } from '@/hooks/db-hooks';
 import { exportAllDataToJSON, importAllDataFromJSON } from '@/lib/backup-utils';
 import { readTable, saveProductTemplate } from '@/lib/excel-utils';
 import { saveFile } from '@/lib/native';
 
 export default function DataBackupTab({ hasEditAccess }: { hasEditAccess: boolean }) {
-  const categories = useDbQuery<Category>('categories');
-  const products = useDbQuery<Product>('products');
+  const { rows: categories, loading: noCategories } = useDbTable<Category>('categories');
+  const { rows: products, loading: noProducts } = useDbTable<Product>('products');
+  // Berkas yang diperiksa sebelum daftar termuat akan dianggap berisi produk baru semua.
+  const loading = noCategories || noProducts;
   const [busy, setBusy] = useState('');
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [backup, setBackup] = useState<File | null>(null);
@@ -24,7 +26,7 @@ export default function DataBackupTab({ hasEditAccess }: { hasEditAccess: boolea
   const row = (title: string, note: string, children: React.ReactNode) => <div className="flex flex-wrap items-center gap-3 p-4"><div className="min-w-56 flex-1"><h3 className="font-medium">{title}</h3><p className="text-sm text-muted-foreground">{note}</p></div>{children}</div>;
   const action = (name: string, Icon: typeof Download, work: () => Promise<unknown>) => <Button variant="outline" className="h-12" disabled={!!busy} onClick={() => void run(name, work)}>{busy === name ? <Loader2 className="animate-spin" /> : <Icon />}{name}</Button>;
   const pick = (name: string, Icon: typeof Download, accept: string, onPick: (file: File) => void) => (
-    <Button asChild variant="outline" className="h-12"><label className="cursor-pointer has-[:disabled]:opacity-50">{busy === name ? <Loader2 className="animate-spin" /> : <Icon />}{name}<input type="file" accept={accept} disabled={!!busy} className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onPick(file); }} /></label></Button>
+    <Button asChild variant="outline" className="h-12"><label className="cursor-pointer has-[:disabled]:opacity-50">{busy === name ? <Loader2 className="animate-spin" /> : <Icon />}{name}<input type="file" accept={accept} disabled={!!busy || loading} className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onPick(file); }} /></label></Button>
   );
 
   return (
