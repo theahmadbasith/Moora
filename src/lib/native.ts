@@ -86,7 +86,9 @@ export function initNativeShell(onBack: () => boolean) {
 
 /** Warna ikon status bar dan navbar mengikuti tema aplikasi. */
 export function applyNativeTheme(dark: boolean) {
-  android()?.setSystemBars?.(JSON.stringify({ dark }));
+  // Layar pembuka berlatar biru, jadi ikon bilah sistem tetap terang sampai ditutup.
+  const booting = !!document.getElementById('boot');
+  android()?.setSystemBars?.(JSON.stringify({ dark: dark || booting }));
 }
 
 // ---- Haptics ----

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="moora_background">#F6FAFF</color>
-    <color name="moora_icon">#0983FC</color>
+    <color name="moora_splash_background">#1668DC</color>
     <style name="Theme.Moora.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/moora_background</item>
+        <item name="windowSplashScreenBackground">@color/moora_splash_background</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/moora_splash</item>
         <item name="postSplashScreenTheme">@style/Theme.Moora</item>
     </style>

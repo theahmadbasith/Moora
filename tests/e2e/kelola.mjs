@@ -685,5 +685,21 @@ await step('printer', async () => {
   await shot('printer');
 });
 
+await step('tombol pasang web', async () => {
+  await go('/admin/settings?tab=tentang');
+  const card = page.getByRole('region', { name: 'Pasang Moora POS' });
+  assert.equal(await card.count(), 0, 'tanpa tawaran browser tidak tampil');
+  await page.evaluate(() => {
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    offer.prompt = async () => undefined;
+    offer.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(offer);
+  });
+  await card.waitFor();
+  await shot('pasang-web');
+  await button('Pasang di perangkat ini').click();
+  await card.waitFor({ state: 'detached' });
+});
+
 await browser.close();
 report(errors);

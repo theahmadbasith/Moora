@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SelectBox } from '@/components/ui/select-box';
 import { deviceCode, QUEUE_LETTERS, setQueueLetter } from '@/lib/device-code';
+import { isInstalled } from '@/lib/install';
 import { getPlatform, isNative } from '@/lib/native';
 import { useSync } from '@/data/sync';
 import { cn } from '@/lib/utils';
@@ -42,7 +43,14 @@ export default function DiagnosticsPanel() {
     .join(', ');
   const rows: [string, string, boolean?][] = [
     ['Jenis', NAMES[getPlatform()] ?? getPlatform()],
-    ['Dipakai sebagai', isNative() ? 'Aplikasi terpasang' : 'Halaman web'],
+    [
+      'Dipakai sebagai',
+      isNative()
+        ? 'Aplikasi terpasang'
+        : isInstalled()
+          ? 'Web yang dipasang'
+          : 'Halaman web',
+    ],
     ['Kode perangkat', code],
     ['Internet', online ? 'Tersambung' : 'Terputus', !online],
     [

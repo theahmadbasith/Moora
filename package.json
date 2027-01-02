@@ -22,6 +22,7 @@
     "tauri:android:build:debug": "node tools/patch-android-native.mjs && tauri android build --debug --apk --target aarch64",
     "data:migrate": "node tools/migrate.mjs",
     "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore,auth --project demo-moora 'MOORA_E2E=${MOORA_E2E:-tests/e2e/tur.mjs} node tools/dev-local.mjs'",
+    "test:web": "node tests/e2e/web.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

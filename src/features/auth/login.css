@@ -51,7 +51,25 @@
   border-color: rgb(148 163 184 / 0.08);
   background: hsl(var(--primary) / 0.05);
 }
-.login-ornament svg {
+.login-ornament .infinity {
+  position: absolute;
+  top: 50%;
+  left: 40%;
+  width: min(1080px, 78vw, 132vh);
+  fill: hsl(var(--primary) / 0.07);
+  transform: translate(-50%, -50%);
+}
+.dark .login-ornament .infinity {
+  fill: rgb(148 163 184 / 0.07);
+}
+/* Di layar sempit lambangnya melewati tepi, supaya tetap terbaca di belakang kartu. */
+@media (max-width: 1023px) {
+  .login-ornament .infinity {
+    left: 50%;
+    width: min(165vw, 1080px);
+  }
+}
+.login-ornament .ground {
   position: absolute;
   inset: auto 0 0;
   width: 100%;

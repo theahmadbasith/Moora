@@ -39,6 +39,34 @@ const webApi = (): Plugin => ({
   },
 });
 
+/** Gambar pratinjau link harus memakai alamat lengkap, karena WhatsApp mengabaikan alamat relatif. */
+const linkPreview = (env: Record<string, string>): Plugin => ({
+  name: 'pratinjau-link',
+  transformIndexHtml(html) {
+    const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+    const origin = env.VITE_APP_URL || (host ? `https://${host}` : '');
+    return html.replaceAll('%ALAMAT%', origin.replace(/\/+$/, ''));
+  },
+});
+
+/** Daftar berkas aplikasi untuk disimpan service worker, supaya versi web tetap terbuka tanpa internet. */
+const offlineFiles = (): Plugin => ({
+  name: 'berkas-offline',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    const files = Object.keys(bundle)
+      .filter(
+        (name) => /\.(js|css)$/.test(name) || /public-sans.*woff2$/.test(name),
+      )
+      .map((name) => `/${name}`);
+    this.emitFile({
+      type: 'asset',
+      fileName: 'aset.json',
+      source: JSON.stringify(files),
+    });
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   return {
@@ -49,7 +77,16 @@ export default defineConfig(({ mode }) => {
         overlay: false,
       },
     },
-    plugins: [nodePolyfills(), react(), webApi()].filter(Boolean),
+    plugins: [
+      nodePolyfills(),
+      react(),
+      webApi(),
+      linkPreview({
+        ...loadEnv(mode, process.cwd(), ''),
+        ...process.env,
+      } as Record<string, string>),
+      offlineFiles(),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

@@ -2,6 +2,7 @@ import { version } from '../../../../package.json';
 import { Button } from '@/components/ui/button';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import DiagnosticsPanel from '@/features/settings/components/DiagnosticsPanel';
+import InstallCard from '@/features/settings/components/InstallCard';
 import UpdateCard from '@/features/settings/components/UpdateCard';
 import { openExternal } from '@/lib/native';
 
@@ -27,6 +28,7 @@ export default function AboutTab() {
             </p>
           </div>
         </section>
+        <InstallCard />
         <UpdateCard />
         <section className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
           <h3 className="font-semibold">Butuh bantuan?</h3>

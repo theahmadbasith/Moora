@@ -82,8 +82,9 @@ export default function PriceRules() {
     <div className="space-y-4 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">
-          Harga berganti sendiri di layar kasir sesuai jamnya. Self order dan
-          ojek online tetap memakai harga biasa.
+          Harga berganti sendiri sesuai jamnya di layar kasir
+          {outlets.some((o) => o.selfOrderEnabled) && ' dan menu self order'}.
+          Pesanan ojek online tetap memakai harganya sendiri.
         </p>
         {edit && (
           <Button

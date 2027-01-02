@@ -29,6 +29,10 @@ const FEATURES = [
   [ChartLine, 'Laporan penjualan'],
 ] as const;
 
+/** Dua huruf o di logo Moora, menyambung seperti lambang tak terhingga. */
+const INFINITY =
+  'M677 89C648 55 607 35 561 35C480 35 414 101 414 183C414 264 480 330 561 330C622 330 660 306 693 263C715 235 735 202 754 169L737 158Q731 151 740 147L819 112Q829 109 828 119L826 207Q825 217 817 212L797 199C777 232 755 265 728 290C755 315 791 330 829 330C911 330 977 264 977 183C977 101 911 35 829 35C767 35 722 66 693 115C652 185 620 251 561 251C523 251 492 220 492 182C492 144 523 113 561 113C591 113 616 132 629 162L677 89Z';
+
 export default function Login() {
   const t = useT();
   const navigate = useNavigate();
@@ -72,7 +76,14 @@ export default function Login() {
         <span />
         <span />
         <span />
-        <svg viewBox="0 0 1440 160" preserveAspectRatio="none">
+        <svg className="infinity" viewBox="414 35 563 295">
+          <path d={INFINITY} />
+        </svg>
+        <svg
+          className="ground"
+          viewBox="0 0 1440 160"
+          preserveAspectRatio="none"
+        >
           <path
             className="wave"
             d="M0 8C230 14 330 118 700 120S1180 96 1440 152V160H0Z"

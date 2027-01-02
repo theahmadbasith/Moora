@@ -52,6 +52,13 @@ jobs:
         run: |
           if grep -rlE 'Mid-server-[A-Za-z0-9]{8}|PRIVATE KEY-----|private_key_id' dist; then echo "::error::Ada kunci rahasia di bundel"; exit 1; fi
 
+      - name: Versi web bisa dipasang dan terbuka tanpa internet
+        if: matrix.perintah == 'build'
+        run: npm run test:web
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.perintah == 'build'
+        with: { name: layar-web, path: hasil-e2e, retention-days: 7, if-no-files-found: ignore }
+
   aturan:
     name: Hak akses database
     runs-on: ubuntu-24.04
