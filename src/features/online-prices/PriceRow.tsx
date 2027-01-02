@@ -89,12 +89,12 @@ export default function PriceRow({
         />
         {active && (
           <>
-            <label className="relative col-span-2 md:col-span-1">
-              <span className="sr-only">Harga {product.name}</span>
+            <div className="relative col-span-2 md:col-span-1">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                 Rp
               </span>
               <Input
+                aria-label={`Harga ${product.name}`}
                 inputMode="numeric"
                 autoComplete="off"
                 className="h-12 pl-9 text-base font-semibold tabular-nums"
@@ -105,7 +105,7 @@ export default function PriceRow({
                   onChange({ price: digits(event.target.value) || null })
                 }
               />
-            </label>
+            </div>
             <p className="text-right text-[13px] leading-snug text-muted-foreground max-md:min-w-24">
               Diterima <b className="tabular-nums">{rp(received)}</b>
               <span
