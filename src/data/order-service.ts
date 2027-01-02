@@ -16,7 +16,7 @@ import { jakartaDate } from '@/domain/dates';
 import { buildReceiptNumber } from '@/domain/order';
 import { nextStage, SELF_ORDER } from '@/domain/kitchen';
 import { queueNumber } from '@/domain/service-mode';
-import { selfOrderUrl } from '@/domain/tables';
+import { tellCustomer } from './customer-notice';
 import { saveOrder, voidOrder, type OrderDoc, type OrderItem } from './orders';
 import { fetchLegacyItems, rawOrders } from './use-orders';
 
@@ -155,25 +155,12 @@ export async function updateOrder(
     },
     keepRejected,
   );
+  if (previous.source === SELF_ORDER) tellCustomer(String(id), 'batal');
   return order;
 }
 
-/** Meminta server self order mengabari pelanggan. Server memeriksa sendiri bahwa pesanannya memang siap. */
-async function tellCustomer(id: string) {
-  try {
-    const store = (
-      await getDocs(query(collection(db, 'store_settings'), limit(1)))
-    ).docs[0]?.data();
-    const url = new URL('/api/ready', selfOrderUrl(store?.customer_url, ''));
-    await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id }),
-    });
-  } catch (e) {
-    console.warn('[self order] kabar ke pelanggan gagal:', e);
-  }
-}
+/** Tahap dapur yang dikabarkan ke pelanggan self order. Sama dengan shared/notice.ts di SelfOrder. */
+const TOLD_STAGES = new Set(['dimasak', 'siap']);
 
 /** Memajukan pesanan satu tahap di dapur, atau langsung ke tahap tertentu. */
 export async function advanceOrder(id: string | number, to?: string) {
@@ -184,8 +171,8 @@ export async function advanceOrder(id: string | number, to?: string) {
     kitchen_status: stage,
     kitchen_at: new Date().toISOString(),
   });
-  if (stage === 'siap' && previous.source === SELF_ORDER)
-    void tellCustomer(String(id));
+  if (previous.source === SELF_ORDER && TOLD_STAGES.has(stage))
+    tellCustomer(String(id), stage);
   return stage;
 }
 

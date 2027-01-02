@@ -5,10 +5,11 @@ import { ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import { Segmented } from '@/components/ui/segmented';
 import { EmptyState } from '@/components/ui/surface';
+import { tellCustomer } from '@/data/customer-notice';
 import { advanceOrder, cancelOrder, updateOrder } from '@/data/order-service';
 import { useModuleAccess } from '@/data/features';
 import { useOrderItems, useOrders } from '@/data/use-orders';
-import { isInProgress } from '@/domain/kitchen';
+import { isInProgress, SELF_ORDER } from '@/domain/kitchen';
 import { paymentState, type PaymentEntry } from '@/domain/payment';
 import {
   fromDb,
@@ -140,6 +141,7 @@ export default function ActiveOrders() {
           : {}),
       });
       setPaying(null);
+      if (settled && b.source === SELF_ORDER) tellCustomer(String(b.id), 'lunas');
       if (settled)
         setDone({ transaction: fromDb(saved) as Transaction, items: rows });
       else toast.success(`Sisa ${rp(state.remaining)} disimpan.`);

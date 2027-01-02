@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
+import { startCustomerNotices } from '@/data/customer-notice';
 import { startSyncWatch } from '@/data/sync';
 import { useOrders } from '@/data/use-orders';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
@@ -54,6 +55,7 @@ export default function AppLayout() {
   // Layar dapur tidak boleh padam walau pilihan perangkatnya otomatis.
   useScreenAwake(config.screen === 'on' || pathname === '/admin/kitchen');
   useEffect(startSyncWatch, []);
+  useEffect(startCustomerNotices, []);
   useWidgetSync(orders);
   useEffect(() => {
     if (!updateTarget()) return;

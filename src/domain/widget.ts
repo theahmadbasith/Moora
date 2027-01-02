@@ -77,7 +77,7 @@ export function widgetColors(hue: string, look: WidgetLook): WidgetColors {
       chip: hslToHex([h, Math.min(s, 62), Math.min(l, 28) + 10]),
       icon: '#ffffff',
       text: '#ffffff',
-      soft: hslToHex([h, 40, 90]),
+      soft: hslToHex([h, 45, 93]),
     };
   if (look === 'gelap')
     return {
