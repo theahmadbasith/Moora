@@ -51,6 +51,11 @@ export const inRange = (
   const day = jakartaDate(time);
   return day >= from && day <= to;
 };
+/** Satu bulan penuh sebelum bulan ini, dipakai untuk menyetor pajak. */
+function lastMonth(today: string): Range {
+  const to = addDays(`${today.slice(0, 8)}01`, -1);
+  return { from: `${to.slice(0, 8)}01`, to };
+}
 /** Rentang siap pakai, dihitung dari tanggal WIB. */
 export const presets = (
   today = jakartaDate(),
@@ -63,6 +68,7 @@ export const presets = (
   { label: '7 hari', range: { from: addDays(today, -6), to: today } },
   { label: '30 hari', range: { from: addDays(today, -29), to: today } },
   { label: 'Bulan ini', range: { from: `${today.slice(0, 8)}01`, to: today } },
+  { label: 'Bulan lalu', range: lastMonth(today) },
 ];
 
 export interface ReportSale extends Sale {
@@ -96,12 +102,12 @@ interface Names {
     name: string;
   }[];
 }
-type Head = Pick<ReportDoc, 'place'> & Range;
+export type Head = Pick<ReportDoc, 'place'> & Range;
 
 /** Bagian dari keseluruhan dalam persen, satu angka di belakang koma. */
-const share = (part: number, whole: number) =>
+export const share = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 1000) / 10 : 0;
-const sum = <T>(rows: T[], pick: (r: T) => number | undefined) =>
+export const sum = <T>(rows: T[], pick: (r: T) => number | undefined) =>
   rows.reduce((n, r) => n + (Number(pick(r)) || 0), 0);
 
 export function salesReport(

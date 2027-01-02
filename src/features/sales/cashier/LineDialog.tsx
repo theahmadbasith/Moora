@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { lineTotal, type CartVariant } from '@/domain/cart';
-import { markedUp } from '@/domain/channels';
+import { extraPrice, menuPrice } from '@/domain/channels';
 import type { Product } from '@/hooks/db-hooks';
 import { digits, rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -37,7 +37,7 @@ export default function LineDialog({
   line?: Line;
   onClose: () => void;
 }) {
-  const { add, replace, remove, markup } = useCashier();
+  const { add, replace, remove, prices } = useCashier();
   const [qty, setQty] = useState(line?.qty ?? 1);
   const [variants, setVariants] = useState<CartVariant[]>(line?.variants ?? []);
   const [notes, setNotes] = useState(line?.notes ?? '');
@@ -49,6 +49,16 @@ export default function LineDialog({
   const missing = groups.find(
     (g) => g.required && !variants.some((v) => v.groupName === g.name),
   );
+
+  const optionPrice = (
+    groupName: string,
+    option: { name: string; price: number },
+  ) =>
+    extraPrice(
+      product.id,
+      { groupName, optionName: option.name, price: option.price },
+      prices,
+    );
 
   const draft: Omit<Line, 'key'> = {
     product,
@@ -98,7 +108,7 @@ export default function LineDialog({
           <DialogDescription>
             {line?.locked
               ? `${rp(product.price)}, harga saat pesanan dibuat`
-              : rp(markedUp(product.price, markup))}
+              : rp(menuPrice(product, prices))}
             {line &&
               variants.length > 0 &&
               line.locked &&
@@ -134,9 +144,9 @@ export default function LineDialog({
                       )}
                     >
                       <span>{o.name}</span>
-                      {o.price > 0 && (
+                      {optionPrice(g.name, o) > 0 && (
                         <span className="shrink-0 text-xs">
-                          +{rp(markedUp(o.price, markup))}
+                          +{rp(optionPrice(g.name, o))}
                         </span>
                       )}
                     </button>
@@ -237,7 +247,7 @@ export default function LineDialog({
             <span className="truncate">
               {missing
                 ? `Pilih ${missing.name}`
-                : `${line ? 'Simpan' : 'Tambah'} ${rp(lineTotal({ ...draft, key: '' }, markup))}`}
+                : `${line ? 'Simpan' : 'Tambah'} ${rp(lineTotal({ ...draft, key: '' }, prices))}`}
             </span>
           </Button>
         </div>

@@ -45,7 +45,11 @@ export const EN: Record<string, string> = {
   'Kelola akun dan hak akses tiap outlet':
     'Manage accounts and access for each outlet',
   'Catat biaya operasional': 'Record operating costs',
-  'Laba, penjualan, dan pergerakan stok': 'Profit, sales, and stock movement',
+  'Penjualan, pajak, ojek online, promo, dan stok':
+    'Sales, tax, delivery apps, promos, and stock',
+  'Harga Ojek Online': 'Delivery App Prices',
+  'Harga tiap menu di GoFood, GrabFood, dan ShopeeFood':
+    'Item prices on GoFood, GrabFood, and ShopeeFood',
   'Toko, fitur outlet, struk, printer, dan pembayaran':
     'Store, outlet features, receipts, printers, and payments',
   Dapur: 'Kitchen',

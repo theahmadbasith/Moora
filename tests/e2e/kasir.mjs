@@ -166,6 +166,9 @@ try {
   await step('pesanan GoFood', async () => {
     await cart.getByRole('radio', { name: 'Ojek online' }).click();
     await cart.getByLabel(/Nomor pesanan/).fill('F-1234');
+    // Harga khusus dipakai, dan menu yang tidak dijual di GoFood tidak tampil.
+    await page.locator('[data-product="latte"]').getByText('28.000').waitFor();
+    assert.equal(await page.locator('[data-product="cookies"]').count(), 0);
     await pick('americano');
     await shot('gofood');
     await button(/^Simpan GoFood/, cart).click();

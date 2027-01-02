@@ -231,6 +231,9 @@ async function modals(prefix, viewport, dark) {
   await modal('/admin/outlets', /^Atur /, 'outlet');
   for (const path of [
     '/admin/reports',
+    '/admin/reports?tab=tax',
+    '/admin/reports?tab=online',
+    '/admin/online-prices',
     '/admin/analysis',
     '/admin/analysis?tab=produk',
     '/admin/analysis?tab=outlet',

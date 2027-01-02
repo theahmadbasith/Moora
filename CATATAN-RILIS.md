@@ -11,6 +11,9 @@ Setiap bagian ditampilkan di aplikasi pada Pengaturan, Tentang. Tulis untuk pemi
 - Rute ke outlet dengan panduan belokan di dalam aplikasi
 - Pencarian tempat selagi mengetik, dan posisi GPS yang lebih teliti
 - Halaman Analisa Laporan: waktu ramai tiap menu dan outlet, menu yang naik dan turun, dan perputaran stok
+- Harga Ojek Online: harga tiap menu dan varian di GoFood, GrabFood, dan ShopeeFood, lengkap dengan perkiraan untung setelah komisi
+- Laporan baru: pajak dengan DPP dan rincian transaksi, pencairan ojek online, dan promo
+- Grafik garis melengkung di Beranda dan semua laporan
 - Laporan menampilkan diagram laba, metode pembayaran, dan pengeluaran
 - Layar dapur menampilkan jumlah tiap menu yang harus dimasak
 - Pelanggan self order dikabari saat dibayar, dimasak, siap, dan dibatalkan, dengan pengirim cadangan

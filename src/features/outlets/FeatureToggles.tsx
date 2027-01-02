@@ -129,7 +129,8 @@ export default function FeatureToggles({
         <legend className="text-sm font-semibold">Ojek online</legend>
         <p className="text-sm text-muted-foreground">
           Kasir mencatat pesanan dari aplikasi di sini. Harga dinaikkan otomatis
-          dan potongan aplikasi mengurangi laba.
+          dan potongan aplikasi mengurangi laba. Harga tiap menu bisa diatur
+          sendiri di menu Harga Ojek Online.
         </p>
         {(Object.keys(CHANNELS) as ChannelId[]).map((channel) => {
           const s = channelSetting(v.channels, channel);

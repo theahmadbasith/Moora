@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import HourHeatmap from '@/components/charts/HourHeatmap';
 import ColumnChart from '@/components/charts/ColumnChart';
+import TrendChart from '@/components/charts/TrendChart';
 import { Segmented } from '@/components/ui/segmented';
 import { SelectBox } from '@/components/ui/select-box';
 import { SectionCard } from '@/components/ui/surface';
@@ -48,6 +49,8 @@ export default function TimeAnalysis({
     () => timeNotes(busyBy(sales, items, 'transaksi'), range, products),
     [sales, items, range, products],
   );
+  const hours = hourChart(busy, measure);
+  const week = weekdayChart(busy, range, measure);
   const format = (value: number): string =>
     measure === 'penjualan'
       ? rp(value)
@@ -85,13 +88,12 @@ export default function TimeAnalysis({
         />
       </SectionCard>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        {[hourChart(busy, measure), weekdayChart(busy, range, measure)].map(
-          (chart) => (
-            <SectionCard key={chart.title} title={chart.title}>
-              <ColumnChart chart={chart} empty={EMPTY} format={format} />
-            </SectionCard>
-          ),
-        )}
+        <SectionCard title={hours.title}>
+          <TrendChart chart={hours} empty={EMPTY} />
+        </SectionCard>
+        <SectionCard title={week.title}>
+          <ColumnChart chart={week} empty={EMPTY} format={format} />
+        </SectionCard>
       </div>
     </ReportView>
   );

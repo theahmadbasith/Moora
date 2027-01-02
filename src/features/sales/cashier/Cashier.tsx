@@ -154,7 +154,7 @@ function Till() {
             key: l.key,
             name: l.product.name,
             qty: l.qty,
-            total: lineTotal(l, c.markup),
+            total: lineTotal(l, c.prices),
           }))}
           onPayments={(payments) => c.patch({ payments })}
           onClose={() => setPaying(false)}

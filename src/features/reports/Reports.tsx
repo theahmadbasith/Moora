@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
+  Bike,
   Boxes,
   ChartNoAxesCombined,
   ChevronRight,
+  Percent,
   Receipt,
+  Ticket,
 } from 'lucide-react';
 import DonutChart from '@/components/charts/DonutChart';
 import ProfitFlow from '@/components/charts/ProfitFlow';
@@ -51,11 +54,15 @@ import {
   type Product,
 } from '@/hooks/db-hooks';
 import { cn } from '@/lib/utils';
+import { ChannelReport, PromoReport, TaxReport } from './MoreReports';
 import ReportFrame, { type View } from './ReportFrame';
 import ReportView from './ReportView';
 
 const TABS = [
   { value: 'sales', label: 'Penjualan', icon: <Receipt /> },
+  { value: 'tax', label: 'Pajak', icon: <Percent /> },
+  { value: 'online', label: 'Ojek online', icon: <Bike /> },
+  { value: 'promo', label: 'Promo', icon: <Ticket /> },
   { value: 'stock', label: 'Stok', icon: <Boxes /> },
 ] as const;
 const VIEWS = [
@@ -76,9 +83,20 @@ export default function Reports() {
   if (moved) return <Navigate to={`/admin/analysis?tab=${moved}`} replace />;
   return (
     <ReportFrame label="Jenis laporan" tabs={TABS}>
-      {(tab, view) =>
-        tab === 'sales' ? <Sales {...view} /> : <Stock {...view} />
-      }
+      {(tab, view) => {
+        switch (tab) {
+          case 'tax':
+            return <TaxReport {...view} />;
+          case 'online':
+            return <ChannelReport {...view} />;
+          case 'promo':
+            return <PromoReport {...view} />;
+          case 'stock':
+            return <Stock {...view} />;
+          default:
+            return <Sales {...view} />;
+        }
+      }}
     </ReportFrame>
   );
 }
@@ -275,7 +293,6 @@ function Sales({ range, outletId, place, outlets }: View) {
           key={`${by}${days === 1}`}
           chart={chart}
           loading={loading}
-          start={days === 1 ? 'batang' : 'garis'}
         />
       </SectionCard>
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -316,11 +333,7 @@ function Sales({ range, outletId, place, outlets }: View) {
             title={flow.title}
             className={cn(byOutlet.length > 1 && 'lg:col-span-2')}
           >
-            <TrendChart
-              chart={flow}
-              loading={loading}
-              start={days === 1 ? 'batang' : 'garis'}
-            />
+            <TrendChart chart={flow} loading={loading} />
           </SectionCard>
         )}
       </div>

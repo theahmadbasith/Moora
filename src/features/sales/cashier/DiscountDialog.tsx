@@ -22,7 +22,7 @@ import { ownColor } from '@/features/sales/vouchers/voucher-text';
 import { useCashier } from './use-cashier';
 
 export default function DiscountDialog({ onClose }: { onClose: () => void }) {
-  const { draft, patch, totals, applyVoucher, markup } = useCashier();
+  const { draft, patch, totals, applyVoucher, prices } = useCashier();
   const vouchers = useDbQuery<Voucher>('vouchers');
   const manual = draft.voucherCode ? null : draft.discount;
   const [type, setType] = useState<DiscountType>(manual?.type ?? 'nominal');
@@ -32,7 +32,7 @@ export default function DiscountDialog({ onClose }: { onClose: () => void }) {
   const use = (voucher: string) => {
     if (applyVoucher(voucher)) onClose();
   };
-  const cut = orderDiscount(draft.lines, { type, value }, markup);
+  const cut = orderDiscount(draft.lines, { type, value }, prices);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

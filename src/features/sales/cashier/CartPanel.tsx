@@ -55,7 +55,8 @@ export default function CartPanel({
     tables,
     bills,
     taxRate,
-    markup,
+    prices,
+    store,
     step,
     clear,
     busy,
@@ -291,10 +292,10 @@ export default function CartPanel({
                 </span>
               )}
               <span className="mt-0.5 block text-sm font-semibold tabular-nums text-primary">
-                {rp(lineTotal(l, markup))}
+                {rp(lineTotal(l, prices))}
                 {l.discountType && (
                   <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    hemat {rp(lineDiscount(l, markup))}
+                    hemat {rp(lineDiscount(l, prices))}
                   </span>
                 )}
               </span>
@@ -360,7 +361,9 @@ export default function CartPanel({
             </div>
             {totals.tax > 0 && (
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">PPN {taxRate}%</dt>
+                <dt className="text-muted-foreground">
+                  {store?.taxName || 'PPN'} {taxRate}%
+                </dt>
                 <dd className="tabular-nums">{rp(totals.tax)}</dd>
               </div>
             )}

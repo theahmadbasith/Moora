@@ -15,6 +15,7 @@ import { FileButton } from '@/components/ui/file-button';
 import InstagramIcon from '@/components/ui/InstagramIcon';
 import { instagramName } from '@/domain/social';
 import { Input } from '@/components/ui/input';
+import { SelectBox } from '@/components/ui/select-box';
 import { SectionCard } from '@/components/ui/surface';
 import { Textarea } from '@/components/ui/textarea';
 import PhotoCropModal from '@/components/photo/PhotoCropModal';
@@ -26,6 +27,7 @@ import {
   useDbQuery,
   type StoreSettings,
 } from '@/hooks/db-hooks';
+import { TAX_NAMES } from '@/domain/tax-report';
 import { THEME_COLORS, triple } from '@/domain/theme';
 import { setThemeColor } from '@/hooks/use-theme-color';
 import { compressImage } from '@/lib/image-utils';
@@ -103,6 +105,7 @@ function StoreForm({ settings }: { settings?: StoreSettings }) {
     logo: settings?.logo ?? '',
     enableTax: !!settings?.enableTax,
     tax: String(settings?.taxPercentage || ''),
+    taxName: settings?.taxName || 'PPN',
   }));
   const { selfOrder } = useOutletFeatures();
   const set = (part: Partial<typeof f>) => setF((was) => ({ ...was, ...part }));
@@ -134,6 +137,7 @@ function StoreForm({ settings }: { settings?: StoreSettings }) {
         logo: logo || null,
         enableTax: f.enableTax,
         taxPercentage,
+        taxName: f.taxName,
       };
       await (settings?.id
         ? dbUpdate('storeSettings', settings.id, data)
@@ -256,6 +260,22 @@ function StoreForm({ settings }: { settings?: StoreSettings }) {
           checked={f.enableTax}
           onChange={(enableTax) => set({ enableTax })}
         />
+        {f.enableTax && (
+          <Field label="Nama pajak di struk dan laporan" htmlFor="nama-pajak">
+            <SelectBox
+              id="nama-pajak"
+              label="Nama pajak"
+              value={f.taxName}
+              onChange={(taxName) => set({ taxName })}
+              options={[...TAX_NAMES]}
+              className="sm:max-w-60"
+            />
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Kafe dan restoran umumnya memungut PBJT, dulu PB1, untuk
+              pemerintah daerah.
+            </p>
+          </Field>
+        )}
         {f.enableTax && (
           <Field label="Besar pajak (%)" htmlFor="toko-pajak">
             <Input

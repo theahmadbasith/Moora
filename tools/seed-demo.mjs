@@ -58,7 +58,15 @@ export function demoData(now = Date.now()) {
       latitude: -7.4706,
       longitude: 110.2178,
       channels: {
-        gofood: { enabled: true, markup: 20, commission: 20 },
+        gofood: {
+          enabled: true,
+          markup: 20,
+          commission: 20,
+          items: [
+            { id: 'latte', price: 28000 },
+            { id: 'cookies', off: true },
+          ],
+        },
         grabfood: { enabled: true, markup: 20, commission: 18 },
       },
     },
@@ -354,12 +362,24 @@ export function demoData(now = Date.now()) {
         track_stock: true,
       };
     });
-    const total = items.reduce((s, i) => s + i.subtotal, 0);
-    const profit = items.reduce(
-      (s, i) => s + i.subtotal - i.hpp * i.quantity,
-      0,
-    );
-    const method = ['tunai', 'qris', 'bca'][n % 3];
+    const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
+    const channel =
+      outlet === 'pusat' && n % 5 === 0
+        ? n % 2
+          ? 'grabfood'
+          : 'gofood'
+        : null;
+    const discount = !channel && n % 6 === 1 ? 5000 : 0;
+    const tax = channel ? 0 : Math.round((subtotal - discount) / 10);
+    const commission = channel ? Math.round(subtotal / 5) : 0;
+    const total = subtotal - discount + tax;
+    const profit =
+      items.reduce((s, i) => s + i.subtotal - i.hpp * i.quantity, 0) -
+      discount -
+      commission;
+    const method = channel
+      ? `channel:${channel}`
+      : ['tunai', 'qris', 'bca'][n % 3];
     const date = new Date(at).toISOString();
     const status = n % 14 === 13 ? 'batal' : 'lunas';
     const business = day(at);
@@ -371,22 +391,29 @@ export function demoData(now = Date.now()) {
       revision: 1,
       status,
       total,
-      subtotal: total,
+      subtotal,
+      tax_amount: tax,
+      channel,
+      channel_ref: channel ? `F-${1000 + n}` : null,
+      channel_commission: commission,
       profit,
       date,
       closed_at: date,
       receipt_number: `${seed[`outlets/${outlet}`].code}-${business.replaceAll('-', '').slice(2)}-DEMO-${String(n + 1).padStart(4, '0')}`,
       items,
-      discount_type: null,
-      discount_value: 0,
-      discount_amount: 0,
+      discount_type: discount ? 'nominal' : null,
+      discount_value: discount,
+      discount_amount: discount,
+      voucher_code: discount && n % 4 ? 'KOPI5' : null,
       payment_method_id: method,
       payment_amount: total,
       change: 0,
       payments: [
         {
           method_id: method,
-          method_name: seed[`payment_methods/${method}`].name,
+          method_name: channel
+            ? { gofood: 'GoFood', grabfood: 'GrabFood' }[channel]
+            : seed[`payment_methods/${method}`].name,
           amount: total,
           date,
         },

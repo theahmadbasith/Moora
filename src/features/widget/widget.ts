@@ -56,6 +56,7 @@ const SHORT: Record<string, string> = {
   '/admin/expenses': 'Biaya',
   '/admin/reports': 'Laporan',
   '/admin/analysis': 'Analisa',
+  '/admin/online-prices': 'Harga Ojol',
 };
 export const shortLabel = (item: Pick<NavItem, 'path' | 'label'>): string =>
   SHORT[item.path] ?? item.label;

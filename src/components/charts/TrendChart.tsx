@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChartArea, ChartColumn, Table2 } from 'lucide-react';
+import { ChartColumn, ChartSpline, Table2 } from 'lucide-react';
 import {
   Area,
   Bar,
@@ -30,8 +30,8 @@ export function shortNumber(value: number): string {
 const TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 type Kind = 'batang' | 'garis' | 'tabel';
 const KINDS = [
+  ['garis', ChartSpline, 'Grafik garis'],
   ['batang', ChartColumn, 'Grafik batang'],
-  ['garis', ChartArea, 'Grafik garis'],
   ['tabel', Table2, 'Lihat sebagai tabel'],
 ] as const;
 
@@ -39,7 +39,6 @@ interface Props {
   chart: ChartData;
   loading?: boolean;
   empty?: string;
-  /** Bentuk saat pertama dibuka. */ start?: Kind;
 }
 type Row = { label: string; note?: string; before?: number } & Record<
   string,
@@ -51,10 +50,9 @@ export default function TrendChart({
   chart,
   loading,
   empty = 'Belum ada penjualan di periode ini.',
-  start = 'batang',
 }: Props) {
   const t = useT();
-  const [kind, setKind] = useState<Kind>(start);
+  const [kind, setKind] = useState<Kind>('garis');
   const fade = useId().replace(/:/g, '');
   const { labels, series, notes, before } = chart;
   const text = (value: number): string =>
@@ -201,7 +199,7 @@ export default function TrendChart({
             >
               <defs>
                 <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color(0)} stopOpacity={0.22} />
+                  <stop offset="0%" stopColor={color(0)} stopOpacity={0.3} />
                   <stop offset="100%" stopColor={color(0)} stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -275,6 +273,7 @@ export default function TrendChart({
                   );
                 }}
               />
+              {/* Lengkungnya monoton: melewati setiap angka dan tidak pernah melebihi puncak atau turun di bawah nol. */}
               {series.map((item, index) => {
                 const shared = {
                   dataKey: `s${index}`,
@@ -291,30 +290,39 @@ export default function TrendChart({
                       maxBarSize={28}
                     />
                   );
+                // Satu titik saja tidak membentuk garis, jadi titiknya digambar.
                 const dot =
-                  labels.length <= 10
-                    ? { r: 4, fill: color(index), strokeWidth: 0 }
+                  labels.length === 1
+                    ? { r: 5, fill: color(index), strokeWidth: 0 }
                     : false;
+                const active = {
+                  r: 6,
+                  fill: color(index),
+                  stroke: 'hsl(var(--card))',
+                  strokeWidth: 3,
+                };
                 return many ? (
                   <Line
                     key={item.name}
                     {...shared}
-                    type="linear"
+                    type="monotone"
                     stroke={color(index)}
-                    strokeWidth={2}
+                    strokeWidth={3}
+                    strokeLinecap="round"
                     dot={dot}
-                    activeDot={{ r: 5 }}
+                    activeDot={active}
                   />
                 ) : (
                   <Area
                     key={item.name}
                     {...shared}
-                    type="linear"
+                    type="monotone"
                     stroke={color(index)}
-                    strokeWidth={2}
+                    strokeWidth={3}
+                    strokeLinecap="round"
                     fill={`url(#${fade})`}
                     dot={dot}
-                    activeDot={{ r: 5 }}
+                    activeDot={active}
                   />
                 );
               })}
@@ -322,7 +330,7 @@ export default function TrendChart({
                 <Line
                   dataKey="before"
                   name="Sebelumnya"
-                  type="linear"
+                  type="monotone"
                   stroke="hsl(var(--muted-foreground))"
                   strokeOpacity={0.7}
                   strokeWidth={2}

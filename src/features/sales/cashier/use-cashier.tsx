@@ -45,6 +45,8 @@ import {
   channelMethodId,
   channelName,
   channelSetting,
+  priceList,
+  soldIn,
   commissionOf,
   isChannel,
   type ChannelId,
@@ -190,12 +192,15 @@ function useCashierState() {
   const channel = draft.channel
     ? channelSetting(outlet?.channels, draft.channel)
     : null;
-  const markup = channel?.markup ?? 0;
+  const prices = useMemo(
+    () => priceList(outlet?.channels, draft.channel),
+    [outlet?.channels, draft.channel],
+  );
   const taxRate =
     store?.enableTax && !draft.channel ? Number(store.taxPercentage) || 0 : 0;
   const totals = useMemo(
-    () => cartTotals(draft.lines, draft.discount, taxRate, markup),
-    [draft.lines, draft.discount, taxRate, markup],
+    () => cartTotals(draft.lines, draft.discount, taxRate, prices),
+    [draft.lines, draft.discount, taxRate, prices],
   );
   const count = draft.lines.reduce((n, l) => n + l.qty, 0);
 
@@ -329,6 +334,8 @@ function useCashierState() {
     if (!draft.channel && draft.whatsapp.trim() && !validPhone(draft.whatsapp))
       return 'Nomor WhatsApp pelanggan belum benar.';
     for (const line of draft.lines) {
+      if (!line.locked && !soldIn(line.product.id, prices))
+        return `${line.product.name} tidak dijual di ${channelName(draft.channel)}.`;
       const stock = stockOf(line.product.id!);
       if (qtyOf(draft.lines, line.product.id!) > stock)
         return `Stok ${line.product.name} tinggal ${Math.max(0, stock)}.`;
@@ -341,13 +348,13 @@ function useCashierState() {
       product_id: String(l.product.id),
       product_name: l.product.name,
       quantity: l.qty,
-      price: linePrice(l, markup),
+      price: linePrice(l, prices),
       hpp: Number(l.product.hpp) || 0,
-      subtotal: lineTotal(l, markup),
+      subtotal: lineTotal(l, prices),
       discount_type: l.discountType,
       discount_value: l.discountValue,
-      discount_amount: lineDiscount(l, markup),
-      selected_variants: lineVariants(l, markup),
+      discount_amount: lineDiscount(l, prices),
+      selected_variants: lineVariants(l, prices),
       notes: l.notes || null,
       track_stock: l.product.trackStock !== false,
     }));
@@ -596,7 +603,7 @@ function useCashierState() {
     patch,
     totals,
     count,
-    markup,
+    prices,
     taxRate,
     add,
     replace,

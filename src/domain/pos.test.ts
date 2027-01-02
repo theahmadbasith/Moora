@@ -132,8 +132,11 @@ describe('aplikasi ojek online', () => {
     expect(commissionOf(21600, 20)).toBe(4320);
   });
   it('bill tersimpan memakai harga saat dibuat', () => {
-    expect(lineTotal(line({ variants: besar }), 20)).toBe(27600);
-    expect(lineTotal(line({ variants: besar, locked: true }), 20)).toBe(23000);
+    const naik = { markup: 20, items: new Map() };
+    expect(lineTotal(line({ variants: besar }), naik)).toBe(27600);
+    expect(lineTotal(line({ variants: besar, locked: true }), naik)).toBe(
+      23000,
+    );
   });
   it('hanya aplikasi yang dinyalakan yang muncul', () => {
     expect(

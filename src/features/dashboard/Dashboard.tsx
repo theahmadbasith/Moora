@@ -442,12 +442,7 @@ export default function Dashboard() {
           title={t('Grafik penjualan')}
           note={t(days === 1 ? 'Per jam, WIB' : 'Per hari, WIB')}
         >
-          <TrendChart
-            key={period}
-            chart={chart}
-            loading={loading}
-            start={days === 1 ? 'batang' : 'garis'}
-          />
+          <TrendChart key={period} chart={chart} loading={loading} />
         </SectionCard>
         <SectionCard title={t('Metode pembayaran')}>
           <ShareBar

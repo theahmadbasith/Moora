@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
 import { EmptyState } from '@/components/ui/surface';
-import { markedUp } from '@/domain/channels';
+import { channelName, menuPrice, soldIn } from '@/domain/channels';
 import type { Category, Product } from '@/hooks/db-hooks';
 import { useScanner } from '@/hooks/use-scanner';
 import { rp } from '@/lib/money';
@@ -99,16 +99,21 @@ export default function Catalog({
   scanning: boolean;
 }) {
   const {
-    menu,
+    menu: all,
     menuLoading,
     categories,
-    markup,
+    prices,
     leftOf,
     draft,
     outlet,
     outlets,
     chooseOutlet,
   } = useCashier();
+  // Saat mencatat pesanan ojek online, yang tampil hanya menu yang dijual di aplikasinya.
+  const menu = useMemo(
+    () => all.filter((product) => soldIn(product.id, prices)),
+    [all, prices],
+  );
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [camera, setCamera] = useState(false);
@@ -163,7 +168,10 @@ export default function Catalog({
     if (product) {
       play();
       onPick(product);
-    } else toast.error(`Kode ${code} tidak ada di menu outlet ini.`);
+    } else
+      toast.error(
+        `Kode ${code} tidak ada di menu ${channelName(draft.channel) ?? 'outlet ini'}.`,
+      );
   };
   useScanner(scan, scanning && !camera);
 
@@ -269,7 +277,7 @@ export default function Catalog({
               <Tile
                 key={p.id}
                 product={p}
-                price={markedUp(p.price, markup)}
+                price={menuPrice(p, prices)}
                 category={byId.get(String(p.categoryId))}
                 left={leftOf(p.id!)}
                 qty={draft.lines

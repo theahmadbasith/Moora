@@ -1,5 +1,9 @@
 /** Akun dan outlet. Ditulis langsung ke Firebase; batas hak aksesnya ada di firestore.rules. */
-import type { ChannelSettings } from '@/domain/channels';
+import {
+  channelSetting,
+  type ChannelId,
+  type ChannelSettings,
+} from '@/domain/channels';
 import type { Point } from '@/domain/geo';
 import type { ServiceMode } from '@/domain/service-mode';
 import { createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
@@ -241,6 +245,15 @@ export function saveAccount(input: AccountInput): Promise<{ id: string }> {
   );
 }
 
+/** Harga tiap menu diatur di Harga Ojek Online. Formulir outlet yang lama terbuka tidak boleh menimpanya. */
+const withoutPrices = (channels: ChannelSettings = {}) =>
+  Object.fromEntries(
+    (Object.keys(channels) as ChannelId[]).map((id) => [
+      id,
+      channelSetting(channels, id),
+    ]),
+  );
+
 /** Outlet, akun, dan menunya tersimpan bersama atau tidak sama sekali. */
 export function saveOutlet({
   outlet: o,
@@ -328,7 +341,10 @@ export function saveOutlet({
                 : { self_order_enabled: o.selfOrderEnabled }),
               ...(o.serviceMode === undefined
                 ? {}
-                : { service_mode: o.serviceMode, channels: o.channels ?? {} }),
+                : {
+                    service_mode: o.serviceMode,
+                    channels: withoutPrices(o.channels),
+                  }),
               ...(o.location === undefined
                 ? {}
                 : {

@@ -1,6 +1,7 @@
 import {
   ChartNoAxesCombined,
   Barcode,
+  Bike,
   Boxes,
   ChartColumn,
   Clock,
@@ -159,6 +160,13 @@ export const NAV: NavGroup[] = [
         modules: ['products'],
       },
       {
+        path: '/admin/online-prices',
+        label: 'Harga Ojek Online',
+        note: 'Harga tiap menu di GoFood, GrabFood, dan ShopeeFood',
+        icon: Bike,
+        modules: ['outlets'],
+      },
+      {
         path: '/admin/inventory',
         label: 'Manajemen Stok',
         note: 'Stok masuk, keluar, opname, dan supplier',
@@ -215,7 +223,7 @@ export const NAV: NavGroup[] = [
       {
         path: '/admin/reports',
         label: 'Laporan Bisnis',
-        note: 'Laba, penjualan, dan pergerakan stok',
+        note: 'Penjualan, pajak, ojek online, promo, dan stok',
         icon: FileText,
         modules: ['reports'],
       },

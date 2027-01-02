@@ -196,6 +196,63 @@ await step('produk baru dengan varian', async () => {
   );
 });
 
+await step('harga ojek online', async () => {
+  await go('/admin/online-prices');
+  await pick('Outlet', /Pusat/);
+  await page.getByText('Harga khusus', { exact: true }).waitFor();
+  await shot('harga-gofood');
+  await fits();
+  await page.getByRole('tab', { name: 'ShopeeFood' }).click();
+  await page.getByRole('switch', { name: 'Jual di ShopeeFood' }).click();
+  await page.getByLabel('Komisi aplikasi').fill('20');
+  await button('Atur sekaligus').click();
+  await page.getByLabel('Besar perubahan').fill('25');
+  await shot('atur-sekaligus');
+  await button('Terapkan', dialog()).click();
+  await dialog().waitFor({ state: 'hidden' });
+  await page.getByLabel('Harga Americano', { exact: true }).fill('20000');
+  await page.getByRole('switch', { name: 'Jual Cookies Cokelat' }).click();
+  // Berpindah aplikasi tidak menghilangkan perubahan yang belum disimpan.
+  await page.getByRole('tab', { name: 'GoFood' }).click();
+  await page.getByRole('tab', { name: 'ShopeeFood' }).click();
+  await shot('harga-shopeefood');
+  await button('Simpan').click();
+  await page.getByText('Harga ojek online tersimpan.').waitFor();
+  const outlet = await until('harga aplikasi', async () => {
+    const o = await row('outlets', 'pusat');
+    return o.channels.shopeefood?.items && o;
+  });
+  const { items, ...setting } = outlet.channels.shopeefood;
+  assert.deepEqual(setting, { enabled: true, markup: 0, commission: 20 });
+  const own = (id) => items.find((item) => item.id === id);
+  assert.equal(own('americano').price, 20000);
+  assert.equal(own('latte').price, 27500);
+  assert.equal(own('cookies').off, true);
+  // Harga aplikasi lain tidak tersentuh.
+  assert.equal(outlet.channels.gofood.items[0].price, 28000);
+});
+
+await step('laporan pajak, ojek online, dan promo', async () => {
+  const tab = (name) => page.getByRole('tab', { name }).click();
+  const title = (name) => page.getByRole('heading', { name }).waitFor();
+  await go('/admin/reports');
+  await page.locator('.recharts-area-curve').first().waitFor();
+  await shot('laporan-penjualan');
+  await tab('Pajak');
+  await title('Ringkasan tarif');
+  await page.locator('.recharts-area-curve').first().waitFor();
+  await shot('laporan-pajak');
+  await fits();
+  await tab('Ojek online');
+  await title('Pencairan per hari');
+  await shot('laporan-ojek');
+  await fits();
+  await tab('Promo');
+  await title('Jenis potongan');
+  await shot('laporan-promo');
+  await fits();
+});
+
 await step('analisa laporan', async () => {
   // Tautan lama dari sebelum analisa punya halaman sendiri.
   await go('/admin/reports?tab=menu');

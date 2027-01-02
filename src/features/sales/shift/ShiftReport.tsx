@@ -94,7 +94,9 @@ export default function ShiftReport({
             <Row label="Item terjual" value={s.items} />
             <Row label="Rata-rata" value={rp(s.average)} />
             {s.discount > 0 && <Row label="Potongan" value={rp(s.discount)} />}
-            {s.tax > 0 && <Row label="PPN" value={rp(s.tax)} />}
+            {s.tax > 0 && (
+              <Row label={store?.taxName || 'PPN'} value={rp(s.tax)} />
+            )}
             <Row label="Total" value={rp(s.sales)} bold />
             <Rule />
             <Title>Uang diterima</Title>

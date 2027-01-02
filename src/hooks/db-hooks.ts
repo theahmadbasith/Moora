@@ -225,6 +225,7 @@ export interface StoreSettings {
   tables?: string[];
   enableTax?: boolean;
   taxPercentage?: number;
+  /** Nama pajak di struk dan laporan. */ taxName?: string;
   enableAdminFee?: boolean;
   adminFeeValue?: number;
   customerUrl?: string;

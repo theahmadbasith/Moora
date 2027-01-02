@@ -1,4 +1,9 @@
-import { markedUp } from './channels';
+import {
+  extraPrice,
+  menuPrice,
+  NORMAL_PRICES,
+  type PriceList,
+} from './channels';
 
 export interface CartVariant {
   groupName: string;
@@ -53,25 +58,33 @@ const cut = (amount: number, type: DiscountType | null, value: number) =>
       ? limit(value, amount)
       : 0;
 
-export const linePrice = (line: CartLine, markup = 0) =>
-  line.locked ? line.product.price : markedUp(line.product.price, markup);
-export const lineVariants = (line: CartLine, markup = 0): CartVariant[] =>
+export const linePrice = (line: CartLine, prices: PriceList = NORMAL_PRICES) =>
+  line.locked ? line.product.price : menuPrice(line.product, prices);
+export const lineVariants = (
+  line: CartLine,
+  prices: PriceList = NORMAL_PRICES,
+): CartVariant[] =>
   line.locked
     ? line.variants
-    : line.variants.map((v) => ({ ...v, price: markedUp(v.price, markup) }));
-export const lineGross = (line: CartLine, markup = 0) =>
-  (linePrice(line, markup) +
-    lineVariants(line, markup).reduce((n, v) => n + v.price, 0)) *
+    : line.variants.map((v) => ({
+        ...v,
+        price: extraPrice(line.product.id, v, prices),
+      }));
+export const lineGross = (line: CartLine, prices: PriceList = NORMAL_PRICES) =>
+  (linePrice(line, prices) +
+    lineVariants(line, prices).reduce((n, v) => n + v.price, 0)) *
   line.qty;
-export const lineDiscount = (line: CartLine, markup = 0) =>
-  cut(lineGross(line, markup), line.discountType, line.discountValue);
-export const lineTotal = (line: CartLine, markup = 0) =>
-  lineGross(line, markup) - lineDiscount(line, markup);
+export const lineDiscount = (
+  line: CartLine,
+  prices: PriceList = NORMAL_PRICES,
+) => cut(lineGross(line, prices), line.discountType, line.discountValue);
+export const lineTotal = (line: CartLine, prices: PriceList = NORMAL_PRICES) =>
+  lineGross(line, prices) - lineDiscount(line, prices);
 
 export function orderDiscount(
   lines: CartLine[],
   rule: DiscountRule | null,
-  markup = 0,
+  prices: PriceList = NORMAL_PRICES,
 ): number {
   if (!rule) return 0;
   const only = rule.productIds?.length
@@ -79,9 +92,9 @@ export function orderDiscount(
     : null;
   const base = lines
     .filter((l) => !only || only.has(String(l.product.id)))
-    .reduce((n, l) => n + lineTotal(l, markup), 0);
+    .reduce((n, l) => n + lineTotal(l, prices), 0);
   const spent = rule.minSpend
-    ? lines.reduce((n, l) => n + lineTotal(l, markup), 0)
+    ? lines.reduce((n, l) => n + lineTotal(l, prices), 0)
     : 0;
   if (rule.minSpend && spent < rule.minSpend) return 0;
   const amount = cut(base, rule.type, rule.value);
@@ -101,10 +114,10 @@ export function cartTotals(
   lines: CartLine[],
   rule: DiscountRule | null,
   taxRate = 0,
-  markup = 0,
+  prices: PriceList = NORMAL_PRICES,
 ): Totals {
-  const subtotal = lines.reduce((n, l) => n + lineTotal(l, markup), 0);
-  const discount = orderDiscount(lines, rule, markup);
+  const subtotal = lines.reduce((n, l) => n + lineTotal(l, prices), 0);
+  const discount = orderDiscount(lines, rule, prices);
   const net = subtotal - discount;
   const tax = Math.round((net * Math.max(0, taxRate)) / 100);
   const cost = lines.reduce(
