@@ -1,0 +1,324 @@
+/** Ponsel dengan tema oranye: modal, laci menu, widget, pembaruan, dan rute. Tombol di modal tidak boleh bertumpuk. */
+import { allDocs, launch, open, report, PONSEL, TABLET } from './bantu.mjs';
+
+const FIRESTORE = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-moora/databases/(default)/documents`;
+const OWNER = {
+  Authorization: 'Bearer owner',
+  'Content-Type': 'application/json',
+};
+const set = (path, fields) =>
+  fetch(
+    `${FIRESTORE}/${path}?${Object.keys(fields)
+      .map((name) => `updateMask.fieldPaths=${name}`)
+      .join('&')}`,
+    { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields }) },
+  );
+
+const [store] = await allDocs('store_settings');
+await set(`store_settings/${store.id}`, { theme_color: { stringValue: '25' } });
+const [outlet] = await allDocs('outlets');
+await set(`outlets/${outlet.id}`, {
+  latitude: { doubleValue: -7.7933 },
+  longitude: { doubleValue: 110.3666 },
+  address: { stringValue: 'Jalan Malioboro 31, Yogyakarta' },
+});
+
+const browser = await launch();
+const problems = [];
+
+/** Dua tombol berbeda yang bidangnya saling menimpa di dalam modal yang terbuka. */
+const collisions = (page) =>
+  page.evaluate(() => {
+    const dialog = [
+      ...document.querySelectorAll('[role=dialog],[role=alertdialog]'),
+    ].at(-1);
+    if (!dialog) return ['modal tidak ada'];
+    const frame = dialog.getBoundingClientRect();
+    const buttons = [
+      ...dialog.querySelectorAll('button,a,input,[role=button]'),
+    ].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.width > 4 &&
+        r.height > 4 &&
+        r.bottom > frame.top &&
+        r.top < frame.bottom &&
+        el.checkVisibility({ opacityProperty: true })
+      );
+    });
+    const found = [];
+    for (const [i, a] of buttons.entries())
+      for (const b of buttons.slice(i + 1)) {
+        // Tombol hapus di dalam kotak tulisan memang berada di atas kotaknya.
+        if (a.contains(b) || b.contains(a)) continue;
+        if (a.matches('input') || b.matches('input')) continue;
+        const [x, y] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+        const wide = Math.min(x.right, y.right) - Math.max(x.left, y.left);
+        const tall = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
+        if (wide > 2 && tall > 2)
+          found.push(
+            `"${a.ariaLabel ?? a.textContent.trim()}" menimpa "${b.ariaLabel ?? b.textContent.trim()}"`,
+          );
+      }
+    if (frame.left < -1 || frame.right > innerWidth + 1)
+      found.push(`modal keluar layar: ${frame.left} sampai ${frame.right}`);
+    return found;
+  });
+
+/** Merekam letak modal tiap bingkai sejak dibuka. Modal yang melompat ke samping berarti berkedip. */
+const watchJump = (page) =>
+  page.evaluate(() => {
+    window.__letak = [];
+    const end = performance.now() + 900;
+    const look = () => {
+      const dialog = document.querySelector('[role=dialog]');
+      if (dialog)
+        window.__letak.push(Math.round(dialog.getBoundingClientRect().left));
+      if (performance.now() < end) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+
+async function check(session, name) {
+  const { page, errors, shot } = session;
+  await page.waitForTimeout(950);
+  const moves = await page.evaluate(() => [...new Set(window.__letak)]);
+  if (moves.length > 1)
+    errors.push(`${name}: modal melompat ${moves.join(', ')}`);
+  for (const problem of await collisions(page))
+    errors.push(`${name}: ${problem}`);
+  await shot(name);
+}
+const close = async ({ page }) => {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+};
+
+/** Geser pegangan ke bawah seperti jari. */
+async function swipeClosed({ page, errors }, name) {
+  const handle = page.locator('[data-sheet-handle]').last();
+  if (!(await handle.count())) {
+    errors.push(`${name}: tidak ada pegangan geser`);
+    return close({ page });
+  }
+  const box = await handle.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  const send = (type, at) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y: at }],
+    });
+  await send('touchStart', y);
+  for (let step = 1; step <= 12; step++) {
+    await send('touchMove', y + step * 30);
+    await page.waitForTimeout(16);
+  }
+  await send('touchEnd');
+  await page.waitForTimeout(700);
+  if (await page.locator('[role=dialog]').count()) {
+    errors.push(`${name}: tidak tertutup saat digeser`);
+    await close({ page });
+  }
+}
+
+async function finish(session, prefix) {
+  await session.context.close();
+  problems.push(...session.errors.map((error) => `[${prefix}] ${error}`));
+}
+
+async function modals(prefix, viewport, dark) {
+  const session = await open(browser, 'admin', { viewport, prefix, dark });
+  const { page, go, shot, fits } = session;
+  const phone = viewport.width < 640;
+  const modal = async (path, label, name) => {
+    await go(path);
+    await watchJump(page);
+    await page.getByRole('button', { name: label }).first().click();
+    await page.locator('[role=dialog]').waitFor();
+    await check(session, name);
+    if (phone) await swipeClosed(session, name);
+    else await close(session);
+  };
+  await go('/admin');
+  await shot('beranda');
+  if (phone) {
+    await page.getByRole('button', { name: /menu/i }).first().click();
+    await page.waitForTimeout(500);
+    await shot('laci-menu');
+    await close(session);
+  }
+  await modal('/admin/vouchers', 'Buat voucher', 'voucher');
+  await modal('/admin/products', /Tambah produk|Produk baru/, 'produk');
+  await modal('/admin/expenses', /Catat pengeluaran|Tambah/, 'pengeluaran');
+  await modal('/admin/outlets', /^Atur /, 'outlet');
+  for (const path of [
+    '/admin/reports',
+    '/admin/kitchen',
+    '/admin/settings?tab=widget',
+    '/admin/settings?tab=printer',
+  ]) {
+    await go(path);
+    await page.waitForTimeout(1200);
+    await fits();
+    await shot(path.replace(/^\/admin\//, '').replace(/[?=]+/g, '-'));
+  }
+  await go('/admin/reports');
+  await page.waitForTimeout(1500);
+  await page.screenshot({
+    path: `hasil-e2e/${prefix}-laporan-grafik.png`,
+  });
+  await page
+    .getByText('Dari penjualan menjadi laba')
+    .scrollIntoViewIfNeeded()
+    .catch(() => session.errors.push('diagram laba tidak tampil'));
+  await shot('laporan-diagram');
+  await finish(session, prefix);
+}
+
+/** Aplikasi Android tiruan: jembatannya mencatat panggilan dan menjawab seperti kode Kotlin. */
+async function android() {
+  const prefix = 'android';
+  const session = await open(browser, 'admin', { viewport: PONSEL, prefix });
+  const { page, go, shot, errors, context } = session;
+  await context.addInitScript(() => {
+    window.__panggilan = [];
+    window.MooraNative = new Proxy(
+      {
+        call(id, method, args) {
+          window.__panggilan.push([method, JSON.parse(args)]);
+          const answer = {
+            'update.allowed': true,
+            'widget.pin': true,
+            'widget.installed': { menu: 0, penjualan: 0 },
+          }[method];
+          setTimeout(() => window.__mooraNative(id, true, answer ?? true), 10);
+        },
+        getInsets: () => '{"top":28,"bottom":20,"left":0,"right":0}',
+      },
+      { get: (target, name) => target[name] ?? (() => null) },
+    );
+  });
+  const version = '9.0.0';
+  await context.route('https://api.github.com/**', (route) =>
+    route.fulfill({
+      json: {
+        tag_name: `v${version}`,
+        body: '- Kasir lebih cepat\n- Widget layar utama',
+        assets: [
+          {
+            name: `moora-pos-${version}.apk`,
+            size: 17_479_946,
+            digest: `sha256:${'a'.repeat(64)}`,
+            browser_download_url: `https://github.com/theahmadbasith/Moora/releases/download/v${version}/moora-pos-${version}.apk`,
+          },
+        ],
+      },
+    }),
+  );
+  const calls = (method) =>
+    page.evaluate(
+      (wanted) => window.__panggilan.filter(([name]) => name === wanted),
+      method,
+    );
+  await go('/admin/settings?tab=tentang');
+  await page.getByRole('button', { name: 'Periksa pembaruan' }).click();
+  await page.getByText('Yang baru di 9.0.0').waitFor();
+  await shot('pembaruan');
+  await page.getByRole('button', { name: /Pasang sekarang/ }).click();
+  await page.evaluate(() => window.__mooraUpdate({ percent: 42 }));
+  await page.waitForTimeout(600);
+  if (!(await calls('update.install')).length)
+    errors.push('pembaruan tidak diteruskan ke Android');
+
+  await go('/admin/settings?tab=widget');
+  await page.getByRole('checkbox', { name: 'Laporan Bisnis' }).click();
+  await page.waitForTimeout(1500);
+  const saved = (await calls('widget.save')).at(-1)?.[1];
+  if (!saved?.items.some((item) => item.url === '/admin/reports'))
+    errors.push('pilihan widget tidak terkirim');
+  if (!saved?.items.every((item) => item.icon.length > 200))
+    errors.push('ikon widget kosong');
+  await page
+    .getByRole('button', { name: 'Pasang di layar utama' })
+    .first()
+    .click();
+  await page.waitForTimeout(600);
+  if (!(await calls('widget.pin')).length)
+    errors.push('widget tidak diminta ke layar utama');
+  await shot('widget');
+  await page.evaluate(() => window.__mooraOpen('/admin/reports'));
+  await page.waitForURL(/\/admin\/reports/);
+  await finish(session, prefix);
+}
+
+/** Peta dan layanan rute sungguhan hanya diuji di tampilan.mjs; di sini jawabannya tetap. */
+async function route(prefix, viewport) {
+  const session = await open(browser, 'admin', { viewport, prefix });
+  const { page, go, shot, fits, context, errors } = session;
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -7.8013, longitude: 110.3646 });
+  const step = (name, distance, type, modifier) => ({
+    name,
+    distance,
+    maneuver: { type, modifier },
+  });
+  await context.route('https://routing.openstreetmap.de/**', (handler) =>
+    handler.fulfill({
+      json: {
+        code: 'Ok',
+        routes: [
+          {
+            distance: 1_110,
+            duration: 300,
+            geometry: {
+              coordinates: [
+                [110.3646, -7.8013],
+                [110.3646, -7.7933],
+                [110.3666, -7.7933],
+              ],
+            },
+            legs: [
+              {
+                steps: [
+                  step('Jalan Ahmad Yani', 890, 'depart', 'straight'),
+                  step('Jalan Malioboro', 220, 'turn', 'right'),
+                  step('', 0, 'arrive', 'straight'),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await go(`/admin/outlets/${outlet.id}/rute`);
+  await page.getByText('Belok kanan ke Jalan Malioboro').waitFor();
+  await fits();
+  await shot('rute');
+  await page.getByRole('button', { name: 'Mulai panduan' }).click();
+  await context.setGeolocation({ latitude: -7.7973, longitude: 110.3646 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector('.app-main').scrollTo(0, 0));
+  await shot('panduan');
+  await context.setGeolocation({ latitude: -7.79331, longitude: 110.36655 });
+  await page
+    .getByText('Sudah sampai')
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(() => errors.push('tidak menyatakan sudah sampai'));
+  await finish(session, prefix);
+}
+
+try {
+  await Promise.all([modals('oranye-ponsel', PONSEL, false), android()]);
+  await Promise.all([
+    modals('oranye-tablet', TABLET, true),
+    route('rute-ponsel', PONSEL),
+  ]);
+  await route('rute-tablet', TABLET);
+} finally {
+  await browser.close();
+}
+report(problems);

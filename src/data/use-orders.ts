@@ -14,12 +14,14 @@ import {
   type TransactionItemRecord,
 } from '@/hooks/db-hooks';
 import { useOutletScope } from './scope';
+import { covers, inScope, type OrderScope } from './order-scope';
 import type { OrderDoc } from './orders';
 
 /** Dokumen asli per pesanan, dipakai saat pesanan diubah. */
 export const rawOrders = new Map<string, OrderDoc>();
 
 interface Shared {
+  scope: OrderScope;
   rows: Map<string, OrderDoc>[];
   ready: boolean[];
   listeners: Set<() => void>;
@@ -27,14 +29,23 @@ interface Shared {
 }
 const shared = new Map<string, Shared>();
 
+/** Langganan yang sudah terbuka dan isinya mencakup permintaan baru, supaya pesanan yang sama tidak dibaca dua kali. */
+function covering(scope: OrderScope): Shared | undefined {
+  for (const entry of shared.values())
+    if (covers(entry.scope, scope)) return entry;
+  return undefined;
+}
+
 function subscribe(
   key: string,
+  scope: OrderScope,
   queries: Query[],
   listener: () => void,
 ): () => void {
-  let entry = shared.get(key);
+  let entry = shared.get(key) ?? covering(scope);
   if (!entry) {
     const created: Shared = {
+      scope,
       rows: queries.map(() => new Map()),
       ready: queries.map(() => false),
       listeners: new Set(),
@@ -73,10 +84,12 @@ function subscribe(
     entry.listeners.delete(listener);
     // Ditunda sebentar agar pindah halaman tidak membaca ulang semuanya.
     setTimeout(() => {
-      if (entry.listeners.size === 0 && shared.get(key) === entry) {
-        entry.stop();
-        shared.delete(key);
-      }
+      if (entry.listeners.size) return;
+      for (const [name, open] of shared)
+        if (open === entry) {
+          entry.stop();
+          shared.delete(name);
+        }
     }, 30_000);
   };
 }
@@ -94,6 +107,11 @@ export function useOrders(options: {
   const scope = useOutletScope();
   const outletId = scope ?? options.outletId ?? null;
   const since = options.since.toISOString();
+  const closedToo = !!options.closedToo;
+  const scopeOf = useMemo<OrderScope>(
+    () => ({ outletId, since, closedToo }),
+    [outletId, since, closedToo],
+  );
   const key = `${outletId ?? '*'}|${since}|${options.closedToo ? 'lunas' : ''}`;
   const [, tick] = useState(0);
 
@@ -102,6 +120,7 @@ export function useOrders(options: {
     const scoped = outletId ? [where('outlet_id', '==', outletId)] : [];
     return subscribe(
       key,
+      scopeOf,
       [
         query(col, ...scoped, where('date', '>=', since)),
         query(col, ...scoped, where('status', '==', 'belum lunas')),
@@ -113,7 +132,7 @@ export function useOrders(options: {
     );
   }, [key]);
 
-  const entry = shared.get(key);
+  const entry = shared.get(key) ?? covering(scopeOf);
   const [recent, open, closed] = entry?.rows ?? [];
   const orders = useMemo(() => {
     const merged = new Map<string, OrderDoc>([
@@ -122,9 +141,10 @@ export function useOrders(options: {
       ...(recent ?? []),
     ]);
     return [...merged.values()]
+      .filter((row) => inScope(row, scopeOf))
       .map((r) => fromDb(r) as Transaction & { items?: any[] })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [recent, open, closed]);
+  }, [recent, open, closed, scopeOf]);
   return { orders, loading: !entry || entry.ready.some((r) => !r) };
 }
 

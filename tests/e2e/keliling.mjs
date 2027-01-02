@@ -30,9 +30,16 @@ export const ALL = [
   '/ingredients?tab=catatan',
   '/reports?tab=menu',
   '/reports?tab=staff',
-  ...['toko', 'fitur', 'struk', 'printer', 'pembayaran', 'data', 'tentang'].map(
-    (t) => `/settings?tab=${t}`,
-  ),
+  ...[
+    'toko',
+    'fitur',
+    'struk',
+    'printer',
+    'pembayaran',
+    'data',
+    'widget',
+    'tentang',
+  ].map((t) => `/settings?tab=${t}`),
 ].map((p) => `/admin${p}`);
 
 export async function tour(browser, problems, username, paths, options) {
