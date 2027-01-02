@@ -206,7 +206,7 @@ await step('harga ojek online', async () => {
   await page.getByRole('switch', { name: 'Jual di ShopeeFood' }).click();
   await page.getByLabel('Komisi aplikasi').fill('20');
   await button('Atur sekaligus').click();
-  await page.getByLabel('Besar perubahan').fill('25');
+  await page.getByLabel('Besar perubahan', { exact: true }).fill('25');
   await shot('atur-sekaligus');
   await button('Terapkan', dialog()).click();
   await dialog().waitFor({ state: 'hidden' });

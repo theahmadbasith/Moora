@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { useOutletMenu } from '@/data/outlet-menu';
 import { useOutletScope } from '@/data/scope';
 import {
+  activeChannels,
   CHANNELS,
   channelEarning,
   channelSetting,
@@ -60,7 +61,9 @@ export default function OnlinePrices() {
   const categories = useDbQuery<Category>('categories');
   const [chosen, setChosen] = useState('');
   const outlet =
-    outlets.find((row) => String(row.id) === (scope ?? chosen)) ?? outlets[0];
+    outlets.find((row) => String(row.id) === (scope ?? chosen)) ??
+    outlets.find((row) => activeChannels(row.channels).length > 0) ??
+    outlets[0];
   const outletId = String(outlet?.id ?? '');
   const [app, setApp] = useState<ChannelId>('gofood');
   const { menu, loading } = useOutletMenu(outlet);
