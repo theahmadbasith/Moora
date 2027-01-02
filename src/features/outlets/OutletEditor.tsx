@@ -295,10 +295,10 @@ export default function OutletEditor({
                   options={optionsOf(brands)}
                 />
               </div>
-              {field('name', 'Nama outlet', 'Teh Warga - Alun-alun')}
+              {field('name', 'Nama outlet', 'Kedai Kopi - Alun-alun')}
               {field('code', 'Kode outlet (tampil di nomor struk)', 'TW1')}
               {field('phone', 'Telepon', '0812...')}
-              {field('qrisAccountName', 'Nama merchant QRIS', 'Teh Warga')}
+              {field('qrisAccountName', 'Nama merchant QRIS', 'Kedai Kopi')}
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="outlet-address">Alamat</Label>
                 <Textarea
@@ -365,8 +365,8 @@ export default function OutletEditor({
                 <div className="grid sm:grid-cols-2 gap-4">
                   {(
                     [
-                      ['username', 'Username', 'tehwarga1'],
-                      ['name', 'Nama kasir', 'Kasir Teh Warga 1'],
+                      ['username', 'Username', 'kasiralun'],
+                      ['name', 'Nama kasir', 'Kasir Alun-alun'],
                       ['whatsapp', 'WhatsApp', '0812...'],
                     ] as const
                   ).map(([key, label, placeholder]) => (

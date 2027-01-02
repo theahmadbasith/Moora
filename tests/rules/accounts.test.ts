@@ -74,7 +74,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await logout();
   await wipe();
-  await root.doc('brands/teh').set({ name: 'Teh Warga' });
+  await root.doc('brands/teh').set({ name: 'Kedai Kopi' });
   await root.doc('outlets/a').set({ name: 'A', code: 'A', is_active: true });
   await root.doc('outlets/b').set({ name: 'B', code: 'B', is_active: true });
   for (const [uid, username, role, outlets] of [
@@ -93,12 +93,12 @@ beforeEach(async () => {
 
 const outlet = {
   brandId: 'teh',
-  name: 'Teh Warga 2',
+  name: 'Kedai Kopi 2',
   code: 'tw-2',
   isActive: true,
 };
 const account = {
-  username: 'TehWarga2',
+  username: 'KedaiKopi2',
   name: 'Kasir TW2',
   role: 'kasir' as const,
   password: 'password8',
@@ -166,7 +166,7 @@ describe('outlet setup', () => {
       stock: 50,
       is_active: true,
     });
-    expect(await login('tehwarga2', 'password8')).toMatchObject({
+    expect(await login('kedaikopi2', 'password8')).toMatchObject({
       uid: r.accountId,
       outletId: r.outletId,
     });
