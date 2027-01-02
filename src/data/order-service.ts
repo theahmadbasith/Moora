@@ -155,7 +155,6 @@ export async function updateOrder(
     },
     keepRejected,
   );
-  if (previous.source === SELF_ORDER) tellCustomer(String(id), 'batal');
   return order;
 }
 
@@ -189,5 +188,6 @@ export async function cancelOrder(id: string | number, reason: string) {
     },
     keepRejected,
   );
+  if (previous.source === SELF_ORDER) tellCustomer(String(id), 'batal');
   return order;
 }

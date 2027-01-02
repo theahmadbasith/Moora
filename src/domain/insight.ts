@@ -24,7 +24,7 @@ export const WEEKDAYS = [
 ];
 
 export interface BusyHours {
-  /** Baris adalah hari dari Senin, kolom adalah jam 0 sampai 23. Isinya jumlah transaksi lunas. */
+  /** Baris adalah hari dari Senin, kolom adalah jam 0 sampai 23. Isinya jumlah transaksi lunas, atau bobot yang diminta. */
   grid: number[][];
   max: number;
   /** Jam buka yang terlihat di grafik: dari transaksi paling pagi sampai paling malam. */
@@ -41,16 +41,30 @@ const clock = new Intl.DateTimeFormat('en-US', {
 });
 const ENGLISH = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function busyHours(sales: Pick<Sale, 'status' | 'date'>[]): BusyHours {
+/** Hari (0 berarti Senin) dan jam menurut WIB. Null bila tanggalnya rusak. */
+export function dayAndHour(
+  date: string | Date,
+): { day: number; hour: number } | null {
+  const time = new Date(date);
+  if (Number.isNaN(time.getTime())) return null;
+  const parts = clock.formatToParts(time);
+  const day = ENGLISH.indexOf(
+    parts.find((part) => part.type === 'weekday')?.value ?? '',
+  );
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value);
+  return day >= 0 && hour >= 0 && hour < 24 ? { day, hour } : null;
+}
+
+/** `weigh` menentukan yang dihitung: kosong berarti transaksi, bisa juga rupiah atau porsi satu menu. */
+export function busyHours<T extends Pick<Sale, 'status' | 'date'>>(
+  sales: T[],
+  weigh: (sale: T) => number = () => 1,
+): BusyHours {
   const grid = WEEKDAYS.map(() => Array.from({ length: 24 }, () => 0));
   for (const sale of sales) {
     if (sale.status !== 'lunas') continue;
-    const parts = clock.formatToParts(new Date(sale.date));
-    const day = ENGLISH.indexOf(
-      parts.find((part) => part.type === 'weekday')?.value ?? '',
-    );
-    const hour = Number(parts.find((part) => part.type === 'hour')?.value);
-    if (day >= 0 && hour >= 0 && hour < 24) grid[day][hour] += 1;
+    const at = dayAndHour(sale.date);
+    if (at) grid[at.day][at.hour] += Number(weigh(sale)) || 0;
   }
   let peak: BusyHours['peak'] = null;
   let from = 23;

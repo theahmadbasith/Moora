@@ -74,6 +74,7 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
         "location.stop" -> { activity.runOnUiThread { location.stop() }; reply(id, true, true) }
         "update.allowed" -> reply(id, true, updater.allowed())
         "update.permission" -> { updater.openPermission(); reply(id, true, true) }
+        "update.announce" -> reply(id, true, UpdateCheckJob.announce(activity, input.getString("version")))
         "update.install" -> updater.run(
           input.getString("url"), input.getString("sha256"),
           { percent -> send("window.__mooraUpdate&&window.__mooraUpdate({percent:$percent})") },

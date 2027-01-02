@@ -9,10 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 /**
@@ -21,9 +17,6 @@ import kotlin.concurrent.thread
  */
 class UpdateInstaller(private val activity: MainActivity) {
   companion object {
-    private const val TRUSTED = "https://github.com/theahmadbasith/Moora/releases/download/"
-    private const val TIMEOUT_MS = 30_000
-    private const val MAX_BYTES = 300L * 1024 * 1024
     const val ACTION_STATUS = "com.moora.pos.UPDATE_STATUS"
   }
 
@@ -42,75 +35,17 @@ class UpdateInstaller(private val activity: MainActivity) {
   }
 
   fun run(url: String, sha256: String, progress: (Int) -> Unit, done: (Result<Unit>) -> Unit) {
-    if (!url.startsWith(TRUSTED)) return done(Result.failure(SecurityException("Alamat pembaruan tidak dikenal.")))
-    if (!Regex("[0-9a-f]{64}").matches(sha256)) return done(Result.failure(SecurityException("Sidik jari pembaruan tidak ada.")))
     if (busy) return done(Result.failure(IllegalStateException("Pembaruan sedang diunduh.")))
     busy = true
     thread(name = "moora-update") {
       val result = runCatching {
-        val file = download(url, sha256, progress)
-        install(file)
+        UpdateFiles.watcher = progress
+        install(UpdateFiles.get(activity, url, sha256))
       }
+      UpdateFiles.watcher = null
       busy = false
       done(result)
     }
-  }
-
-  private fun download(url: String, sha256: String, progress: (Int) -> Unit): File {
-    val dir = File(activity.cacheDir, "updates").apply { mkdirs() }
-    val file = File(dir, "$sha256.apk")
-    // Unduhan yang sudah selesai dipakai lagi bila pemasangannya sempat dibatalkan.
-    if (file.exists() && hash(file) == sha256) { progress(100); return file }
-    dir.listFiles()?.forEach { it.delete() }
-    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-      connectTimeout = TIMEOUT_MS
-      readTimeout = TIMEOUT_MS
-      instanceFollowRedirects = true
-    }
-    try {
-      if (connection.responseCode != 200) throw IOException("Server pembaruan menjawab ${connection.responseCode}. Coba lagi nanti.")
-      val total = connection.contentLengthLong
-      if (total > MAX_BYTES) throw IOException("Ukuran pembaruan tidak wajar.")
-      var received = 0L
-      var shown = -1
-      connection.inputStream.use { input ->
-        file.outputStream().use { output ->
-          val buffer = ByteArray(64 * 1024)
-          while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            output.write(buffer, 0, count)
-            received += count
-            if (received > MAX_BYTES) throw IOException("Ukuran pembaruan tidak wajar.")
-            val percent = if (total > 0) (received * 100 / total).toInt() else 0
-            if (percent != shown) { shown = percent; progress(percent) }
-          }
-        }
-      }
-    } catch (e: IOException) {
-      file.delete()
-      throw IOException(e.message?.takeIf { it.startsWith("Server") || it.startsWith("Ukuran") } ?: "Unduhan terputus. Periksa internet lalu coba lagi.")
-    } finally {
-      connection.disconnect()
-    }
-    if (hash(file) != sha256) {
-      file.delete()
-      throw SecurityException("Berkas pembaruan tidak cocok dengan rilis resmi, jadi tidak dipasang.")
-    }
-    return file
-  }
-
-  private fun hash(file: File): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { input ->
-      val buffer = ByteArray(64 * 1024)
-      while (true) {
-        val count = input.read(buffer)
-        if (count < 0) break
-        digest.update(buffer, 0, count)
-      }
-    }
-    return digest.digest().joinToString("") { "%02x".format(it) }
   }
 
   private fun install(file: File) {
@@ -140,7 +75,9 @@ class UpdateReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
       val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-      MooraNotifier.show(context, "Moora POS sudah diperbarui", "Versi $version terpasang. Ketuk untuk membuka.", "/admin", "pembaruan", "sistem")
+      MooraNotifier.show(context, "Moora POS sudah diperbarui", "Versi $version terpasang. Ketuk untuk membuka.", "/admin", UpdateCheckJob.TAG, "sistem")
+      UpdateFiles.clear(context)
+      UpdateCheckJob.schedule(context)
       return
     }
     if (intent.action != UpdateInstaller.ACTION_STATUS) return

@@ -11,6 +11,7 @@ import { CashierSkeleton, PageSkeleton } from '@/components/SkeletonLoaders';
 const Dashboard = lazy(() => import('@/features/dashboard/Dashboard'));
 const Cashier = lazy(() => import('@/features/sales/cashier/Cashier'));
 const Products = lazy(() => import('@/features/inventory/Products'));
+const Analysis = lazy(() => import('@/features/analysis/Analysis'));
 const Reports = lazy(() => import('@/features/reports/Reports'));
 const Settings = lazy(() => import('@/features/settings/Settings'));
 const Inventory = lazy(() => import('@/features/inventory/Inventory'));
@@ -154,6 +155,7 @@ export default function AdminApp() {
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />
         <Route path="expenses" element={page('expenses', <Expenses />)} />
         <Route path="reports" element={page('reports', <Reports />)} />
+        <Route path="analysis" element={page('reports', <Analysis />)} />
         <Route path="settings" element={page('settings', <Settings />)} />
       </Route>
       <Route

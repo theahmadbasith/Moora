@@ -9,7 +9,6 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useAppConfig } from '@/lib/app-config';
 import { useScreenAwake } from '@/lib/awake';
 import { useT } from '@/lib/i18n';
-import { checkForUpdate, updateTarget } from '@/lib/updates';
 import { useWidgetSync } from '@/features/widget/use-widget-sync';
 import { isMobile } from '@/lib/native';
 import { cn } from '@/lib/utils';
@@ -23,6 +22,8 @@ import CustomizationDrawer from './CustomizationDrawer';
 import HorizontalNav from './HorizontalNav';
 import LogoutDialog from './LogoutDialog';
 import UpdateBanner from './UpdateBanner';
+import UpdateDialog from './UpdateDialog';
+import { useUpdateWatch } from './use-update-watch';
 
 const MINI_KEY = 'moora_sidebar_ciut';
 
@@ -57,19 +58,7 @@ export default function AppLayout() {
   useEffect(startSyncWatch, []);
   useEffect(startCustomerNotices, []);
   useWidgetSync(orders);
-  useEffect(() => {
-    if (!updateTarget()) return;
-    const check = () => {
-      if (!document.hidden) void checkForUpdate(true);
-    };
-    // Menunggu sebentar supaya tidak berebut jaringan dengan data kasir saat aplikasi baru dibuka.
-    const timer = setTimeout(check, 8_000);
-    document.addEventListener('visibilitychange', check);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, []);
+  useUpdateWatch();
   useEffect(() => {
     setMobileOpen(false);
     main.current?.scrollTo(0, 0);
@@ -153,6 +142,7 @@ export default function AppLayout() {
       </div>
       <LogoutDialog open={leaving} onOpenChange={setLeaving} />
       <OrderNotifier />
+      <UpdateDialog />
       <AutoTicket />
       <CustomizationDrawer open={custom} onOpenChange={setCustom} />
     </div>

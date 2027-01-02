@@ -28,8 +28,11 @@ export const ALL = [
   '/ingredients',
   '/ingredients?tab=resep',
   '/ingredients?tab=catatan',
-  '/reports?tab=menu',
-  '/reports?tab=staff',
+  '/analysis',
+  '/analysis?tab=produk',
+  '/analysis?tab=outlet',
+  '/analysis?tab=stok',
+  '/analysis?tab=kasir',
   ...[
     'toko',
     'fitur',

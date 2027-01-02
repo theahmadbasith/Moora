@@ -196,15 +196,36 @@ await step('produk baru dengan varian', async () => {
   );
 });
 
-await step('analisis menu dan kinerja kasir', async () => {
+await step('analisa laporan', async () => {
+  // Tautan lama dari sebelum analisa punya halaman sendiri.
   await go('/admin/reports?tab=menu');
+  await page.waitForURL(/\/admin\/analysis\?tab=produk/);
   await page.getByText('Peta menu').waitFor();
   await page.locator('.recharts-scatter-symbol').first().waitFor();
-  await shot('laporan-menu');
+  await page.getByText('Sering dibeli bersama').first().waitFor();
+  await shot('analisa-produk');
   await fits();
-  await go('/admin/reports?tab=staff');
+  const tab = (name) => page.getByRole('tab', { name }).click();
+  await tab('Waktu ramai');
+  await page.getByText('Waktu teramai tiap menu').waitFor();
+  await page
+    .getByRole('group', { name: 'Yang dihitung' })
+    .getByRole('button', { name: 'Porsi' })
+    .click();
+  await page.getByText('Porsi terjual per jam').waitFor();
+  await shot('analisa-waktu');
+  await fits();
+  await tab('Outlet');
+  await page.getByText('Kinerja tiap outlet').waitFor();
+  await shot('analisa-outlet');
+  await fits();
+  await tab('Perputaran stok');
+  await page.getByText('Perputaran tiap barang').waitFor();
+  await shot('analisa-stok');
+  await fits();
+  await tab('Kasir');
   await page.getByText('Penjualan per kasir').waitFor();
-  await shot('laporan-kasir');
+  await shot('analisa-kasir');
   await fits();
 });
 

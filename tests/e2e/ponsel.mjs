@@ -153,6 +153,48 @@ async function finish(session, prefix) {
   problems.push(...session.errors.map((error) => `[${prefix}] ${error}`));
 }
 
+const drawerLeft = (page) =>
+  page.evaluate(
+    () => document.querySelector('#app-sidebar').getBoundingClientRect().left,
+  );
+
+/** Membuka laci sambil merekam tiap bingkai: harus mulus dari kiri, dan halaman di belakangnya diam. */
+async function drawer({ page, errors }) {
+  await page.evaluate(() => {
+    const panel = document.querySelector('#app-sidebar');
+    const list = panel.querySelector('nav');
+    window.__laci = [];
+    const end = performance.now() + 800;
+    const look = () => {
+      window.__laci.push({
+        left: panel.getBoundingClientRect().left,
+        list: list.scrollTop,
+        page: document.querySelector('#main-content').getBoundingClientRect()
+          .left,
+        window: scrollX + document.querySelector('.app-canvas').scrollLeft,
+      });
+      if (performance.now() < end) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.getByRole('button', { name: /menu/i }).first().click();
+  await page.waitForTimeout(950);
+  const frames = await page.evaluate(() => window.__laci);
+  const last = frames.at(-1);
+  if (Math.abs(last.left) > 1)
+    errors.push(`laci berhenti di ${last.left}px, bukan di tepi layar`);
+  if (frames.some((f, i) => i && f.left < frames[i - 1].left - 1))
+    errors.push('laci bergerak mundur saat dibuka');
+  if (
+    new Set(frames.map((f) => f.page)).size > 1 ||
+    frames.some((f) => f.window)
+  )
+    errors.push('halaman ikut bergeser saat laci dibuka');
+  const moving = frames.filter((f) => f.left > -300);
+  if (new Set(moving.map((f) => f.list)).size > 1)
+    errors.push('daftar menu melompat saat laci dibuka');
+}
+
 async function modals(prefix, viewport, dark) {
   const session = await open(browser, 'admin', { viewport, prefix, dark });
   const { page, go, shot, fits } = session;
@@ -169,10 +211,19 @@ async function modals(prefix, viewport, dark) {
   await go('/admin');
   await shot('beranda');
   if (phone) {
-    await page.getByRole('button', { name: /menu/i }).first().click();
-    await page.waitForTimeout(500);
+    await drawer(session);
     await shot('laci-menu');
     await close(session);
+    // Laci dibuka tutup cepat berkali-kali seperti jari yang tidak sabar.
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole('button', { name: /menu/i }).first().click();
+      await page.waitForTimeout(90);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(90);
+    }
+    await page.waitForTimeout(500);
+    if ((await drawerLeft(page)) > -200)
+      session.errors.push('laci menu tertinggal terbuka');
   }
   await modal('/admin/vouchers', 'Buat voucher', 'voucher');
   await modal('/admin/products', /Tambah produk|Produk baru/, 'produk');
@@ -180,6 +231,10 @@ async function modals(prefix, viewport, dark) {
   await modal('/admin/outlets', /^Atur /, 'outlet');
   for (const path of [
     '/admin/reports',
+    '/admin/analysis',
+    '/admin/analysis?tab=produk',
+    '/admin/analysis?tab=outlet',
+    '/admin/analysis?tab=stok',
     '/admin/kitchen',
     '/admin/settings?tab=widget',
     '/admin/settings?tab=printer',
@@ -257,6 +312,18 @@ async function android() {
   await page.waitForTimeout(600);
   if (!(await calls('update.install')).length)
     errors.push('pembaruan tidak diteruskan ke Android');
+
+  // Ketukan pada notifikasi pembaruan membuka jendelanya lalu langsung mengunduh.
+  await go('/admin/orders');
+  const earlier = (await calls('update.install')).length;
+  await page.evaluate(() => window.__mooraOpen('/admin?pembaruan=1'));
+  await page.getByRole('dialog', { name: 'Perbarui Moora POS' }).waitFor();
+  await page.waitForTimeout(900);
+  if ((await calls('update.install')).length <= earlier)
+    errors.push('notifikasi pembaruan tidak langsung mengunduh');
+  await shot('pembaruan-dari-notifikasi');
+  if (!page.url().endsWith('/admin/orders'))
+    errors.push('notifikasi pembaruan memindahkan halaman');
 
   await go('/admin/settings?tab=widget');
   await page.getByRole('checkbox', { name: 'Laporan Bisnis' }).click();

@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Boxes, Receipt, UsersRound, UtensilsCrossed } from 'lucide-react';
-import RangePicker from '@/components/RangePicker';
-import HourHeatmap from '@/components/charts/HourHeatmap';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import {
+  Boxes,
+  ChartNoAxesCombined,
+  ChevronRight,
+  Receipt,
+} from 'lucide-react';
 import DonutChart from '@/components/charts/DonutChart';
 import ProfitFlow from '@/components/charts/ProfitFlow';
 import ShareBar from '@/components/charts/ShareBar';
 import TrendChart from '@/components/charts/TrendChart';
 import { Segmented } from '@/components/ui/segmented';
-import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { SectionCard } from '@/components/ui/surface';
 import { cashLookup } from '@/data/payment-methods';
-import { useOutletScope } from '@/data/scope';
 import { useStock } from '@/data/stock';
 import { useOrderItems, useOrders } from '@/data/use-orders';
 import {
@@ -26,7 +27,6 @@ import {
   daysIn,
   endNoon,
   inRange,
-  presets,
   salesReport,
   startOf,
   stockReport,
@@ -51,14 +51,11 @@ import {
   type Product,
 } from '@/hooks/db-hooks';
 import { cn } from '@/lib/utils';
-import MenuReport from './MenuReport';
+import ReportFrame, { type View } from './ReportFrame';
 import ReportView from './ReportView';
-import StaffReport from './StaffReport';
 
 const TABS = [
   { value: 'sales', label: 'Penjualan', icon: <Receipt /> },
-  { value: 'menu', label: 'Menu', icon: <UtensilsCrossed /> },
-  { value: 'staff', label: 'Kasir', icon: <UsersRound /> },
   { value: 'stock', label: 'Stok', icon: <Boxes /> },
 ] as const;
 const VIEWS = [
@@ -66,58 +63,23 @@ const VIEWS = [
   { value: 'kategori', label: 'Kategori' },
   { value: 'menu', label: 'Menu' },
 ] as const;
-export interface View {
-  range: Range;
-  outletId: string;
-  place: string;
-  outlets: Outlet[];
-}
 type StockMove = Parameters<typeof stockReport>[2][number] & {
   outletId?: string | number;
 };
 
-export default function Reports() {
-  const [params, setParams] = useSearchParams();
-  const tab =
-    TABS.find((item) => item.value === params.get('tab'))?.value ?? 'sales';
-  const [range, setRange] = useState<Range>(() => presets()[2].range);
-  const scope = useOutletScope();
-  const [chosen, setChosen] = useState('');
-  const outlets = useDbQuery<Outlet>('outlets');
-  const outletId = scope ?? chosen;
-  const place =
-    outlets.find((outlet) => String(outlet.id) === outletId)?.name ??
-    'Semua outlet';
-  const view: View = { range, outletId, place, outlets };
+/** Analisa dulu menjadi tab di halaman ini. Tautan lama diarahkan ke halaman barunya. */
+const MOVED: Record<string, string> = { menu: 'produk', staff: 'kasir' };
 
+export default function Reports() {
+  const [params] = useSearchParams();
+  const moved = MOVED[params.get('tab') ?? ''];
+  if (moved) return <Navigate to={`/admin/analysis?tab=${moved}`} replace />;
   return (
-    <div className="space-y-4 pb-10">
-      <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <Segmented
-          as="tab"
-          label="Jenis laporan"
-          value={tab}
-          options={TABS}
-          onChange={(value) => setParams({ tab: value }, { replace: true })}
-          fill
-          className="sm:w-fit"
-        />
-        {!scope && outlets.length > 1 && (
-          <SelectBox
-            label="Outlet"
-            value={chosen}
-            onChange={setChosen}
-            options={optionsOf(outlets, 'Semua outlet')}
-            className="sm:w-56"
-          />
-        )}
-      </div>
-      <RangePicker value={range} onChange={setRange} />
-      {tab === 'sales' && <Sales {...view} />}
-      {tab === 'menu' && <MenuReport {...view} />}
-      {tab === 'staff' && <StaffReport {...view} />}
-      {tab === 'stock' && <Stock {...view} />}
-    </div>
+    <ReportFrame label="Jenis laporan" tabs={TABS}>
+      {(tab, view) =>
+        tab === 'sales' ? <Sales {...view} /> : <Stock {...view} />
+      }
+    </ReportFrame>
   );
 }
 
@@ -278,6 +240,24 @@ function Sales({ range, outletId, place, outlets }: View) {
       notes={notes}
       charted={['Metode pembayaran', 'Kategori', 'Outlet']}
     >
+      <Link
+        to="/admin/analysis"
+        className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card p-3 pr-4 shadow-card transition-colors hover:bg-accent"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+        >
+          <ChartNoAxesCombined className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1 text-sm">
+          <b className="block font-semibold">Analisa laporan</b>
+          <span className="text-muted-foreground">
+            Waktu ramai, produk, outlet, dan perputaran stok
+          </span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+      </Link>
       <SectionCard
         title={chart.title}
         className="[&>div:first-child]:max-sm:flex-col [&>div:first-child]:max-sm:items-stretch"
@@ -321,9 +301,6 @@ function Sales({ range, outletId, place, outlets }: View) {
             label="Kategori"
             empty="Belum ada penjualan."
           />
-        </SectionCard>
-        <SectionCard title="Jam ramai">
-          <HourHeatmap busy={busy} empty="Belum ada penjualan." />
         </SectionCard>
         {byOutlet.length > 1 && (
           <SectionCard title="Perbandingan outlet">

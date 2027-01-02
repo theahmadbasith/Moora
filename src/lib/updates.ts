@@ -9,11 +9,12 @@ import {
 } from '@/domain/release';
 import { getPlatform, isTauri } from './native';
 import { callNative, hasNativeBridge } from './native-bridge';
+import { notify } from './notify';
 
 const API = 'https://api.github.com/repos/theahmadbasith/Moora/releases/latest';
 const KEY = 'moora_pembaruan';
 /** GitHub membatasi 60 pertanyaan per jam untuk satu alamat internet, dan satu outlet bisa punya banyak tablet. */
-const EVERY_MS = 6 * 60 * 60_000;
+const EVERY_MS = 2 * 60 * 60_000;
 
 export type UpdateStep =
   | 'diam'
@@ -30,6 +31,8 @@ export interface UpdateState {
   percent: number;
   error: string;
   checkedAt: string | null;
+  /** Jendela pembaruan sedang dibuka. */
+  open: boolean;
 }
 
 interface Saved {
@@ -61,6 +64,7 @@ let state: UpdateState = {
   percent: 0,
   error: '',
   checkedAt: first?.checkedAt ?? null,
+  open: false,
 };
 const listeners = new Set<() => void>();
 const set = (part: Partial<UpdateState>) => {
@@ -141,8 +145,11 @@ const progress = (percent: number) => {
   else if (state.step === 'mengunduh') set({ percent });
 };
 
+const installAllowed = (): Promise<boolean> =>
+  callNative<boolean>('update.allowed');
+
 async function installAndroid(file: { url: string; sha256: string }) {
-  if (!(await callNative<boolean>('update.allowed'))) {
+  if (!(await installAllowed())) {
     set({ step: 'butuh-izin', error: '' });
     return;
   }
@@ -201,3 +208,47 @@ export async function installUpdate(): Promise<void> {
 
 export const openInstallPermission = (): Promise<unknown> =>
   callNative('update.permission');
+
+/** Notifikasi pembaruan memakai alamat ini. Sama dengan UpdateCheckJob.kt. */
+const LINK = '/admin?pembaruan=1';
+export const isUpdateLink = (url: unknown): boolean => url === LINK;
+
+export const closeUpdate = (): void => set({ open: false });
+
+/** Membuka jendela pembaruan dan langsung mengunduh, karena pengguna sudah mengetuk untuk memperbarui. */
+export async function startUpdate(): Promise<void> {
+  if (!updateTarget()) return;
+  set({ open: true });
+  if (['mengunduh', 'memasang'].includes(state.step)) return;
+  if (newer(state.release) || (await checkForUpdate())) await installUpdate();
+}
+
+/** Setelah pengguna mengizinkan pemasangan lalu kembali ke aplikasi, pembaruannya dilanjutkan sendiri. */
+export async function resumeUpdate(): Promise<void> {
+  if (state.step !== 'butuh-izin' || document.hidden) return;
+  if (await installAllowed().catch(() => false)) await installUpdate();
+}
+
+const TOLD_KEY = 'moora_pembaruan_dikabarkan';
+
+/** Notifikasi perangkat untuk versi baru. Android mengatur pengingatnya sendiri, juga saat aplikasinya ditutup. */
+export async function announceUpdate(): Promise<void> {
+  const version = state.release?.version;
+  if (!version || !newer(state.release)) return;
+  if (updateTarget() === 'android') {
+    await callNative('update.announce', { version }).catch(() => undefined);
+    return;
+  }
+  if (localStorage.getItem(TOLD_KEY) === version) return;
+  const shown = await notify(
+    {
+      title: `Moora POS ${version} siap dipasang`,
+      body: 'Buka Moora POS lalu ketuk Perbarui.',
+      url: LINK,
+      tag: 'pembaruan',
+      kind: 'sistem',
+    },
+    true,
+  );
+  if (shown) localStorage.setItem(TOLD_KEY, version);
+}

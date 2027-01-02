@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   Eye,
@@ -11,10 +11,11 @@ import RankList from '@/components/charts/RankList';
 import { Card, SectionCard } from '@/components/ui/surface';
 import { useStock } from '@/data/stock';
 import { MIX_GROUPS, menuReport, type MixGroup } from '@/domain/menu-report';
+import type { ReportTable } from '@/domain/report';
 import { rp } from '@/lib/money';
-import ReportView from './ReportView';
-import type { View } from './Reports';
-import { useSales } from './use-sales';
+import ReportView from '@/features/reports/ReportView';
+import type { View } from '@/features/reports/ReportFrame';
+import { useSales } from '@/features/reports/use-sales';
 
 const ICONS: Record<MixGroup, LucideIcon> = {
   bintang: Star,
@@ -25,7 +26,16 @@ const ICONS: Record<MixGroup, LucideIcon> = {
 const NAMES = 3;
 
 /** Menu mana yang layak didorong, dinaikkan harganya, atau dihentikan. */
-export default function MenuReport({ range, outletId, place }: View) {
+export default function MenuMap({
+  range,
+  outletId,
+  place,
+  extra,
+  children,
+}: View & {
+  /** Tabel tambahan untuk cetakan dan Excel. */ extra: ReportTable[];
+  children: ReactNode;
+}) {
   const { sales, items, loading } = useSales(range, outletId);
   const { products } = useStock(outletId || undefined);
   const { doc, mix } = useMemo(
@@ -42,7 +52,11 @@ export default function MenuReport({ range, outletId, place }: View) {
     }));
 
   return (
-    <ReportView doc={doc} loading={loading}>
+    <ReportView
+      doc={{ ...doc, tables: [...doc.tables, ...extra] }}
+      loading={loading}
+      charted={extra.map((table) => table.title)}
+    >
       <div className="grid items-start gap-4 xl:grid-cols-[1.4fr_1fr]">
         <SectionCard title="Peta menu">
           <MixChart mix={mix} />
@@ -91,6 +105,7 @@ export default function MenuReport({ range, outletId, place }: View) {
           );
         })}
       </ul>
+      {children}
     </ReportView>
   );
 }

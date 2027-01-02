@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, LogOut, Search, X } from 'lucide-react';
 import {
@@ -32,6 +39,8 @@ interface Props {
 }
 
 const ORDERS = '/admin/orders';
+/** Ruang di atas dan bawah daftar yang tertutup pudaran tepi. */
+const EDGE = 24;
 
 export default function AppSidebar({
   hidden,
@@ -66,16 +75,27 @@ export default function AppSidebar({
     setOpen(current);
     setQuery('');
   }, [current, pathname]);
+  // Menu aktif sudah terlihat sejak bingkai pertama. Hanya daftarnya yang digulir, karena scrollIntoView ikut
+  // menggeser halaman di belakang laci.
+  const reveal = useCallback(() => {
+    const box = list.current;
+    const active = box?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!box || !active) return;
+    const frame = box.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    const above = row.top - frame.top - EDGE;
+    const below = row.bottom - frame.bottom + EDGE;
+    if (above < 0) box.scrollTop += above;
+    else if (below > 0) box.scrollTop += below;
+  }, []);
+  useLayoutEffect(() => {
+    if (mobileOpen) reveal();
+  }, [mobileOpen, reveal]);
   useEffect(() => {
-    const timer = setTimeout(
-      () =>
-        list.current
-          ?.querySelector('[aria-current="page"]')
-          ?.scrollIntoView({ block: 'nearest' }),
-      300,
-    );
+    // Di layar lebar kelompoknya baru terbuka setelah halaman berganti, jadi tunggu animasinya selesai.
+    const timer = setTimeout(reveal, 300);
     return () => clearTimeout(timer);
-  }, [pathname, mobileOpen]);
+  }, [pathname, reveal]);
   useBackClose(mobileOpen, onClose);
 
   const words = query.trim().toLowerCase();

@@ -1,5 +1,7 @@
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('sonner', () => ({ toast: { warning: vi.fn() } }));
 vi.mock('@/lib/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -30,6 +32,7 @@ beforeEach(() => {
     setItem: (key: string, value: string) => void store.set(key, value),
     removeItem: (key: string) => void store.delete(key),
   });
+  vi.stubEnv('VITE_APP_URL', 'https://moora.contoh.id');
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -37,6 +40,7 @@ afterEach(() => {
   stop = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('kabar ke pelanggan', () => {
@@ -56,13 +60,14 @@ describe('kabar ke pelanggan', () => {
     const fetch = vi
       .fn()
       .mockRejectedValueOnce(new Error('putus'))
+      .mockRejectedValueOnce(new Error('putus'))
       .mockResolvedValue(reply({ sent: true, stage: 'siap', retry: false }));
     vi.stubGlobal('fetch', fetch);
     (await load()).tellCustomer('a', 'siap');
     await vi.advanceTimersByTimeAsync(10);
     expect(waiting()).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(4_000);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
     expect(waiting()).toEqual([]);
   });
 
@@ -84,7 +89,37 @@ describe('kabar ke pelanggan', () => {
     vi.stubGlobal('fetch', fetch);
     (await load()).tellCustomer('a', 'siap');
     await vi.advanceTimersByTimeAsync(3_600_000);
-    expect(fetch).toHaveBeenCalledTimes(7);
+    // Tujuh kali percobaan, masing-masing ke dua pengirim.
+    expect(fetch).toHaveBeenCalledTimes(14);
+    expect(waiting()).toEqual([]);
+    expect(toast.warning).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['terputus', () => Promise.reject(new Error('putus'))],
+    ['bermasalah', async () => reply({ error: 'rusak' }, 500)],
+    ['gagal mengirim', async () => reply({ stage: 'siap', retry: true })],
+    [
+      'belum terpasang',
+      async () => ({
+        ok: false,
+        status: 404,
+        json: () => Promise.reject(new SyntaxError('bukan JSON')),
+      }),
+    ],
+  ])('memakai pengirim cadangan saat yang utama %s', async (_name, broken) => {
+    const fetch = vi.fn((url: string) =>
+      url.startsWith('https://pesan.')
+        ? broken()
+        : Promise.resolve(reply({ sent: true, stage: 'siap', retry: false })),
+    );
+    vi.stubGlobal('fetch', fetch);
+    (await load()).tellCustomer('a', 'siap');
+    await vi.advanceTimersByTimeAsync(700_000);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://pesan.contoh.id/api/ready',
+      'https://moora.contoh.id/api/ready',
+    ]);
     expect(waiting()).toEqual([]);
   });
 

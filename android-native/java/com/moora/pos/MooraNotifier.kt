@@ -28,6 +28,7 @@ object MooraNotifier {
     "pesanan" to Channel("moora.pesanan.1", "Pesanan", "Pesanan web baru dan pesanan yang siap diantar"),
     "dapur" to Channel("moora.dapur.1", "Dapur", "Pesanan yang harus dikerjakan dapur"),
     "pelayan" to Channel("moora.pelayan.1", "Panggilan pelayan", "Pelanggan memanggil pelayan dari mejanya"),
+    "pembaruan" to Channel("moora.pembaruan.1", "Pembaruan aplikasi", "Versi baru Moora POS yang siap dipasang"),
     "sistem" to Channel("moora.sistem.1", "Kabar aplikasi", "Stok menipis dan kabar lain"),
   )
 

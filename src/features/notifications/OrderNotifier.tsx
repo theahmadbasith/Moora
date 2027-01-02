@@ -12,6 +12,7 @@ import { db } from '@/lib/firebase';
 import { callNative, hasNativeBridge } from '@/lib/native-bridge';
 import { askPermission } from '@/lib/notify';
 import { registerDevice } from '@/lib/push';
+import { isUpdateLink, startUpdate } from '@/lib/updates';
 import { formatReceiptTable } from '@/lib/utils';
 import { announce } from './announce';
 
@@ -35,6 +36,7 @@ function useNotificationLinks() {
   go.current = navigate;
   useEffect(() => {
     const open = (url: unknown) => {
+      if (isUpdateLink(url)) return void startUpdate();
       // Hanya jalur di dalam aplikasi; alamat lain dari luar diabaikan.
       if (typeof url === 'string' && /^\/admin(\/|\?|$)/.test(url))
         go.current(url);

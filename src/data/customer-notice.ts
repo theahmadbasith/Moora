@@ -3,8 +3,11 @@
  * hanya nomor pesanannya. Permintaan disimpan di perangkat dan diulang sampai berhasil, termasuk setelah offline.
  */
 import { collection, getDocs, limit, query } from 'firebase/firestore';
+import { toast } from 'sonner';
 import { selfOrderUrl } from '@/domain/tables';
 import { db } from '@/lib/firebase';
+import { isTauri } from '@/lib/native';
+import { hasNativeBridge } from '@/lib/native-bridge';
 
 const KEY = 'moora_kabar_pelanggan';
 /** Jeda sebelum percobaan berikutnya. Setelah yang terakhir kabarnya dianggap basi. */
@@ -38,37 +41,77 @@ const write = (list: Waiting[]) =>
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running = false;
-let address: string | null = null;
+let senders: string[] | null = null;
 
-async function endpoint(): Promise<string> {
-  if (address) return address;
+/** Alamat Moora versi web. Di browser alamatnya sudah diketahui, di aplikasi diambil dari pengaturan build. */
+const webAddress = (): string =>
+  import.meta.env.VITE_APP_URL ||
+  (isTauri() || hasNativeBridge() ? '' : window.location.origin);
+
+/**
+ * Server self order dipakai lebih dulu, lalu server Moora sebagai cadangan. Keduanya mencatat kabar yang sudah
+ * terkirim di dokumen yang sama, jadi pelanggan tidak pernah menerima kabar ganda.
+ */
+async function addresses(): Promise<string[]> {
+  if (senders) return senders;
   const store = (
     await getDocs(query(collection(db, 'store_settings'), limit(1)))
   ).docs[0]?.data();
-  address = new URL(
-    '/api/ready',
-    selfOrderUrl(store?.customer_url, ''),
-  ).toString();
-  return address;
+  senders = [
+    ...new Set(
+      [selfOrderUrl(store?.customer_url, ''), webAddress()]
+        .filter((base) => /^https?:\/\//.test(base))
+        .map((base) => new URL('/api/ready', base).toString()),
+    ),
+  ];
+  return senders;
 }
 
-/** True berarti sudah selesai dan tidak perlu diulang. */
-async function deliver({ id, stage }: Waiting): Promise<boolean> {
-  const response = await fetch(await endpoint(), {
+/** selesai: tidak perlu diulang. tunggu: servernya sehat, tetapi datanya belum sampai. gagal: coba pengirim lain. */
+type Outcome = 'selesai' | 'tunggu' | 'gagal';
+
+async function ask(url: string, { id, stage }: Waiting): Promise<Outcome> {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  // Pesanan yang tidak dikenal atau permintaan yang ditolak tidak akan berhasil bila diulang.
-  if (response.status >= 400 && response.status < 500) return true;
-  if (!response.ok) {
-    address = null;
-    return false;
-  }
-  const answer = (await response.json()) as Answer;
+  const answer = (await response.json()) as Partial<Answer> & {
+    error?: unknown;
+  };
+  if (!response.ok)
+    // Penolakan dari fungsinya sendiri berbentuk { error: tulisan }. Selain itu berarti servernya belum terpasang.
+    return response.status < 500 && typeof answer.error === 'string'
+      ? 'selesai'
+      : 'gagal';
+  if (answer.retry) return 'gagal';
   // Perubahan status dari perangkat ini mungkin belum sampai ke server, jadi server masih melihat tahap lama.
-  return !answer.retry && answer.stage === stage;
+  return answer.stage === stage ? 'selesai' : 'tunggu';
+}
+
+/** True berarti sudah selesai dan tidak perlu diulang. */
+async function deliver(item: Waiting): Promise<boolean> {
+  for (const url of await addresses()) {
+    const outcome = await ask(url, item).catch((): Outcome => 'gagal');
+    if (outcome !== 'gagal') return outcome === 'selesai';
+  }
+  // Alamat self order bisa baru diganti admin, jadi dibaca ulang pada percobaan berikutnya.
+  senders = null;
+  return false;
+}
+
+/** Kabar yang wajib sampai. Bila semua pengirim gagal, kasir diminta memanggil sendiri. */
+const MUST_KNOW: Record<string, string> = {
+  siap: 'Pesanan web sudah siap, tetapi notifikasinya gagal terkirim.',
+  batal: 'Pesanan web dibatalkan, tetapi notifikasinya gagal terkirim.',
+};
+function giveUp({ stage }: Waiting) {
+  if (MUST_KNOW[stage])
+    toast.warning(MUST_KNOW[stage], {
+      description: 'Panggil nomor antrian pelanggannya langsung.',
+      duration: 15_000,
+    });
 }
 
 function schedule() {
@@ -97,7 +140,11 @@ async function flush(): Promise<void> {
       read().flatMap((item) => {
         const result = results.find((r) => same(r.item, item));
         if (!result) return [item];
-        if (result.done || item.tries >= WAITS.length) return [];
+        if (result.done) return [];
+        if (item.tries >= WAITS.length) {
+          giveUp(item);
+          return [];
+        }
         return [
           {
             ...item,

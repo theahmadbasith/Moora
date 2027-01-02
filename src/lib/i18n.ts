@@ -21,6 +21,9 @@ export const EN: Record<string, string> = {
   Keuangan: 'Finance',
   Pengeluaran: 'Expenses',
   'Laporan Bisnis': 'Business Reports',
+  'Analisa Laporan': 'Report Analysis',
+  'Waktu ramai, produk, outlet, dan perputaran stok':
+    'Busy times, products, outlets, and stock turnover',
   Pengaturan: 'Settings',
   // Keterangan halaman
   'Ringkasan penjualan': 'Sales summary',

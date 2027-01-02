@@ -60,6 +60,11 @@
 .sb-panel > .sb {
   border-radius: 0 24px 24px 0;
 }
+/* Laci digambar di lapisan sendiri, jadi geserannya tidak menggambar ulang halaman di belakangnya. */
+.sb-panel:has(> .sb[data-drawer]) {
+  will-change: transform;
+  contain: layout style;
+}
 .sb-panel > .sb[data-drawer] {
   overflow: hidden;
   border-radius: 0 28px 28px 0;

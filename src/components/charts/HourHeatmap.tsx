@@ -11,9 +11,12 @@ const LEVELS = [0.18, 0.36, 0.55, 0.76, 1];
 export default function HourHeatmap({
   busy,
   empty,
+  format = (value) => `${value.toLocaleString('id-ID')} transaksi`,
 }: {
   busy: BusyHours;
   empty: string;
+  /** Tulisan untuk isi satu kotak. Kosong berarti jumlah transaksi. */
+  format?: (value: number) => string;
 }) {
   const [picked, setPicked] = useState<{ day: number; hour: number } | null>(
     null,
@@ -41,7 +44,7 @@ export default function HourHeatmap({
         <b className="font-semibold text-foreground">
           {WEEKDAYS[shown.day]} {hourText(shown.hour)}
         </b>
-        , {busy.grid[shown.day][shown.hour]} transaksi
+        , {format(busy.grid[shown.day][shown.hour])}
       </p>
       <div className="scrollbar-hide -mx-1 overflow-x-auto px-1 pb-1">
         <div
@@ -63,7 +66,7 @@ export default function HourHeatmap({
                     key={hour}
                     type="button"
                     tabIndex={count ? 0 : -1}
-                    aria-label={`${name} ${hourText(hour)}, ${count} transaksi`}
+                    aria-label={`${name} ${hourText(hour)}, ${format(count)}`}
                     onClick={() => setPicked({ day, hour })}
                     onPointerEnter={(event) =>
                       event.pointerType === 'mouse' && setPicked({ day, hour })

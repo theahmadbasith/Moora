@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { ArrowUpCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { updateReady, updateTarget, useUpdates } from '@/lib/updates';
+import {
+  startUpdate,
+  updateReady,
+  updateTarget,
+  useUpdates,
+} from '@/lib/updates';
 
 const KEY = 'moora_pembaruan_ditunda';
 
 /** Pemberitahuan versi baru. Ditutup sekali untuk tiap versi, dan tidak pernah muncul di layar kasir. */
 export default function UpdateBanner() {
   const state = useUpdates();
-  const navigate = useNavigate();
   const { search } = useLocation();
   // Halaman Tentang sudah menampilkan pembaruan yang sama lengkap dengan catatannya.
   const shown = search.includes('tab=tentang');
@@ -23,10 +27,7 @@ export default function UpdateBanner() {
       <p className="min-w-0 flex-1 text-sm font-medium leading-snug">
         Moora POS {version} sudah tersedia
       </p>
-      <Button
-        className="h-10"
-        onClick={() => navigate('/admin/settings?tab=tentang')}
-      >
+      <Button className="h-10" onClick={() => void startUpdate()}>
         Perbarui
       </Button>
       <button

@@ -5,14 +5,14 @@ import { useShifts, type Shift } from '@/features/sales/shift/use-shift';
 import { staffReport, type StaffRow } from '@/domain/staff-report';
 import { usePermissions } from '@/hooks/use-permissions';
 import { rp } from '@/lib/money';
-import ReportView from './ReportView';
-import type { View } from './Reports';
-import { useSales } from './use-sales';
+import ReportView from '@/features/reports/ReportView';
+import type { View } from '@/features/reports/ReportFrame';
+import { useSales } from '@/features/reports/use-sales';
 
 const NO_SHIFTS: Shift[] = [];
 
 /** Uang laci hanya dibaca oleh akun yang memang boleh melihat shift. */
-export default function StaffReport(view: View) {
+export default function StaffAnalysis(view: View) {
   const { canView } = usePermissions();
   return canView('shifts') ? (
     <WithShifts {...view} />

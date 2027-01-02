@@ -75,6 +75,7 @@ class MainActivity : TauriActivity() {
     setSystemBars(night)
     current = WeakReference(this)
     MooraNotifier.createChannels(this)
+    UpdateCheckJob.schedule(this)
     if (savedInstanceState == null) launchUrl = intent?.getStringExtra(MooraNotifier.EXTRA_URL)
     watchInsets(findViewById(android.R.id.content))
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

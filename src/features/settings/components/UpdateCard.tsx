@@ -11,6 +11,7 @@ import {
   useUpdates,
   type UpdateState,
 } from '@/lib/updates';
+import { cn } from '@/lib/utils';
 
 const BUSY = ['memeriksa', 'mengunduh', 'memasang'];
 
@@ -26,7 +27,7 @@ function statusText({ step, release, percent }: UpdateState): string {
         ? `Versi ${release.version} siap dipasang.`
         : 'Pemeriksaan belum berhasil.';
     case 'butuh-izin':
-      return 'Izinkan Moora POS memasang aplikasi, lalu kembali ke sini dan ketuk Pasang.';
+      return 'Izinkan Moora POS memasang aplikasi. Setelah Anda kembali, pemasangannya lanjut sendiri.';
     case 'mengunduh':
       return `Mengunduh versi ${release?.version}, ${percent}%.`;
     case 'memasang':
@@ -37,7 +38,11 @@ function statusText({ step, release, percent }: UpdateState): string {
 }
 
 /** Memeriksa, mengunduh, dan memasang versi baru tanpa keluar dari aplikasi. */
-export default function UpdateCard() {
+export default function UpdateCard({
+  plain,
+}: {
+  /** Tanpa bingkai dan judul, untuk ditaruh di dalam modal. */ plain?: boolean;
+}) {
   const state = useUpdates();
   const target = updateTarget();
   const { step, release, percent, error, checkedAt } = state;
@@ -64,7 +69,10 @@ export default function UpdateCard() {
   return (
     <section
       aria-label="Pembaruan aplikasi"
-      className="space-y-4 rounded-2xl border bg-card p-4 shadow-card sm:p-5"
+      className={cn(
+        'space-y-4',
+        !plain && 'rounded-2xl border bg-card p-4 shadow-card sm:p-5',
+      )}
     >
       <div className="flex items-start gap-3.5">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -77,7 +85,7 @@ export default function UpdateCard() {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">Pembaruan</h3>
+          {!plain && <h3 className="font-semibold">Pembaruan</h3>}
           <p
             role="status"
             className="mt-0.5 text-sm leading-snug text-muted-foreground"

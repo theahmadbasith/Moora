@@ -88,6 +88,7 @@ if (!manifest.includes(MARK)) {
     ['VIBRATE'],
     ['POST_NOTIFICATIONS'],
     ['REQUEST_INSTALL_PACKAGES'],
+    ['RECEIVE_BOOT_COMPLETED'],
     ['UPDATE_PACKAGES_WITHOUT_USER_ACTION'],
     ['ACCESS_COARSE_LOCATION'],
     ['ACCESS_FINE_LOCATION'],
@@ -117,6 +118,10 @@ if (!manifest.includes(MARK)) {
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <service
+            android:name=".UpdateCheckJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".UpdateReceiver"
             android:exported="false">

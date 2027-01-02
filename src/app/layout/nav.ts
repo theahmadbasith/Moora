@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesCombined,
   Barcode,
   Boxes,
   ChartColumn,
@@ -216,6 +217,13 @@ export const NAV: NavGroup[] = [
         label: 'Laporan Bisnis',
         note: 'Laba, penjualan, dan pergerakan stok',
         icon: FileText,
+        modules: ['reports'],
+      },
+      {
+        path: '/admin/analysis',
+        label: 'Analisa Laporan',
+        note: 'Waktu ramai, produk, outlet, dan perputaran stok',
+        icon: ChartNoAxesCombined,
         modules: ['reports'],
       },
     ],

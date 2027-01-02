@@ -171,3 +171,49 @@ it('tidak memasang apa pun di browser', async () => {
   await installUpdate();
   expect(updateState().step).toBe('gagal');
 });
+
+describe('memperbarui dari notifikasi', () => {
+  it('membuka jendela lalu langsung mengunduh', async () => {
+    vi.stubGlobal('fetch', answer(200, body(next)));
+    const calls = bridge({ 'update.allowed': true });
+    const { startUpdate, updateState } = await load();
+    await startUpdate();
+    expect(updateState().open).toBe(true);
+    expect(calls.map(([method]) => method)).toContain('update.install');
+  });
+
+  it('melanjutkan sendiri setelah izin diberikan', async () => {
+    vi.stubGlobal('fetch', answer(200, body(next)));
+    const answers: Record<string, unknown> = { 'update.allowed': false };
+    const calls = bridge(answers);
+    const { startUpdate, resumeUpdate, updateState } = await load();
+    await startUpdate();
+    expect(updateState().step).toBe('butuh-izin');
+    await resumeUpdate();
+    expect(calls.map(([method]) => method)).not.toContain('update.install');
+    answers['update.allowed'] = true;
+    await resumeUpdate();
+    expect(calls.map(([method]) => method)).toContain('update.install');
+  });
+
+  it('meminta Android mengabarkan versi baru, dan diam bila sudah terbaru', async () => {
+    const calls = bridge({});
+    vi.stubGlobal('fetch', answer(200, body(installed)));
+    const old = await load();
+    await old.checkForUpdate();
+    await old.announceUpdate();
+    expect(calls).toEqual([]);
+    vi.stubGlobal('fetch', answer(200, body(next)));
+    const { checkForUpdate, announceUpdate } = await load();
+    await checkForUpdate();
+    await announceUpdate();
+    expect(calls).toEqual([['update.announce', { version: next }]]);
+  });
+
+  it('hanya mengenali alamatnya sendiri', async () => {
+    const { isUpdateLink } = await load();
+    expect(isUpdateLink('/admin?pembaruan=1')).toBe(true);
+    expect(isUpdateLink('/admin')).toBe(false);
+    expect(isUpdateLink(null)).toBe(false);
+  });
+});

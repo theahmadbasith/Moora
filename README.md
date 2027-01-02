@@ -124,7 +124,7 @@ Printer thermal USB atau Bluetooth dipasang dulu di Windows, lalu dipilih di **P
 2. Tulis perubahannya di `CATATAN-RILIS.md` di bawah nomor versi itu.
 3. Gabungkan ke `main`. Setelah semua pemeriksaan lulus, GitHub Actions menerbitkan APK dan pemasang Windows sebagai rilis.
 
-Aplikasi yang terpasang memeriksa rilis terbaru, mengunduhnya, mencocokkan sidik jari SHA-256, lalu memasangnya (**Pengaturan > Tentang**). Android meminta izin memasang aplikasi satu kali. Nomor versi yang sudah terbit tidak pernah ditimpa.
+Aplikasi yang terpasang memeriksa rilis terbaru, mengunduhnya, mencocokkan sidik jari SHA-256, lalu memasangnya (**Pengaturan > Tentang**). Di Android, `UpdateCheckJob.kt` memeriksa tiap beberapa jam walau aplikasinya ditutup, mengunduhnya lebih dulu di Wi-Fi, lalu memunculkan notifikasi yang langsung memasang saat diketuk. Android meminta izin memasang aplikasi satu kali. Di Windows, notifikasinya muncul selama aplikasinya berjalan. Nomor versi yang sudah terbit tidak pernah ditimpa.
 
 ## Widget Android
 
@@ -140,6 +140,8 @@ Pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan mem
 
 Pesanan web juga dikabarkan saat aplikasinya ditutup, di Android dan di browser, lewat Firebase Cloud Messaging. Perangkat mendaftar sendiri setelah login dan izin notifikasi diberikan. Pengirimnya adalah server SelfMoora, jadi proyek Vercel itu perlu `FIREBASE_SERVICE_ACCOUNT`, dan Moora versi web perlu `VITE_VAPID_PUBLIC_KEY`. Android tidak mengirim kabar ke aplikasi yang dihentikan lewat **Paksa berhenti** sampai aplikasinya dibuka lagi. Di Windows, notifikasi muncul selama aplikasinya berjalan.
 
+Kabar untuk pelanggan self order dikirim server SelfMoora (`/api/ready`). Bila server itu gagal, Moora memakai pengirim cadangan di `api/ready.ts` pada Moora versi web. Supaya cadangannya aktif, isi `FIREBASE_SERVICE_ACCOUNT` di proyek Vercel Moora, dan `VITE_APP_URL` (variabel repositori GitHub) dengan alamat Moora versi web sebelum membuat APK dan EXE. Bila keduanya gagal, kasir diminta memanggil nomor antriannya.
+
 ## Struktur
 
 ```
@@ -149,7 +151,8 @@ src/domain/     aturan murni: peran, dapur, meja, menu, pesanan, tanggal
 src/data/       baca dan tulis Firestore: pesanan, stok, menu outlet, akun
 src/components/ komponen bersama
 src/lib/        printer, bridge native, notifikasi, Firebase
-api/            perantara Midtrans untuk web
+api/            perantara Midtrans dan pengirim cadangan kabar pelanggan
+server/         kode yang dipakai api/
 src-tauri/      aplikasi Android dan Windows
 android-native/ kode Kotlin dan ikon Android
 tests/rules/    tes hak akses terhadap emulator
