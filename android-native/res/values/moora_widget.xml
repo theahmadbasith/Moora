@@ -13,6 +13,7 @@
     <string name="moora_widget_count">Transaksi</string>
     <string name="moora_widget_average">Rata-rata</string>
     <string name="moora_widget_open">Buka Moora POS</string>
+    <string name="moora_widget_open_short">Buka</string>
     <string name="moora_widget_open_note">Ketuk untuk melihat penjualan.</string>
     <string name="moora_widget_hidden">Disembunyikan</string>
     <string name="moora_widget_hidden_note">Nyalakan di Pengaturan, Widget.</string>

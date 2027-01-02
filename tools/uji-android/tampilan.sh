@@ -7,6 +7,8 @@ gagal() { echo "::error::$1"; adb logcat -d | grep -E "WidgetLab|FATAL EXCEPTION
 
 adb root; adb wait-for-device
 adb install -r "$apk"
+# Runner mematikan animasi, padahal gerakan layar pembuka ikut diperiksa.
+for skala in animator_duration_scale transition_animation_scale window_animation_scale; do adb shell settings put global "$skala" 1; done
 adb shell cmd package compile -m speed -f com.moora.pos > /dev/null || true
 
 rekam() { # nama warna

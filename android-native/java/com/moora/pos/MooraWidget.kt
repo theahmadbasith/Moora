@@ -10,6 +10,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
@@ -17,6 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -269,8 +272,10 @@ class SalesWidget : AppWidgetProvider() {
       val visible = known && WidgetStore.showsSales(context)
       val fresh = visible && sales.optString("day") == today()
       val title = if (visible) sales.optString("title") else context.getString(R.string.moora_widget_sales)
+      val small = width < 100
       val total = when {
-        fresh -> sales.optString("total")
+        fresh -> sales.optString("total").let { if (small) short(it) else it }
+        small -> context.getString(R.string.moora_widget_open_short)
         visible || !WidgetStore.ready(context) -> context.getString(R.string.moora_widget_open)
         else -> context.getString(R.string.moora_widget_hidden)
       }
@@ -295,10 +300,31 @@ class SalesWidget : AppWidgetProvider() {
       shown(R.id.stats, stats)
       shown(R.id.updated, fresh && height >= 112)
       val side = (if (height < 92 || width < 140) 10 else if (height >= 150 && width >= 220) 18 else 14) * context.resources.displayMetrics.density
+      val room = (width - 2 * side / context.resources.displayMetrics.density).coerceAtLeast(1f)
+      views.setTextViewTextSize(R.id.total, TypedValue.COMPLEX_UNIT_DIP, fit(total, room, if (height < 130) 24f else 30f))
       views.setViewPadding(R.id.content, side.toInt(), (side * 0.7f).toInt(), side.toInt(), (side * 0.7f).toInt())
       val page = if (visible) "/admin/reports" else if (WidgetStore.ready(context)) "/admin/settings?tab=widget" else "/admin"
       views.setOnClickPendingIntent(R.id.root, WidgetStore.open(context, page, 7200))
       return views
+    }
+
+    /** Ukuran huruf terbesar yang membuat angkanya muat utuh. Angka uang tidak boleh terpotong. */
+    private fun fit(text: String, room: Float, largest: Float): Float {
+      val pen = Paint().apply { typeface = Typeface.DEFAULT_BOLD; textSize = 100f }
+      return (room * 0.96f / (pen.measureText(text) / 100f)).coerceIn(9f, largest)
+    }
+
+    /** "Rp 12.345.000" menjadi "12,3 jt" untuk widget satu kotak. Dibulatkan ke bawah supaya tidak melebihi aslinya. */
+    private fun short(text: String): String {
+      val value = text.filter { it.isDigit() }.toLongOrNull() ?: return text
+      val (unit, name) = when {
+        value >= 1_000_000_000 -> 1_000_000_000L to "M"
+        value >= 1_000_000 -> 1_000_000L to "jt"
+        value >= 1_000 -> 1_000L to "rb"
+        else -> return value.toString()
+      }
+      val tenths = value * 10 / unit
+      return if (tenths >= 1_000 || tenths % 10 == 0L) "${tenths / 10} $name" else "${tenths / 10},${tenths % 10} $name"
     }
 
     fun paint(context: Context, views: RemoteViews) {

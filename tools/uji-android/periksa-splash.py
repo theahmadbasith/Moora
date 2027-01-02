@@ -27,10 +27,15 @@ for path in sorted(glob.glob(f'{folder}/*.png')):
     ]
     tall = [i // mw for i in white]
     center = (min(tall) + max(tall)) / 2 / h if tall else None
-    rows.append((path.rsplit('/', 1)[-1], filled, len(white) / (w * w), center))
+    # Halaman yang belum tergambar hanya satu warna dari atas ke bawah.
+    body = image.crop((0, h // 10, w, h * 9 // 10))
+    plain = max(high - low for low, high in body.getextrema()) < 16
+    wide = [i % mw for i in white]
+    span = (max(wide) - min(wide)) / w if wide else 0
+    rows.append((path.rsplit('/', 1)[-1], filled, len(white) / (w * w), center, plain, span))
 
 for row in rows:
-    print('%s latar %.2f logo %.5f tengah %s' % row)
+    print('%s latar %.2f logo %.5f tengah %s polos %s lebar %.2f' % row)
 start = next((i for i, r in enumerate(rows) if r[1] >= 0.99), None)
 if start is None:
     sys.exit('Layar pembuka berwarna tema tidak pernah tampil.')
@@ -49,7 +54,10 @@ for r in shown[logo:]:
         problems.append(f'{r[0]}: logo meredup atau hilang')
     elif r[3] is None or abs(r[3] - first[3]) > 0.012:
         problems.append(f'{r[0]}: logo melompat')
-if shown[-1][2] < first[2] * 1.1:
+blank = [r[0] for r in rows[end + 1 :] if r[4]]
+if blank:
+    problems.append(f'layar kosong setelah layar pembuka: {blank}')
+if max(r[5] for r in shown) < first[5] * 2:
     problems.append('tulisan "moora" tidak muncul utuh')
 if problems:
     sys.exit('\n'.join(problems))

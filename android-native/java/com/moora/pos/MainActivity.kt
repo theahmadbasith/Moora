@@ -154,14 +154,26 @@ class MainActivity : TauriActivity() {
     splash = cover
     (window.decorView as ViewGroup).addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     cover.postDelayed({ cover.play() }, SPLASH_PLAY_MS)
-    cover.postDelayed({ hideSplash() }, SPLASH_LIMIT_MS)
+    cover.postDelayed({ closeSplash() }, SPLASH_LIMIT_MS)
   }
 
   /** Halaman mulai termuat. Animasinya ditunda sampai sini karena menyiapkan WebView membuat gerakannya patah. */
   fun playSplash() = runOnUiThread { splash?.play() }
 
-  /** Halaman sudah tergambar di belakang layar pembuka. */
+  /**
+   * Halaman siap. JavaScript selesai lebih dulu daripada gambarnya, jadi layar pembuka menunggu WebView benar-benar
+   * menggambar halamannya. Tanpa itu terlihat layar kosong sesaat di perangkat yang lambat.
+   */
   fun hideSplash() = runOnUiThread {
+    val page = webView ?: return@runOnUiThread closeSplash()
+    page.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+      override fun onComplete(requestId: Long) {
+        page.postOnAnimation { page.postOnAnimation { closeSplash() } }
+      }
+    })
+  }
+
+  private fun closeSplash() {
     splash?.close {
       splash = null
       setSystemBars(darkBars)
