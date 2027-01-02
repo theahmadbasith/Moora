@@ -60,7 +60,6 @@ export function PopPanel({
       <PopoverContent
         align={align}
         aria-label={title}
-        collisionPadding={12}
         className={cn(
           'max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto overscroll-contain rounded-xl p-2',
           className,

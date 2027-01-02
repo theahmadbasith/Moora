@@ -6,9 +6,9 @@ import {
   ChartNoAxesCombined,
   ChevronRight,
   Percent,
-  Receipt,
   Ticket,
 } from 'lucide-react';
+import { ReceiptRp } from '@/components/ui/rupiah-icons';
 import DonutChart from '@/components/charts/DonutChart';
 import ProfitFlow from '@/components/charts/ProfitFlow';
 import ShareBar from '@/components/charts/ShareBar';
@@ -59,7 +59,7 @@ import ReportFrame, { type View } from './ReportFrame';
 import ReportView from './ReportView';
 
 const TABS = [
-  { value: 'sales', label: 'Penjualan', icon: <Receipt /> },
+  { value: 'sales', label: 'Penjualan', icon: <ReceiptRp /> },
   { value: 'tax', label: 'Pajak', icon: <Percent /> },
   { value: 'online', label: 'Ojek online', icon: <Bike /> },
   { value: 'promo', label: 'Promo', icon: <Ticket /> },

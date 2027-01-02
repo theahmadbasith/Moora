@@ -9,11 +9,11 @@ import {
   Info,
   LayoutGrid,
   Printer,
-  ReceiptText,
   Store,
   ToggleRight,
   type LucideIcon,
 } from 'lucide-react';
+import { ReceiptRp } from '@/components/ui/rupiah-icons';
 import { PageSkeleton } from '@/components/SkeletonLoaders';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -66,7 +66,7 @@ const TABS: {
     id: 'struk',
     label: 'Struk',
     note: 'Tata letak, teks, dan logo struk',
-    icon: ReceiptText,
+    icon: ReceiptRp,
   },
   {
     id: 'printer',

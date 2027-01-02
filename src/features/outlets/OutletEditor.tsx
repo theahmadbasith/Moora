@@ -28,6 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import PinField from './PinField';
+import { pinProblem } from '@/domain/pin';
 import FeatureToggles, { outletFeatures } from './FeatureToggles';
 import LocationField from './LocationField';
 import MenuEditor from './MenuEditor';
@@ -168,9 +170,8 @@ export default function OutletEditor({
       if (!/^[a-z0-9._-]{3,32}$/i.test(account.username.trim()))
         return 'Username 3-32 karakter tanpa spasi.';
       if (!account.name.trim()) return 'Nama akun wajib diisi.';
-      if (!linked && !account.password) return 'Password wajib diisi.';
-      if (account.password && account.password.length < 8)
-        return 'Password minimal 8 karakter.';
+      if (!linked && !account.password) return 'PIN kasir wajib diisi.';
+      if (account.password) return pinProblem(account.password);
     }
     if (at === LAST && !rows) return 'Menu masih dimuat.';
     return null;
@@ -367,13 +368,6 @@ export default function OutletEditor({
                       ['username', 'Username', 'tehwarga1'],
                       ['name', 'Nama kasir', 'Kasir Teh Warga 1'],
                       ['whatsapp', 'WhatsApp', '0812...'],
-                      [
-                        'password',
-                        linked
-                          ? 'Password baru (kosongkan jika tetap)'
-                          : 'Password',
-                        'Minimal 8 karakter',
-                      ],
                     ] as const
                   ).map(([key, label, placeholder]) => (
                     <div key={key} className="space-y-1.5">
@@ -381,9 +375,7 @@ export default function OutletEditor({
                       <Input
                         id={`account-${key}`}
                         className="h-12"
-                        autoComplete={
-                          key === 'password' ? 'new-password' : 'off'
-                        }
+                        autoComplete="off"
                         autoCapitalize="none"
                         placeholder={placeholder}
                         value={account[key]}
@@ -393,6 +385,14 @@ export default function OutletEditor({
                       />
                     </div>
                   ))}
+                  <PinField
+                    id="account-pin"
+                    existing={!!linked}
+                    value={account.password}
+                    onChange={(password) =>
+                      setAccount({ ...account, password })
+                    }
+                  />
                 </div>
               )}
             </div>

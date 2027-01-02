@@ -3,12 +3,11 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Banknote,
-  CircleDollarSign,
   Coins,
   FileText,
-  Receipt,
   Wallet,
 } from 'lucide-react';
+import { CircleRp, ReceiptRp } from '@/components/ui/rupiah-icons';
 import ShareBar from '@/components/charts/ShareBar';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,7 +57,7 @@ export default function RunningShift({
               className="h-12"
               onClick={() => setDialog('kas')}
             >
-              <CircleDollarSign />
+              <CircleRp />
               Kas kecil
             </Button>
           )}
@@ -89,7 +88,7 @@ export default function RunningShift({
         />
         <StatCard
           label="Penjualan"
-          icon={Receipt}
+          icon={ReceiptRp}
           tone="hijau"
           value={money(summary.sales)}
           note={`${summary.count} transaksi`}

@@ -4,6 +4,10 @@ Setiap bagian ditampilkan di aplikasi pada Pengaturan, Tentang. Tulis untuk pemi
 
 ## 1.1.0
 
+- PIN enam angka untuk setiap kasir, diatur admin, dipakai saat masuk, buka dan tutup shift, kas kecil, dan membatalkan transaksi
+- Penjualan dari aplikasi kasir sebelumnya tampil di beranda, laporan, analisa, dan riwayat
+- Menu samping, jendela, dan isi halaman berhenti di antara status bar dan navbar perangkat
+- Ikon transaksi bertulisan Rp
 - Semua warna di aplikasi mengikuti tema toko yang dipilih
 - Jendela di ponsel bisa ditutup dengan menggeser pegangan di atasnya
 - Notifikasi perangkat saat ada versi baru, lalu diunduh dan dipasang dengan satu ketukan

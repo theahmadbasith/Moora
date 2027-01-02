@@ -18,6 +18,7 @@ import {
 } from '@/domain/roles';
 import { cn } from '@/lib/utils';
 import { initials } from '@/lib/initials';
+import PinField from './PinField';
 import AccessEditor from './AccessEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -120,7 +121,7 @@ function AccountDialog({
       toast.success(
         account
           ? form.password && !self
-            ? 'Password diganti. Pemilik akun perlu login ulang.'
+            ? `${isOutletRole(form.role) ? 'PIN' : 'Password'} diganti. Pemilik akun perlu login ulang.`
             : 'Akun diperbarui.'
           : 'Akun dibuat.',
       );
@@ -153,10 +154,16 @@ function AccountDialog({
               ['name', 'Nama'],
               ['username', 'Username'],
               ['whatsapp', 'WhatsApp'],
-              [
-                'password',
-                account ? 'Password baru (opsional)' : 'Password (min. 8)',
-              ],
+              ...(isOutletRole(form.role)
+                ? []
+                : [
+                    [
+                      'password',
+                      account
+                        ? 'Password baru (opsional)'
+                        : 'Password (min. 8)',
+                    ] as const,
+                  ]),
             ] as const
           ).map(([key, label]) => (
             <div key={key} className="space-y-1.5">
@@ -171,6 +178,14 @@ function AccountDialog({
               />
             </div>
           ))}
+          {isOutletRole(form.role) && (
+            <PinField
+              id="acc-pin"
+              existing={!!account}
+              value={form.password ?? ''}
+              onChange={(password) => setForm({ ...form, password })}
+            />
+          )}
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Peran</Label>
             <SelectBox
@@ -181,6 +196,11 @@ function AccountDialog({
                 setForm({
                   ...form,
                   role,
+                  // Password dan PIN berbeda bentuk, jadi isian lama tidak ikut terbawa.
+                  password:
+                    isOutletRole(role) === isOutletRole(form.role)
+                      ? form.password
+                      : '',
                   access: role === account?.role ? account.access : {},
                 })
               }

@@ -16,8 +16,8 @@ describe('pembagian kelas modal', () => {
   });
 
   it('tidak menambah ruang kosong di bawah modal yang mengatur jaraknya sendiri', () => {
-    expect(splitClasses('p-0').body).not.toContain('1.25rem');
-    expect(splitClasses('max-w-md').body).toContain('1.25rem');
+    expect(splitClasses('p-0').body).not.toContain('p-5');
+    expect(splitClasses('max-w-md').body).toContain('p-5');
   });
 
   it('membaca varian bertitik dua di dalam kurung siku', () => {

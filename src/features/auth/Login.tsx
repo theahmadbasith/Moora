@@ -203,7 +203,7 @@ export default function Login() {
                 </div>
                 <div>
                   <label htmlFor="login-password" className="mb-2 block">
-                    {t('Kata Sandi')}
+                    {t('Kata sandi atau PIN')}
                   </label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-[#6b88b5]" />
@@ -215,7 +215,7 @@ export default function Login() {
                       maxLength={128}
                       enterKeyHint="go"
                       disabled={busy}
-                      placeholder={t('Masukkan kata sandi')}
+                      placeholder={t('Masukkan kata sandi atau PIN')}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full border pl-11 pr-12"

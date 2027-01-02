@@ -8,6 +8,7 @@ import {
   useDbQuery,
   type PaymentMethod,
 } from '@/hooks/db-hooks';
+import { askPin } from '@/features/auth/pin';
 import { usePermissions } from '@/hooks/use-permissions';
 import { liveKey, liveReady, liveRows, watch } from '@/data/live';
 import { cashLookup, CASH, isCashMethod } from '@/data/payment-methods';
@@ -102,7 +103,12 @@ export function useShiftActions() {
   const methods = useDbQuery<PaymentMethod>('paymentMethods');
   const [busy, setBusy] = useState(false);
   const by = authData.name || authData.username || '-';
-  const run = async (work: () => Promise<unknown>): Promise<boolean> => {
+  /** Tiap tindakan disahkan dengan PIN kasir lebih dulu. */
+  const run = async (
+    title: string,
+    work: () => Promise<unknown>,
+  ): Promise<boolean> => {
+    if (!(await askPin(title))) return false;
     setBusy(true);
     try {
       await work();
@@ -119,7 +125,7 @@ export function useShiftActions() {
     canManage: canEdit('shifts'),
     canLogExpense: canEdit('expenses'),
     open: (outlet: { id: string; name: string }, openingCash: number) =>
-      run(() =>
+      run('Buka shift', () =>
         settle(
           setDoc(
             doc(db, 'shifts', crypto.randomUUID()),
@@ -143,7 +149,7 @@ export function useShiftActions() {
       note: string,
       expense: boolean,
     ) =>
-      run(async () => {
+      run(type === 'out' ? 'Kas keluar' : 'Kas masuk', async () => {
         const at = new Date().toISOString();
         await settle(
           updateDoc(doc(db, 'shifts', shift.id), {
@@ -190,7 +196,7 @@ export function useShiftActions() {
         notes,
         summary: { ...summary, products: summary.products.slice(0, 50) },
       };
-      return run(() =>
+      return run('Tutup shift', () =>
         settle(
           updateDoc(doc(db, 'shifts', shift.id), toDb(patch)),
           rejected('Tutup shift'),

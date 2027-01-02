@@ -1,5 +1,6 @@
 import { clearWidget } from '@/features/widget/widget';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { forgetPin, sealPin } from './pin';
 import {
   doc,
   getDocFromServer,
@@ -138,6 +139,10 @@ export async function login(
   try {
     const session = await withTimeout(openSession(username, password));
     localStorage.removeItem(CART_DRAFT_KEY);
+    if (isOutletRole(normalizeRole(session.role)))
+      await sealPin(session.uid!, password).catch((e) =>
+        console.error('[pin]', e),
+      );
     writeSession(session);
     return session;
   } catch (e) {
@@ -148,6 +153,7 @@ export async function login(
 export async function logout(): Promise<void> {
   // Perangkat bersama: akun yang keluar tidak boleh terus menerima kabar pesanan.
   await Promise.all([forgetDevice(), clearWidget()]);
+  forgetPin();
   clearSession();
   closeLive();
   await signOut(auth);

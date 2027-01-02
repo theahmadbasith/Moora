@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ChevronDown,
-  CircleDollarSign,
-  Inbox,
-  LockKeyhole,
-  Wallet,
-} from 'lucide-react';
+import { ChevronDown, Inbox, LockKeyhole, Wallet } from 'lucide-react';
+import { CircleRp } from '@/components/ui/rupiah-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -65,7 +60,7 @@ function Bar({
               className="gap-3 py-3"
               onSelect={() => setDialog('kas')}
             >
-              <CircleDollarSign className="size-4" />
+              <CircleRp className="size-4" />
               Kas keluar atau masuk
             </DropdownMenuItem>
             {hasDrawer() && (

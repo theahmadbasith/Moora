@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import { toast } from 'sonner';
+import SystemBars from './layout/SystemBars';
 import { Toaster } from '@/components/ui/sonner';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { homePath } from '@/domain/roles';
@@ -60,6 +61,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <Toaster />
+      <SystemBars />
       <BrowserRouter>
         <NativeShell />
         <Suspense

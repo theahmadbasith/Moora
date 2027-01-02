@@ -4,24 +4,22 @@ import type { RefObject } from 'react';
  * Bingkai bersama Dialog dan AlertDialog, terdiri dari dua lapis: bingkai yang diam dan isi yang bisa digulir.
  * Karena tombol tutup dan pegangan geser menempel di bingkai, keduanya tidak ikut tergulung.
  *
- * Di ponsel modal menjadi lembar bawah yang berhenti di bawah status bar. Di tablet dan komputer modal diletakkan
+ * Di ponsel modal menjadi lembar bawah di antara status bar dan navbar perangkat. Di tablet dan komputer modal diletakkan
  * di tengah memakai margin, bukan translate: animasi masuk menulis ulang transform, sehingga modal yang
  * ditengahkan dengan translate sempat meloncat dari tempat lain.
  */
 export const MODAL_FRAME = [
   'fixed z-50 flex flex-col overflow-hidden border bg-card text-card-foreground shadow-modal outline-none',
   'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-  'max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:!max-w-none max-sm:max-h-[calc(100dvh-var(--sat)-0.75rem)] max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0',
+  'max-sm:left-[--sal] max-sm:right-[--sar] max-sm:bottom-[--sab] max-sm:w-auto max-sm:!max-w-none max-sm:max-h-[calc(100dvh-var(--sat)-var(--sab)-0.75rem)] max-sm:rounded-t-3xl max-sm:border-x-0 max-sm:border-b-0',
   'max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom',
-  'sm:inset-x-0 sm:top-[--sat] sm:bottom-[--sab] sm:m-auto sm:h-fit sm:w-[calc(100%-2rem)] max-w-lg sm:max-h-[calc(100dvh-var(--sat)-var(--sab)-2rem)] sm:rounded-2xl',
+  'sm:left-[--sal] sm:right-[--sar] sm:top-[--sat] sm:bottom-[--sab] sm:m-auto sm:h-fit sm:w-[calc(100%-var(--sal)-var(--sar)-2rem)] max-w-lg sm:max-h-[calc(100dvh-var(--sat)-var(--sab)-2rem)] sm:rounded-2xl',
   'sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
 ].join(' ');
 
 const BODY = 'grid min-h-0 flex-auto gap-4 overflow-y-auto overscroll-contain';
-/** Jarak isi ke tepi modal. Di ponsel ditambah tinggi navbar perangkat. */
-const PADDED = 'p-5 max-sm:pb-[calc(1.25rem+var(--sab))] max-sm:pt-3';
-/** Modal yang mengatur jaraknya sendiri cukup diberi ruang navbar, tanpa sisa kosong di bawah tombolnya. */
-const BARE = 'max-sm:pb-[--sab]';
+/** Jarak isi ke tepi modal. Modal yang memakai p-0 mengatur jaraknya sendiri. */
+const PADDED = 'p-5 max-sm:pt-3';
 
 /** Kelas ukuran dan bentuk milik bingkai. Sisanya (flex, gap, p-0) mengatur isi. */
 const FRAME_CLASS =
@@ -48,7 +46,7 @@ export function splitClasses(className = ''): { frame: string; body: string } {
     frame: names.filter(own).join(' '),
     body: [
       BODY,
-      bare ? BARE : PADDED,
+      ...(bare ? [] : [PADDED]),
       ...names.filter((name) => !own(name)),
     ].join(' '),
   };

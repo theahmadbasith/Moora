@@ -5,6 +5,7 @@ import {
   chosen,
   launch,
   open,
+  PIN,
   report,
   scan,
   TABLET,
@@ -23,6 +24,11 @@ const cart = page
   .filter({ visible: true });
 const pick = (id) => page.locator(`[data-product="${id}"]`).click();
 const text = (id) => page.getByTestId(id).innerText();
+/** Menekan papan angka di layar, seperti di tablet. */
+const enterPin = async (pin) => {
+  for (const digit of pin)
+    await page.getByRole('button', { name: digit, exact: true }).click();
+};
 const finish = async () => {
   await page.getByText('lunas', { exact: false }).first().waitFor();
   await button('Transaksi baru').click();
@@ -45,6 +51,14 @@ try {
     await button('Buka shift').click();
     await page.getByLabel('Modal awal').fill('200000');
     await button('Buka shift', dialog()).click();
+    // PIN yang salah ditolak, dan shift belum terbuka.
+    const pin = page.getByRole('dialog', { name: 'Buka shift', exact: true });
+    await pin.getByText('Masukkan PIN Anda.').waitFor();
+    await shot('pin');
+    await enterPin('493810');
+    await pin.getByText('PIN salah.').waitFor();
+    assert.equal((await allDocs('shifts')).length, 0);
+    await enterPin(PIN);
     await page.getByRole('button', { name: /^Shift \d/ }).waitFor();
   });
 
@@ -227,6 +241,8 @@ try {
     await page.getByLabel('Keperluan').fill('Beli es batu');
     await shot('kas-kecil');
     await button('Simpan', dialog()).click();
+    await page.getByText('Masukkan PIN Anda.').waitFor();
+    await page.keyboard.type(PIN);
     await dialog().waitFor({ state: 'hidden' });
     await go('/admin/shifts');
     await shot('shift');
@@ -234,6 +250,7 @@ try {
     await page.getByLabel('Uang di laci').fill('278000');
     await page.getByText('Uang pas').first().waitFor();
     await button('Tutup shift').click();
+    await enterPin(PIN);
     await page.getByRole('heading', { name: 'Laporan tutup shift' }).waitFor();
     await shot('laporan-shift');
     const [shift] = await allDocs('shifts');

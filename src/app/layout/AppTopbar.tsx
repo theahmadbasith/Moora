@@ -68,7 +68,7 @@ export default function AppTopbar({
   );
 
   return (
-    <header className="app-bar z-30 shrink-0 pr-[--sar] pt-[--sat]">
+    <header className="app-bar z-30 shrink-0 pt-[--sat]">
       <div className="flex h-14 items-center gap-1 px-2 sm:h-16 sm:gap-2 sm:px-6">
         <button
           type="button"

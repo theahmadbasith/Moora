@@ -260,6 +260,57 @@ async function modals(prefix, viewport, dark) {
   await finish(session, prefix);
 }
 
+/** Status bar dan navbar tiruan: laci, modal, dan isi halaman harus berhenti di antara keduanya. */
+async function systemBars(prefix, viewport, bars) {
+  const session = await open(browser, 'admin', { viewport, prefix });
+  const { page, go, shot, fits, errors, context } = session;
+  await context.addInitScript((edges) => {
+    window.MooraNative = new Proxy(
+      { getInsets: () => JSON.stringify(edges) },
+      { get: (target, name) => target[name] ?? (() => null) },
+    );
+  }, bars);
+  const inside = async (selector, what) => {
+    const box = await page.locator(selector).last().boundingBox();
+    if (!box) return errors.push(`${what} tidak tampil`);
+    if (
+      box.y < bars.top - 1 ||
+      box.x < bars.left - 1 ||
+      box.y + box.height > viewport.height - bars.bottom + 1 ||
+      box.x + box.width > viewport.width - bars.right + 1
+    )
+      errors.push(`${what} menembus bilah perangkat: ${JSON.stringify(box)}`);
+  };
+  await go('/admin');
+  await page.waitForTimeout(1200);
+  await fits();
+  await inside('#main-content', 'isi beranda');
+  await shot('beranda');
+  await page.getByRole('button', { name: 'Buka atau tutup menu' }).click();
+  await page.waitForTimeout(600);
+  await inside('#app-sidebar', 'menu samping');
+  const round = await page
+    .locator('#app-sidebar > .sb')
+    .evaluate((el) => getComputedStyle(el).borderRadius);
+  if (!/^0px \d+px \d+px 0px$/.test(round))
+    errors.push(`menu samping melengkung ${round}, seharusnya hanya kanan`);
+  await shot('menu');
+  for (const [path, name, file] of [
+    ['/admin/products', /Tambah produk|Produk baru/, 'produk'],
+    ['/admin/vouchers', 'Buat voucher', 'voucher'],
+    ['/admin/expenses', /^Catat/, 'pengeluaran'],
+    ['/admin/outlets', /^Atur /, 'outlet'],
+  ]) {
+    await go(path);
+    await page.getByRole('button', { name }).first().click();
+    await page.getByRole('dialog').last().waitFor();
+    await page.waitForTimeout(600);
+    await inside('[role=dialog]', `modal ${file}`);
+    await shot(file);
+  }
+  await finish(session, prefix);
+}
+
 /** Aplikasi Android tiruan: jembatannya mencatat panggilan dan menjawab seperti kode Kotlin. */
 async function android() {
   const prefix = 'android';
@@ -422,7 +473,38 @@ try {
     safe('oranye-tablet', modals('oranye-tablet', TABLET, true)),
     safe('rute-ponsel', route('rute-ponsel', PONSEL)),
   ]);
-  await safe('rute-tablet', route('rute-tablet', TABLET));
+  await Promise.all([
+    safe('rute-tablet', route('rute-tablet', TABLET)),
+    safe(
+      'bilah-ponsel',
+      systemBars('bilah-ponsel', PONSEL, {
+        top: 32,
+        bottom: 48,
+        left: 0,
+        right: 0,
+      }),
+    ),
+  ]);
+  await Promise.all([
+    safe(
+      'bilah-tablet',
+      systemBars('bilah-tablet', TABLET, {
+        top: 28,
+        bottom: 48,
+        left: 0,
+        right: 0,
+      }),
+    ),
+    // Ponsel dimiringkan: navbar tiga tombol pindah ke samping.
+    safe(
+      'bilah-miring',
+      systemBars(
+        'bilah-miring',
+        { width: PONSEL.height, height: PONSEL.width },
+        { top: 28, bottom: 0, left: 0, right: 48 },
+      ),
+    ),
+  ]);
 } finally {
   await browser.close();
 }

@@ -529,7 +529,7 @@ export default function PaymentDialog({
             </div>
           )}
         </div>
-        <div className="flex shrink-0 gap-2 border-t p-4 pb-[calc(var(--sab)+1rem)]">
+        <div className="flex shrink-0 gap-2 border-t p-4">
           {onHold && !state.settled && (
             <Button
               variant="outline"

@@ -205,7 +205,7 @@ export default function AppSidebar({
         aria-label={t('Menu aplikasi')}
         {...drag}
         className={cn(
-          'sb-panel fixed inset-y-0 left-0 z-50 touch-pan-y',
+          'sb-panel fixed bottom-[--sab] left-[--sal] top-[--sat] z-50 touch-pan-y',
           docked
             ? small
               ? 'w-[5.25rem]'
@@ -213,11 +213,11 @@ export default function AppSidebar({
             : 'w-[min(19.25rem,88vw)]',
           docked || mobileOpen
             ? 'translate-x-0'
-            : 'invisible -translate-x-full',
+            : 'invisible -translate-x-[calc(100%+var(--sal))]',
         )}
       >
         <div
-          className="sb pb-[--sab] pl-[--sal] pt-[--sat]"
+          className="sb"
           data-drawer={!docked || undefined}
           data-mini={small}
           data-look={light ? 'terang' : undefined}

@@ -96,7 +96,7 @@ export default function OpenBills({ onOpened }: { onOpened: () => void }) {
               className="m-4"
             />
           ) : (
-            <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4 pb-[calc(1rem+var(--sab))]">
+            <ul className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4 ">
               {list.map((bill) => (
                 <li
                   key={bill.id}

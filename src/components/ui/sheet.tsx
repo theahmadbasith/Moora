@@ -41,9 +41,9 @@ const sheetVariants = cva(
     variants: {
       side: {
         bottom:
-          'inset-x-0 bottom-0 max-h-[calc(100dvh-var(--sat)-0.75rem)] rounded-t-3xl border-t pb-[--sab] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+          'bottom-[--sab] left-[--sal] right-[--sar] max-h-[calc(100dvh-var(--sat)-var(--sab)-0.75rem)] rounded-t-3xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
         right:
-          'inset-y-0 right-0 h-full w-full border-l pb-[--sab] pt-[--sat] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-md',
+          'bottom-[--sab] right-[--sar] top-[--sat] w-full rounded-l-3xl border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-md',
       },
     },
     defaultVariants: {
@@ -88,7 +88,7 @@ const SheetFrame = React.forwardRef<
         className={cn(
           sheetVariants({ side }),
           className,
-          phone && wanted === 'right' && 'h-[88dvh] w-full max-w-none',
+          phone && wanted === 'right' && 'h-[88dvh] w-auto max-w-none',
         )}
         onOpenAutoFocus={(event) =>
           onOpenAutoFocus ? onOpenAutoFocus(event) : focusFrame(event, frame)
@@ -98,12 +98,7 @@ const SheetFrame = React.forwardRef<
         {side === 'bottom' && <SheetHandle />}
         {children}
         {!hideClose && (
-          <SheetPrimitive.Close
-            className={cn(
-              CLOSE_BUTTON,
-              side === 'right' && 'top-[calc(0.75rem+var(--sat))]',
-            )}
-          >
+          <SheetPrimitive.Close className={CLOSE_BUTTON}>
             <X className="size-4" />
             <span className="sr-only">Tutup</span>
           </SheetPrimitive.Close>

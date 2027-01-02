@@ -88,12 +88,17 @@ export async function open(
     await page.goto(`${BASE}/login`);
     await page.locator('#boot').waitFor({ state: 'detached' });
     await page.locator('#login-username').fill(username);
-    await page.locator('#login-password').fill('password8');
+    await page
+      .locator('#login-password')
+      .fill(/^(owner|admin)$/.test(username) ? 'password8' : PIN);
     await page.locator('.login-submit').click();
     await page.waitForURL(/\/admin/);
   }
   return { page, context, errors, shot, fits, go };
 }
+
+/** PIN akun kasir dan dapur di data contoh. */
+export const PIN = '493817';
 
 /** Meniru scanner yang bekerja sebagai keyboard. */
 export async function scan(page, code) {

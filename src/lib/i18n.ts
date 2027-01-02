@@ -142,9 +142,9 @@ export const EN: Record<string, string> = {
   'Selamat Datang Kembali': 'Welcome Back',
   'Silakan login menggunakan username dan kata sandi Anda.':
     'Please log in with your username and password.',
-  'Kata Sandi': 'Password',
+  'Kata sandi atau PIN': 'Password or PIN',
   'Masukkan username': 'Enter your username',
-  'Masukkan kata sandi': 'Enter your password',
+  'Masukkan kata sandi atau PIN': 'Enter your password or PIN',
   'Tampilkan kata sandi': 'Show password',
   'Sembunyikan kata sandi': 'Hide password',
   'Memproses…': 'Processing…',

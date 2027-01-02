@@ -13,6 +13,7 @@ import { useWidgetSync } from '@/features/widget/use-widget-sync';
 import { isMobile } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import AutoTicket from '@/features/kitchen/AutoTicket';
+import PinDialog from '@/features/auth/PinDialog';
 import OrderNotifier from '@/features/notifications/OrderNotifier';
 import { isInProgress } from '@/domain/kitchen';
 import RejectedOrders from '@/features/sales/components/RejectedOrders';
@@ -106,8 +107,11 @@ export default function AppLayout() {
       />
       <div
         className={cn(
-          'flex h-full min-w-0 flex-col transition-[padding] duration-300 max-lg:pl-[--sal]',
-          !wide && (mini ? 'lg:pl-[5.25rem]' : 'lg:pl-[17.5rem]'),
+          'flex h-full min-w-0 flex-col pb-[--sab] pl-[--sal] pr-[--sar] transition-[padding] duration-300',
+          !wide &&
+            (mini
+              ? 'lg:pl-[calc(5.25rem+var(--sal))]'
+              : 'lg:pl-[calc(17.5rem+var(--sal))]'),
         )}
       >
         <AppTopbar
@@ -129,7 +133,7 @@ export default function AppLayout() {
             className={cn(
               till
                 ? 'h-full p-2 sm:p-3'
-                : 'mx-auto w-full min-w-0 p-3 pb-[calc(2rem+var(--sab))] sm:p-5 sm:pb-[calc(2rem+var(--sab))] lg:p-6 lg:pb-[calc(2rem+var(--sab))]',
+                : 'mx-auto w-full min-w-0 p-3 pb-8 sm:p-5 sm:pb-8 lg:p-6 lg:pb-8',
               !till && config.contentLayout === 'boxed' && 'max-w-[1280px]',
             )}
           >
@@ -143,6 +147,7 @@ export default function AppLayout() {
       <LogoutDialog open={leaving} onOpenChange={setLeaving} />
       <OrderNotifier />
       <UpdateDialog />
+      <PinDialog />
       <AutoTicket />
       <CustomizationDrawer open={custom} onOpenChange={setCustom} />
     </div>

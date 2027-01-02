@@ -6,10 +6,10 @@ import {
   Clock,
   Loader2,
   Printer,
-  Receipt,
   ScanLine,
   Wallet,
 } from 'lucide-react';
+import { ReceiptRp } from '@/components/ui/rupiah-icons';
 import { toast } from 'sonner';
 import CodeScanner from '@/components/CodeScanner';
 import RangePicker from '@/components/RangePicker';
@@ -34,6 +34,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useOutletFeatures } from '@/data/features';
 import { cancelOrder } from '@/data/order-service';
+import { askPin } from '@/features/auth/pin';
 import { paymentNames } from '@/data/payment-methods';
 import { useOrderItems, useOrders } from '@/data/use-orders';
 import { channelName } from '@/domain/channels';
@@ -182,7 +183,7 @@ export default function TransactionHistory() {
           value={rp(sum(paid))}
         />
         <StatCard
-          icon={Receipt}
+          icon={ReceiptRp}
           tone="hijau"
           label="Transaksi lunas"
           value={paid.length}
@@ -205,7 +206,7 @@ export default function TransactionHistory() {
 
       {!list.length && (
         <EmptyState
-          icon={Receipt}
+          icon={ReceiptRp}
           title={
             loading
               ? 'Memuat transaksi...'
@@ -317,6 +318,7 @@ function Detail({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const cancel = async () => {
+    if (!(await askPin('Batalkan transaksi'))) return;
     setBusy(true);
     try {
       await cancelOrder(o.id!, reason.trim());

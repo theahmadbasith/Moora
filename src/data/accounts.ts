@@ -16,6 +16,7 @@ import {
   where,
   type Transaction,
 } from 'firebase/firestore';
+import { isPin, pinProblem } from '@/domain/pin';
 import {
   cleanAccess,
   grantList,
@@ -115,8 +116,15 @@ function check(input: AccountInput) {
   if (!text(input.name)) throw new Error('Nama akun wajib diisi.');
   const password = input.password ?? '';
   if (!input.id && !password) throw new Error('Password wajib diisi.');
-  if (password && (password.length < 8 || password.length > 72))
-    throw new Error('Password harus 8-72 karakter.');
+  if (password && isOutletRole(input.role) && isPin(password)) {
+    const problem = pinProblem(password);
+    if (problem) throw new Error(problem);
+  } else if (password && (password.length < 8 || password.length > 72))
+    throw new Error(
+      isOutletRole(input.role)
+        ? 'PIN harus 6 angka.'
+        : 'Password harus 8-72 karakter.',
+    );
   if (
     input.id &&
     input.id === auth.currentUser?.uid &&
@@ -174,6 +182,13 @@ async function planAccount(
     throw new Error('Akun tidak ditemukan. Muat ulang halaman.');
   if (taken.exists() && taken.data().uid !== input.id)
     throw new Error('Username sudah dipakai.');
+  // PIN enam angka hanya cukup untuk akun outlet, tidak untuk akun yang melihat semua outlet.
+  if (
+    !fresh &&
+    isOutletRole(current?.data()?.role) &&
+    !isOutletRole(input.role)
+  )
+    throw new Error('Isi password baru untuk menaikkan peran akun ini.');
   const oldName: string | null = current?.data()?.username ?? null;
   const pointer =
     oldName && oldName !== username ? await tx.get(names(oldName)) : taken;

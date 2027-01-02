@@ -500,6 +500,15 @@
     ),
     hsl(var(--background));
 }
+.sys-bar {
+  position: fixed;
+  z-index: 35;
+  pointer-events: none;
+  background: hsl(var(--card) / 0.86);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+}
+
 .app-bar {
   border-bottom: 1px solid hsl(var(--border) / 0.8);
   background: hsl(var(--card) / 0.88);

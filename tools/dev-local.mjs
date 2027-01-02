@@ -27,7 +27,11 @@ const { cleanAccess, grantList } = await server.ssrLoadModule(
 for (const { uid, outlets, ...account } of DEMO_ACCOUNTS) {
   const access = cleanAccess(account.role, outlets, {});
   const email = `${uid}@akun.moora`;
-  await getAuth(app).createUser({ uid, email, password: 'password8' });
+  await getAuth(app).createUser({
+    uid,
+    email,
+    password: outlets.length ? '493817' : 'password8',
+  });
   seed[`accounts/${uid}`] = {
     ...account,
     outlet_ids: outlets,
@@ -44,7 +48,7 @@ await Promise.all(
 
 await server.listen();
 console.log(
-  'Moora lokal: http://127.0.0.1:8080  (owner / admin / kasir1 / gerobak1 / dapur1, sandi: password8)',
+  'Moora lokal: http://127.0.0.1:8080  (owner / admin / kasir1 / gerobak1 / dapur1, sandi: password8, PIN kasir dan dapur: 493817)',
 );
 if (process.env.MOORA_E2E) {
   const { spawn } = await import('node:child_process');

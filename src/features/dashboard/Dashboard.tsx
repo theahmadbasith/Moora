@@ -12,12 +12,12 @@ import {
   Package,
   PackageX,
   Percent,
-  Receipt,
   ShoppingCart,
   Store,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { ReceiptRp } from '@/components/ui/rupiah-icons';
 import Delta from '@/components/charts/Delta';
 import HourHeatmap from '@/components/charts/HourHeatmap';
 import RankList from '@/components/charts/RankList';
@@ -357,7 +357,7 @@ export default function Dashboard() {
         </section>
         <StatGrid className="md:!grid-cols-4 xl:!grid-cols-2 2xl:!grid-cols-4">
           <StatCard
-            icon={Receipt}
+            icon={ReceiptRp}
             label={t('Transaksi')}
             value={data.count.toLocaleString('id-ID')}
             note={<Delta now={data.count} before={last.count} label="" />}

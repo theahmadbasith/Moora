@@ -206,7 +206,7 @@ export default function RecipeEditor({
             </section>
           )}
         </div>
-        <div className="shrink-0 space-y-3 border-t p-5 max-sm:pb-[calc(1.25rem+var(--sab))]">
+        <div className="shrink-0 space-y-3 border-t p-5">
           <dl className="grid grid-cols-3 gap-3 text-sm">
             <Figure label="Biaya bahan" value={rp(cost)} />
             <Figure
