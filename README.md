@@ -118,6 +118,22 @@ Printer thermal USB atau Bluetooth dipasang dulu di Windows, lalu dipilih di **P
 
 `.github/workflows/moora.yml` memeriksa tipe, lint, tes, dan hak akses, lalu membuat APK dan EXE. Hasilnya ada di tab **Actions**, bagian **Artifacts**. Secrets yang dipakai: semua nama `VITE_` di atas, ditambah `MOORA_KEYSTORE_BASE64`, `MOORA_KEYSTORE_PASSWORD`, `MOORA_KEY_ALIAS`, dan `MOORA_KEY_PASSWORD`.
 
+## Merilis versi baru
+
+1. Naikkan `version` di `package.json`, lalu samakan di `src-tauri/Cargo.toml`.
+2. Tulis perubahannya di `CATATAN-RILIS.md` di bawah nomor versi itu.
+3. Gabungkan ke `main`. Setelah semua pemeriksaan lulus, GitHub Actions menerbitkan APK dan pemasang Windows sebagai rilis.
+
+Aplikasi yang terpasang memeriksa rilis terbaru, mengunduhnya, mencocokkan sidik jari SHA-256, lalu memasangnya (**Pengaturan > Tentang**). Android meminta izin memasang aplikasi satu kali. Nomor versi yang sudah terbit tidak pernah ditimpa.
+
+## Widget Android
+
+Dua widget layar utama: menu cepat dan penjualan hari ini. Isinya diatur di **Pengaturan > Widget Layar Utama**. Widget tidak membaca database sendiri; angkanya dikirim aplikasi selama terbuka, dan dikosongkan saat akun keluar.
+
+## Peta
+
+Peta dari OpenFreeMap, pencarian tempat dari Photon, rute dari layanan OSRM milik OpenStreetMap. Semuanya tanpa kunci dan dipakai bersama banyak orang, jadi tidak ada jaminan selalu tersedia. Bila rutenya gagal dimuat, tombol **Buka di Google Maps** tetap bisa dipakai.
+
 ## Notifikasi
 
 Pesanan web baru, pesanan baru di dapur, pesanan siap, dan panggilan pelayan memunculkan bunyi, getar, dan notifikasi perangkat selama aplikasi berjalan.
