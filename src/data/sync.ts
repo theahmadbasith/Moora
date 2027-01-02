@@ -20,7 +20,7 @@ export interface SyncState {
 
 const WAIT_MS = 4000;
 const LAST_KEY = 'moora_last_sync';
-const isOnline = () =>
+export const isOnline = () =>
   typeof navigator === 'undefined' || navigator.onLine !== false;
 
 let state: SyncState = {

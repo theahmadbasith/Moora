@@ -42,12 +42,19 @@ export interface ShiftSummary {
   cashSales: number;
   cashIn: number;
   cashOut: number;
+  /** Uang laci yang dikembalikan karena transaksi dari shift sebelumnya dibatalkan. */
+  cashRefunds?: number;
   expected: number;
   products: { name: string; quantity: number; amount: number }[];
 }
 
 type ShiftSale = Sale & {
-  items?: { productName?: string; quantity: number; subtotal: number }[];
+  items?: {
+    productName?: string;
+    quantity: number;
+    subtotal: number;
+    discountAmount?: number;
+  }[];
   channel?: string | null;
   taxAmount?: number;
   voidedAt?: string;
@@ -70,9 +77,17 @@ export function summarizeShift(
   const channels = new Map<string, ShiftSummary['channels'][number]>();
   const products = new Map<string, ShiftSummary['products'][number]>();
   let [sales, count, discount, tax, items, cashSales] = [0, 0, 0, 0, 0, 0];
+  let cashRefunds = 0;
 
   for (const o of orders) {
-    if (o.status === 'batal') continue;
+    if (o.status === 'batal') {
+      if (!o.payments?.length || !o.voidedAt || !inside(o.voidedAt)) continue;
+      for (const p of receivedByMethod(o, isCash)) {
+        const at = new Date(p.at ?? o.closedAt ?? o.date).getTime();
+        if (at < from && isCash(p.id)) cashRefunds += p.amount;
+      }
+      continue;
+    }
     for (const p of receivedByMethod(o, isCash)) {
       if (!p.amount || !inside(p.at ?? o.closedAt ?? o.date)) continue;
       const row = methods.get(p.id) ?? {
@@ -108,6 +123,7 @@ export function summarizeShift(
       row.quantity += i.quantity;
       row.amount += i.subtotal;
       items += i.quantity;
+      discount += Number(i.discountAmount) || 0;
       products.set(name, row);
     }
   }
@@ -136,7 +152,8 @@ export function summarizeShift(
     cashSales,
     cashIn,
     cashOut,
-    expected: shift.openingCash + cashSales + cashIn - cashOut,
+    cashRefunds,
+    expected: shift.openingCash + cashSales + cashIn - cashOut - cashRefunds,
     products: [...products.values()].sort(
       (a, b) => b.quantity - a.quantity || b.amount - a.amount,
     ),

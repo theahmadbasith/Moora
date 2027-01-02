@@ -132,6 +132,7 @@ export function voucherProblem(
   voucher: VoucherLike | undefined,
   lines: CartLine[],
   now = Date.now(),
+  prices: PriceList = NORMAL_PRICES,
 ): string | null {
   if (!voucher) return 'Kode voucher tidak ditemukan.';
   if (voucher.isActive === false) return 'Voucher ini sedang tidak aktif.';
@@ -143,7 +144,7 @@ export function voucherProblem(
     !lines.some((l) => ids.map(String).includes(String(l.product.id)))
   )
     return 'Voucher ini tidak berlaku untuk menu di keranjang.';
-  const spent = lines.reduce((n, l) => n + lineTotal(l), 0);
+  const spent = lines.reduce((n, l) => n + lineTotal(l, prices), 0);
   if (voucher.minSpend && spent < voucher.minSpend)
     return `Belanja minimal Rp ${voucher.minSpend.toLocaleString('id-ID')} untuk memakai voucher ini.`;
   return null;
@@ -202,6 +203,42 @@ export function addLine<P extends CartProduct>(
   return at < 0
     ? [...lines, next]
     : lines.map((l, i) => (i === at ? { ...l, qty: l.qty + next.qty } : l));
+}
+
+interface MenuOption {
+  name: string;
+  price: number;
+}
+/** Keranjang yang belum disimpan mengikuti harga menu sekarang. Mengembalikan daftar yang sama bila tidak ada yang berubah. */
+export function refreshLines<
+  P extends CartProduct & {
+    normalPrice?: number;
+    variants?: { name: string; options: MenuOption[] }[];
+  },
+>(lines: CartLine<P>[], menu: P[]): CartLine<P>[] {
+  const current = new Map(menu.map((p) => [String(p.id), p]));
+  let changed = false;
+  const next = lines.map((line) => {
+    const product = current.get(String(line.product.id));
+    if (line.locked || !product) return line;
+    const variants = line.variants.map((v) => {
+      const option = product.variants
+        ?.find((g) => g.name === v.groupName)
+        ?.options.find((o) => o.name === v.optionName);
+      const price = option ? Number(option.price) || 0 : v.price;
+      return price === v.price ? v : { ...v, price };
+    });
+    if (
+      product.price === line.product.price &&
+      product.normalPrice === line.product.normalPrice &&
+      (product.hpp ?? 0) === (line.product.hpp ?? 0) &&
+      variants.every((v, i) => v === line.variants[i])
+    )
+      return line;
+    changed = true;
+    return { ...line, product, variants };
+  });
+  return changed ? next : lines;
 }
 
 export const qtyOf = (lines: CartLine[], productId: string | number) =>

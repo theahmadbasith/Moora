@@ -7,6 +7,10 @@ Setiap bagian ditampilkan di aplikasi pada Pengaturan, Tentang. Tulis untuk pemi
 - PIN enam angka untuk setiap kasir, diatur admin, dipakai saat masuk, buka dan tutup shift, kas kecil, dan membatalkan transaksi
 - Penjualan dari aplikasi kasir sebelumnya tampil di beranda, laporan, analisa, dan riwayat
 - Harga Terjadwal: harga khusus pada tanggal, hari, dan jam tertentu, berganti sendiri di kasir dan menu self order
+- Keranjang kasir mengikuti harga menu dan voucher terbaru, dan tagihan yang sedang dibayar tidak bergeser
+- Stok terakhir tidak bisa terjual dua kali saat beberapa kasir menyimpan pesanan tunai bersamaan
+- Shift menghitung uang tunai yang dikembalikan untuk transaksi shift sebelumnya
+- Diskon per menu ikut tampil di laporan penjualan dan laporan shift
 - Logo, layar pembuka, dan halaman masuk baru
 - Versi web bisa dipasang ke layar utama lewat Pengaturan, Tentang, dan tetap terbuka tanpa internet
 - Link Moora dan self order menampilkan gambar pratinjau saat dikirim di WhatsApp

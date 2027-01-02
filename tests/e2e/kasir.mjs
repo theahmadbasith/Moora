@@ -8,6 +8,7 @@ import {
   PIN,
   report,
   scan,
+  setNumber,
   TABLET,
 } from './bantu.mjs';
 
@@ -155,6 +156,26 @@ try {
     await button('Pilih Es Teh Manis', dialog()).click();
     await button(/^Terima Rp 8.000/, dialog()).click();
     await finish();
+  });
+
+  await step('harga berubah saat keranjang terisi', async () => {
+    const latte = (await allDocs('outlet_products')).find(
+      (row) => row.id === 'pusat_latte',
+    );
+    await cart.getByRole('radio', { name: 'Bawa pulang' }).click();
+    await pick('latte');
+    await button(/^Bayar\s*Rp 22\.000/, cart).waitFor();
+    await setNumber('outlet_products/pusat_latte', 'price', 25000);
+    await button(/^Bayar\s*Rp 25\.000/, cart).waitFor();
+    await shot('harga-berubah');
+    // Setelah angkanya disebut ke pelanggan, tagihannya tidak boleh bergeser.
+    await button(/^Bayar/, cart).click();
+    await setNumber('outlet_products/pusat_latte', 'price', latte.price);
+    await page.waitForTimeout(1000);
+    assert.equal(await text('sisa-tagihan'), 'Rp 25.000');
+    await page.keyboard.press('Escape');
+    await button(/^Bayar\s*Rp 22\.000/, cart).waitFor();
+    await button('Kosongkan', cart).click();
   });
 
   await step('papan meja', async () => {

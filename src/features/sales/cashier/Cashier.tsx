@@ -31,7 +31,7 @@ function Till() {
     line?: Line;
   } | null>(null);
   const [sheet, setSheet] = useState(false);
-  const [paying, setPaying] = useState(false);
+  const { paying, setPaying } = c;
   const [done, setDone] = useState<SaleResult | null>(null);
 
   // Keranjang geser hanya untuk ponsel. Saat tablet diputar, yang masih terbuka harus ikut tertutup.

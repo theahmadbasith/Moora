@@ -143,3 +143,26 @@ export function report(errors) {
   );
   process.exitCode = 1;
 }
+
+/** Mengubah satu angka langsung di database, seolah-olah admin mengubahnya dari perangkat lain. Null mengosongkannya. */
+export async function setNumber(path, field, value) {
+  const res = await fetch(
+    `${FIRESTORE}/${path}?updateMask.fieldPaths=${field}`,
+    {
+      method: 'PATCH',
+      headers: {
+        Authorization: 'Bearer owner',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        fields: {
+          [field]:
+            value === null
+              ? { nullValue: null }
+              : { integerValue: String(value) },
+        },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`${path}: ${await res.text()}`);
+}

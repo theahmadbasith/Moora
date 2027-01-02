@@ -103,7 +103,7 @@ function subscribe(
 export function useOrders(options: {
   since: Date;
   outletId?: string | null;
-  /** Tambah bill lama yang dilunasi sejak `since`, untuk menghitung uang shift. */
+  /** Tambah bill lama yang dilunasi atau dibatalkan sejak `since`, untuk menghitung uang shift. */
   closedToo?: boolean;
   /** Sertakan penjualan dari aplikasi kasir sebelumnya untuk periode ini. */
   archive?: Range;
@@ -129,7 +129,10 @@ export function useOrders(options: {
         query(col, ...scoped, where('date', '>=', since)),
         query(col, ...scoped, where('status', '==', 'belum lunas')),
         ...(options.closedToo
-          ? [query(col, ...scoped, where('closed_at', '>=', since))]
+          ? [
+              query(col, ...scoped, where('closed_at', '>=', since)),
+              query(col, ...scoped, where('voided_at', '>=', since)),
+            ]
           : []),
       ],
       () => tick((n) => n + 1),
@@ -138,11 +141,12 @@ export function useOrders(options: {
 
   const old = useArchive(options.archive, outletId);
   const entry = shared.get(key) ?? covering(scopeOf);
-  const [recent, open, closed] = entry?.rows ?? [];
+  const [recent, open, closed, voided] = entry?.rows ?? [];
   const orders = useMemo(() => {
     const merged = new Map<string, OrderDoc>([
       ...(open ?? []),
       ...(closed ?? []),
+      ...(voided ?? []),
       ...(recent ?? []),
     ]);
     return [...merged.values()]
@@ -150,7 +154,7 @@ export function useOrders(options: {
       .map((r) => fromDb(r) as Transaction & { items?: any[] })
       .concat(old.rows)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [recent, open, closed, scopeOf, old.rows]);
+  }, [recent, open, closed, voided, scopeOf, old.rows]);
   return {
     orders,
     loading: !entry || entry.ready.some((r) => !r) || old.loading,

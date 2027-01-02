@@ -336,6 +336,53 @@ describe('shift', () => {
       voidTotal: 42000,
     });
   });
+  it('uang tunai transaksi shift lalu yang dibatalkan sekarang keluar dari laci', () => {
+    const before = '2026-12-31T05:00:00Z';
+    const old = (methodId: string, over: object = {}) =>
+      sale({
+        status: 'batal',
+        date: before,
+        closedAt: before,
+        voidedAt: at(4),
+        payments: [{ methodId, amount: 50000, date: before }],
+        ...over,
+      });
+    const s = summarizeShift(
+      shift,
+      [
+        old('tunai'),
+        old('qris', { change: 0 }),
+        // Dibatalkan di shift lain, jadi bukan urusan laci ini.
+        old('tunai', { voidedAt: at(12) }),
+      ],
+      isCash,
+      () => undefined,
+    );
+    // Yang kembali 42.000, bukan 50.000, karena kembaliannya sudah diberikan waktu itu.
+    expect(s).toMatchObject({ cashSales: 0, cashRefunds: 42000 });
+    expect(s.expected).toBe(200000 + 50000 - 25000 - 42000);
+  });
+  it('potongan per menu ikut dihitung sebagai diskon', () => {
+    const s = summarizeShift(
+      shift,
+      [
+        sale({
+          discountAmount: 2000,
+          items: [
+            {
+              productName: 'Kopi',
+              quantity: 2,
+              subtotal: 42000,
+              discountAmount: 3000,
+            },
+          ],
+        }),
+      ],
+      isCash,
+      () => undefined,
+    );
+    expect(s.discount).toBe(5000);
+  });
   it('menjumlah pecahan uang', () =>
     expect(countCash({ 100000: 2, 2000: 3 })).toBe(206000));
 });

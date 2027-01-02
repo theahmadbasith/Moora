@@ -27,6 +27,7 @@ import { useOrderItems, useOrders } from '@/data/use-orders';
 import { useTimedMenu } from '@/data/use-timed-menu';
 import { useOutletMenu } from '@/data/outlet-menu';
 import { cancelOrder, createOrder, updateOrder } from '@/data/order-service';
+import { cashLookup } from '@/data/payment-methods';
 import { useOutletScope } from '@/data/scope';
 import type { OrderItem } from '@/data/orders';
 import {
@@ -37,6 +38,7 @@ import {
   lineTotal,
   lineVariants,
   qtyOf,
+  refreshLines,
   voucherProblem,
   voucherRule,
   type CartLine,
@@ -206,6 +208,22 @@ function useCashierState() {
   );
   const count = draft.lines.reduce((n, l) => n + l.qty, 0);
 
+  // Harga terjadwal atau harga dari admin bisa berganti saat keranjang masih terisi. Selama uang sedang
+  // diterima tagihannya dibiarkan, supaya angka yang sudah disebut ke pelanggan tidak berubah.
+  const [paying, setPaying] = useState(false);
+  const quoted = paying || draft.payments.length > 0;
+  useEffect(() => {
+    if (quoted || draft.outletId !== outletId) return;
+    const lines = refreshLines(draft.lines, menu);
+    if (lines === draft.lines) return;
+    setDraft((d) => ({ ...d, lines: refreshLines(d.lines, menu) }));
+    const next = cartTotals(lines, draft.discount, taxRate, prices);
+    if (next.total !== totals.total)
+      toast.info(
+        `Harga menu berubah. Total sekarang Rp ${next.total.toLocaleString('id-ID')}.`,
+      );
+  }, [menu, draft.lines, draft.outletId, outletId, quoted]);
+
   const held = useMemo(() => {
     const map = new Map<string, number>();
     if (draft.editingId)
@@ -298,7 +316,7 @@ function useCashierState() {
     const voucher = vouchers.find(
       (v) => v.code.toUpperCase() === code.trim().toUpperCase(),
     );
-    const problem = voucherProblem(voucher, draft.lines);
+    const problem = voucherProblem(voucher, draft.lines, Date.now(), prices);
     if (problem) {
       toast.error(problem);
       return false;
@@ -311,18 +329,30 @@ function useCashierState() {
       !draft.voucherCode ||
       !draft.lines.length ||
       !vouchers.length ||
-      draft.editingId
+      draft.editingId ||
+      quoted
     )
       return;
-    const problem = voucherProblem(
-      vouchers.find((v) => v.code === draft.voucherCode),
-      draft.lines,
-    );
+    const voucher = vouchers.find((v) => v.code === draft.voucherCode);
+    const problem = voucherProblem(voucher, draft.lines, Date.now(), prices);
     if (problem) {
       patch({ discount: null, voucherCode: null });
       toast.warning(`Voucher dilepas. ${problem}`);
+      return;
     }
-  }, [draft.lines, draft.voucherCode, vouchers, draft.editingId]);
+    // Nilai voucher yang diubah admin langsung dipakai.
+    const rule = voucherRule(voucher!);
+    if (JSON.stringify(rule) !== JSON.stringify(draft.discount))
+      patch({ discount: rule });
+  }, [
+    draft.lines,
+    draft.voucherCode,
+    draft.discount,
+    vouchers,
+    draft.editingId,
+    prices,
+    quoted,
+  ]);
 
   // ── Simpan ──
   const saving = useRef(false);
@@ -370,6 +400,12 @@ function useCashierState() {
     if (issue) throw new Error(issue);
     const items = orderItems();
     const pay = paymentState(totals.total, payments);
+    if (paid && !pay.settled)
+      throw new Error('Uang yang diterima belum cukup untuk tagihan ini.');
+    // Uang yang sudah masuk lewat QRIS, transfer, atau ojek online harus tetap tercatat walau stoknya kurang.
+    const isCash = cashLookup(methods);
+    const guardStock =
+      !draft.channel && payments.every((p) => isCash(String(p.methodId)));
     const commission = draft.channel
       ? commissionOf(totals.total, channel!.commission)
       : 0;
@@ -437,11 +473,13 @@ function useCashierState() {
       ...(paid ? { closedAt: now } : {}),
     };
     const saved = draft.editingId
-      ? await updateOrder(draft.editingId, fields, items)
-      : await createOrder(fields, items, {
-          ...outlet!,
-          id: String(outlet!.id),
-        });
+      ? await updateOrder(draft.editingId, fields, items, guardStock)
+      : await createOrder(
+          fields,
+          items,
+          { ...outlet!, id: String(outlet!.id) },
+          guardStock,
+        );
     return {
       transaction: fromDb(saved) as Transaction,
       items: saved.items.map((item, i) => ({
@@ -623,6 +661,8 @@ function useCashierState() {
     settleChannel,
     openBill,
     cancelBill,
+    paying,
+    setPaying,
   };
 }
 

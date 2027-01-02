@@ -22,6 +22,7 @@ import { accountDoc } from './seed';
 import {
   buildOrderBatch,
   saveOrder,
+  StockError,
   voidOrder,
   type OrderDoc,
 } from '@/data/orders';
@@ -140,6 +141,78 @@ describe('orders', () => {
       count: 40,
       void_count: 0,
     });
+  });
+
+  const guarded = (
+    db: Firestore,
+    o: ReturnType<typeof order>,
+    previous?: OrderDoc,
+  ) =>
+    saveOrder(
+      db,
+      { order: o, previous, usesOutletStock: true, guardStock: true },
+      unexpected,
+    );
+
+  it('sells the last items exactly once when many tills want them together', async () => {
+    await env.withSecurityRulesDisabled((c) =>
+      updateDoc(doc(c.firestore() as any, 'outlet_products/a_teh'), {
+        stock: 5,
+      }),
+    );
+    const tills = [as('kasir', 'a'), as('admin')];
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, (_, i) =>
+        guarded(tills[i % 2], order(`last${i}`)),
+      ),
+    );
+    const sold = results.filter((r) => r.status === 'fulfilled').length;
+    expect(sold).toBe(5);
+    for (const r of results)
+      if (r.status === 'rejected') expect(r.reason).toBeInstanceOf(StockError);
+    expect((await read('outlet_products/a_teh')).stock).toBe(0);
+    expect(await read('daily_stats/a_2026-12-30')).toMatchObject({
+      count: 5,
+      total: 25000,
+    });
+  });
+
+  it('checks only the added items of an open bill, and still pays it at zero stock', async () => {
+    const db = as('kasir', 'a');
+    const open = await guarded(
+      db,
+      order('full', 100, { status: 'belum lunas' }) as any,
+    );
+    await expect(
+      guarded(
+        db,
+        order('full', 101, { status: 'belum lunas' }) as any,
+        open.order,
+      ),
+    ).rejects.toThrow('tinggal 0');
+    await guarded(db, order('full', 100), open.order);
+    expect((await read('outlet_products/a_teh')).stock).toBe(0);
+  });
+
+  it('records money already received even when the stock has run out', async () => {
+    const db = as('kasir', 'a');
+    await save(db, order('first', 100));
+    await save(db, order('paid-by-qris', 1));
+    expect((await read('outlet_products/a_teh')).stock).toBe(-1);
+    expect((await read('daily_stats/a_2026-12-30')).count).toBe(2);
+  });
+
+  it('lets a till read voids of its own outlet for the drawer count', async () => {
+    const voids = (outlet: string) =>
+      getDocs(
+        query(
+          collection(as('kasir', 'a'), 'transactions'),
+          where('outlet_id', '==', outlet),
+          where('voided_at', '>=', '2026-12-30'),
+        ),
+      );
+    await assertSucceeds(voids('a'));
+    await assertFails(voids('b'));
   });
 
   it('rejects a replay as a whole, so stock is taken once', async () => {

@@ -130,6 +130,9 @@ export default function ShiftReport({
             <Row label="Penjualan tunai" value={rp(s.cashSales)} />
             <Row label="Kas masuk" value={rp(s.cashIn)} />
             <Row label="Kas keluar" value={`-${rp(s.cashOut)}`} />
+            {!!s.cashRefunds && (
+              <Row label="Dikembalikan" value={`-${rp(s.cashRefunds)}`} />
+            )}
             <Row label="Seharusnya" value={rp(s.expected)} bold />
             {closed && (
               <>

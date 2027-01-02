@@ -108,6 +108,7 @@ export async function createOrder(
   fields: Record<string, unknown>,
   items: OrderItem[],
   outlet: { id: string; code?: string; name: string; brandId?: string | null },
+  guardStock = false,
 ) {
   const session = readSession();
   const receipt = nextReceiptNumber(outlet.code || outlet.name.slice(0, 3));
@@ -128,6 +129,7 @@ export async function createOrder(
         items,
       } as any,
       usesOutletStock: await usesOutletStock(outlet.id),
+      guardStock,
     },
     keepRejected,
   );
@@ -140,6 +142,7 @@ export async function updateOrder(
   id: string | number,
   patch: Record<string, unknown>,
   items?: OrderItem[],
+  guardStock = false,
 ) {
   const previous = await current(String(id));
   const { order } = await saveOrder(
@@ -152,6 +155,7 @@ export async function updateOrder(
       },
       previous,
       usesOutletStock: await usesOutletStock(previous.outlet_id),
+      guardStock,
     },
     keepRejected,
   );

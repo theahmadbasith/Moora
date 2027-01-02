@@ -85,6 +85,7 @@ export interface ReportItem extends SaleItem {
   transactionId: string | number;
   price: number;
   hpp: number;
+  discountAmount?: number;
 }
 interface Spending {
   amount: number;
@@ -208,8 +209,11 @@ export function salesReport(
         a.qty - b.qty || a.amount - b.amount || a.name.localeCompare(b.name),
     )
     .slice(0, 5);
-  const gross = sum(paid, (o) => o.subtotal);
-  const net = gross - s.discount;
+  // Subtotal tersimpan sudah dikurangi potongan per menu, jadi keduanya dikembalikan supaya diskonnya terlihat utuh.
+  const itemCut = sum([...byOrder.values()].flat(), (i) => i.discountAmount);
+  const gross = sum(paid, (o) => o.subtotal) + itemCut;
+  const discount = s.discount + itemCut;
+  const net = gross - discount;
   const costRows = [...costs].sort((a, b) => b[1] - a[1]);
   // Pajak dan biaya layanan hanya titipan, jadi tidak ikut dihitung sebagai pendapatan.
   const line = (label: string, value: number) => [
@@ -219,7 +223,7 @@ export function salesReport(
   ];
   const statement = [
     line('Harga menu terjual', gross),
-    line('Diskon', 0 - s.discount),
+    line('Diskon', 0 - discount),
     line('Penjualan bersih', net),
     line('Harga modal', s.profit - net),
     line('Laba kotor', s.profit),
@@ -240,8 +244,8 @@ export function salesReport(
       { label: 'Transaksi', value: s.count },
       { label: 'Menu terjual', value: sum(products, (p) => p.qty) },
       { label: 'Rata-rata per transaksi', value: s.average, money: true },
-      { label: 'Harga menu', value: sum(paid, (o) => o.subtotal), money: true },
-      { label: 'Diskon', value: s.discount, money: true },
+      { label: 'Harga menu', value: gross, money: true },
+      { label: 'Diskon', value: discount, money: true },
       { label: 'Pajak', value: sum(paid, (o) => o.taxAmount), money: true },
       {
         label: 'Biaya layanan',

@@ -28,7 +28,9 @@ export default function DiscountDialog({ onClose }: { onClose: () => void }) {
   const [type, setType] = useState<DiscountType>(manual?.type ?? 'nominal');
   const [value, setValue] = useState(manual?.value ?? 0);
   const [code, setCode] = useState('');
-  const usable = vouchers.filter((v) => !voucherProblem(v, draft.lines));
+  const usable = vouchers.filter(
+    (v) => !voucherProblem(v, draft.lines, Date.now(), prices),
+  );
   const use = (voucher: string) => {
     if (applyVoucher(voucher)) onClose();
   };
