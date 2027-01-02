@@ -209,7 +209,7 @@ export function turnoverReport(
         main: true,
       },
       {
-        label: 'Modal yang tidak bergerak',
+        label: 'Modal lambat dan tidak bergerak',
         value: sum([...idle, ...slow], (row) => row.value),
         money: true,
         main: true,

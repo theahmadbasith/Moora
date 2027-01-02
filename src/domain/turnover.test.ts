@@ -128,7 +128,7 @@ describe('perputaran stok', () => {
     expect(rows.map((row) => row.name)).toEqual(['b', 'a', 'c']);
     const doc = turnoverReport({ place: 'A', ...range }, rows);
     expect(
-      doc.facts.find((fact) => fact.label === 'Modal yang tidak bergerak')
+      doc.facts.find((fact) => fact.label === 'Modal lambat dan tidak bergerak')
         ?.value,
     ).toBe(55_000);
   });
