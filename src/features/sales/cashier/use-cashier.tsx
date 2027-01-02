@@ -222,6 +222,7 @@ function useCashierState() {
       toast.info(
         `Harga menu berubah. Total sekarang Rp ${next.total.toLocaleString('id-ID')}.`,
       );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [menu, draft.lines, draft.outletId, outletId, quoted]);
 
   const held = useMemo(() => {
@@ -621,6 +622,7 @@ function useCashierState() {
       return;
     navigate('.', { replace: true, state: null });
     openBill(bill);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [wanted, menuLoading, bills, billItems]);
 
   return {

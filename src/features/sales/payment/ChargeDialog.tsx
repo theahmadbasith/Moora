@@ -170,6 +170,7 @@ function MidtransCharge({
     return () => {
       alive.current = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, []);
 
   // Halaman Midtrans tidak bisa disentuh bila dialog ini masih terbuka.

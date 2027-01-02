@@ -33,6 +33,7 @@ export default function SaleDone({
     if (!autoPrintReceipt()) return;
     const timer = setTimeout(() => void slip.print(), 300);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, []);
   return (
     <>

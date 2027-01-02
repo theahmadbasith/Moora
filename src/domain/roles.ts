@@ -2,34 +2,32 @@
 export type Role = 'owner' | 'admin' | 'kasir' | 'dapur';
 export type Action = 'view' | 'edit';
 
-const MODULES = [
-  'dashboard',
-  'cashier',
-  'activeOrders',
-  'kitchen',
-  'history',
-  'products',
-  'categories',
-  'suppliers',
-  'stockIn',
-  'stockOut',
-  'stockOpname',
-  'marketing',
-  'tools',
-  'qris',
-  'reports',
-  'selfOrder',
-  'settings',
-  'expenses',
-  'customers',
-  'outlets',
-  'accounts',
-  'shifts',
-  'receivables',
-  'attendance',
-  'staff',
-] as const;
-export type Module = (typeof MODULES)[number];
+export type Module =
+  | 'dashboard'
+  | 'cashier'
+  | 'activeOrders'
+  | 'kitchen'
+  | 'history'
+  | 'products'
+  | 'categories'
+  | 'suppliers'
+  | 'stockIn'
+  | 'stockOut'
+  | 'stockOpname'
+  | 'marketing'
+  | 'tools'
+  | 'qris'
+  | 'reports'
+  | 'selfOrder'
+  | 'settings'
+  | 'expenses'
+  | 'customers'
+  | 'outlets'
+  | 'accounts'
+  | 'shifts'
+  | 'receivables'
+  | 'attendance'
+  | 'staff';
 
 export type Access = Partial<Record<Module, Action>>;
 /** Hak akses per outlet. Owner memakai satu kunci `*` karena melihat semua outlet. */

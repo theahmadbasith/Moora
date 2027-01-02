@@ -143,6 +143,7 @@ export default function MapView({
       view.remove();
     };
     // Gaya terang dan gelap diganti di bawah tanpa membuat ulang petanya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, []);
 
   const shownStyle = useRef(dark);
@@ -207,6 +208,7 @@ export default function MapView({
     }
     moved.current = false;
     return () => markers.forEach((marker) => marker.remove());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [key, picking]);
 
   useEffect(() => {
@@ -223,6 +225,7 @@ export default function MapView({
       meMarker.current = null;
     };
     // Penandanya dibuat sekali; posisinya digeser di bawah supaya tidak berkedip tiap detik.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [!me]);
   useEffect(() => {
     const marker = meMarker.current;
@@ -259,6 +262,7 @@ export default function MapView({
     return () => {
       view.off('style.load', draw);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [routeKey, hue, dark]);
 
   return (

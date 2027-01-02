@@ -49,7 +49,7 @@ try {
       tabManager: persistentMultipleTabManager(),
     }),
   });
-} catch (e) {
+} catch {
   // Fallback jika sudah diinisialisasi sebelumnya (HMR / dev reload)
   db = getFirestore(app);
 }

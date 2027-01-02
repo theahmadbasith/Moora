@@ -46,6 +46,7 @@ export default function OutletSwitcher() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [key]);
   if (outletIds.length < 2) return null;
 

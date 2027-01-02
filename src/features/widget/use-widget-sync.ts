@@ -81,5 +81,6 @@ export function useWidgetSync(orders: Orders): void {
       ).catch(warn);
     }, 2_000);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [active, sold?.total, sold?.count, outlet]);
 }

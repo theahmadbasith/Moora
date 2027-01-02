@@ -29,13 +29,6 @@ export default {
           'sans-serif',
         ],
       },
-      // Tulisan berwarna tema lebih terang di mode gelap daripada tombolnya, supaya keduanya terbaca.
-      textColor: {
-        primary: {
-          DEFAULT: 'hsl(var(--primary-text))',
-          foreground: 'hsl(var(--primary-foreground))',
-        },
-      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -81,6 +74,11 @@ export default {
       },
       // Merah tombol terlalu gelap untuk tulisan dan ikon di mode gelap.
       textColor: {
+        // Tulisan berwarna tema lebih terang di mode gelap daripada tombolnya, supaya keduanya terbaca.
+        primary: {
+          DEFAULT: 'hsl(var(--primary-text))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive-ink))',
           foreground: 'hsl(var(--destructive-foreground))',

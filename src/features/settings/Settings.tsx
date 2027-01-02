@@ -1,5 +1,4 @@
 import { Suspense, lazy } from 'react';
-import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -19,7 +18,6 @@ import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { isOutletRole } from '@/domain/roles';
 import { useT } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 
 const StoreInfoTab = lazy(
   () => import('@/features/settings/tabs/StoreInfoTab'),

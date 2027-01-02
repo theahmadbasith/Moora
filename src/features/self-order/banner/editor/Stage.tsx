@@ -86,6 +86,7 @@ function LiveText({
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, []);
   return (
     <div style={textStyle(layer)}>

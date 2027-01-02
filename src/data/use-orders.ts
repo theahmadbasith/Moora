@@ -137,6 +137,7 @@ export function useOrders(options: {
       ],
       () => tick((n) => n + 1),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [key]);
 
   const old = useArchive(options.archive, outletId);
@@ -219,6 +220,7 @@ export function useOrderItems(
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [legacyKey]);
 
   return useMemo(

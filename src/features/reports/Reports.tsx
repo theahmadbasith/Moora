@@ -33,7 +33,6 @@ import {
   salesReport,
   startOf,
   stockReport,
-  type Range,
   type ReportDoc,
   type ReportItem,
   type ReportSale,
@@ -49,7 +48,6 @@ import {
   type Category,
   type Expense,
   type ExpenseCategory,
-  type Outlet,
   type PaymentMethod,
   type Product,
 } from '@/hooks/db-hooks';

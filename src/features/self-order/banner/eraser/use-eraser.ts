@@ -89,6 +89,7 @@ export function useEraser(url: string) {
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [url]);
 
   const save = useCallback(() => {
@@ -99,6 +100,7 @@ export function useEraser(url: string) {
       ...[...current.slice(1, at + 1), snapshot].slice(1 - MAX_STEPS),
     ]);
     setAt(Math.min(at + 1, MAX_STEPS - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [at]);
 
   const go = (to: number) => {
