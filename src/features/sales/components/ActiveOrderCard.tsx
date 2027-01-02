@@ -133,7 +133,7 @@ export default function ActiveOrderCard({
             </StatusPill>
           )}
           {order.source === SELF_ORDER && (
-            <StatusPill tone="biru">
+            <StatusPill tone="tema">
               {order.paymentMethodName
                 ? `Self order, ${order.paymentMethodName}`
                 : 'Self order'}

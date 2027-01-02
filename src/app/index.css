@@ -32,12 +32,17 @@
     --border: 214 32% 91%;
     --input: 215 20% 84%;
     --ring: 220 68% 43%;
-    /* Warna grafik, urutannya tetap. */
-    --series-1: #257de0;
+    /* Permukaan berwarna dan grafik. Nilai tiap tema dihitung di src/domain/theme.ts. */
+    --brand-from: 220 68% 42%;
+    --brand-to: 220 68% 24%;
+    --brand-base: 220 66% 22%;
+    --brand-deep: 220 62% 10%;
+    --brand-ink: 220 55% 22%;
+    --series-1: #2355b8;
     --series-2: #f47230;
     --series-3: #00b894;
-    --series-4: #f2a600;
-    --series-5: #ee7fac;
+    --series-4: #7c5ce0;
+    --series-5: #c2410c;
     --radius: 0.75rem;
 
     /* Jarak aman dari status bar, navbar, dan poni layar. Di Android diisi oleh src/lib/native.ts. */
@@ -48,11 +53,6 @@
   }
 
   .dark {
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
     --background: 222 47% 8%;
     --foreground: 210 20% 95%;
     --card: 215 24% 12%;
@@ -125,6 +125,20 @@
   }
 }
 
+@layer components {
+  /* Kartu utama berwarna tema, tulisannya selalu putih. */
+  .brand-surface {
+    color: #fff;
+    background:
+      radial-gradient(
+        90% 140% at 100% 0%,
+        rgb(255 255 255 / 0.16),
+        transparent 58%
+      ),
+      linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
+  }
+}
+
 @layer utilities {
   .scrollbar-hide {
     scrollbar-width: none;
@@ -137,17 +151,6 @@
 /* Halaman memakai pb-24 dari kerangka lama; jarak bawah kini diatur AppLayout. */
 .app-main div.pb-24 {
   padding-bottom: 0;
-}
-
-/* Panel yang menempel di tepi layar tidak tertutup status bar atau navbar. */
-[role='dialog'][data-side='bottom'] {
-  padding-bottom: calc(var(--sab) + 1rem);
-}
-[role='dialog'][data-side='left'],
-[role='dialog'][data-side='right'] {
-  --sheet-top: var(--sat);
-  padding-top: var(--sat);
-  padding-bottom: var(--sab);
 }
 
 /* Jendela Midtrans Snap */

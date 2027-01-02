@@ -133,7 +133,7 @@ export default function Vouchers() {
               <div className="flex items-center gap-1 px-2 pt-2">
                 <StatusPill tone={state.tone}>{state.label}</StatusPill>
                 {selfOrder && v.showInCustomerApp && (
-                  <StatusPill tone="biru">
+                  <StatusPill tone="tema">
                     <Eye className="size-3.5" />
                     Self order
                   </StatusPill>

@@ -28,7 +28,8 @@ import {
   type Voucher,
 } from '@/hooks/db-hooks';
 import { digits, rp } from '@/lib/money';
-import { VOUCHER_COLOR } from './voucher-text';
+import { useThemeHex } from '@/hooks/use-theme-color';
+import { ownColor } from './voucher-text';
 import VoucherTicket from './VoucherTicket';
 
 interface Props {
@@ -49,12 +50,13 @@ export default function VoucherForm({
   onClose,
 }: Props) {
   const products = useDbQuery<Product>('products');
+  const themeColor = useThemeHex();
   const [f, setF] = useState(() => ({
     code: old?.code ?? '',
     title: old?.title ?? '',
     description: old?.description ?? '',
     photo: old?.photo ?? '',
-    color: old?.color ?? VOUCHER_COLOR,
+    color: ownColor(old),
     type: old?.type === 'nominal' ? 'nominal' : 'percentage',
     value: Number(old?.value) || 0,
     minSpend: Number(old?.minSpend) || 0,
@@ -82,7 +84,7 @@ export default function VoucherForm({
     title: f.title.trim() || null,
     description: f.description.trim() || null,
     photo: f.photo || null,
-    color: f.color,
+    color: f.color || null,
     type: f.type,
     value: f.value,
     minSpend: f.minSpend || null,
@@ -157,207 +159,215 @@ export default function VoucherForm({
 
   return (
     <Dialog open onOpenChange={(on) => !on && !busy && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+        <DialogHeader className="shrink-0 border-b px-5 pb-4 pt-5 max-sm:pt-1">
           <DialogTitle>{old ? `Ubah ${old.code}` : 'Buat voucher'}</DialogTitle>
           <DialogDescription>
             Pelanggan atau kasir memasukkan kodenya saat membayar.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} className="grid gap-5 md:grid-cols-2 md:gap-6">
-          <div className="space-y-4">
-            <div className="md:sticky md:top-0">
+        <form onSubmit={save} className="flex min-h-0 flex-auto flex-col">
+          <div className="grid min-h-0 flex-auto items-start gap-5 overflow-y-auto overscroll-contain p-5 md:grid-cols-2 md:gap-6">
+            <div className="space-y-4">
               <VoucherTicket voucher={data} />
-            </div>
-            <PhotoField
-              label="Foto voucher"
-              aspectRatio={9 / 4}
-              value={f.photo}
-              onChange={(photo) => set({ photo })}
-              note="Boleh kosong. Bagian kiri tertutup warna supaya tulisan terbaca."
-            />
-            <div className="grid grid-cols-[1fr_auto] gap-3">
-              <Field label="Judul" htmlFor="voucher-judul">
-                <Input
-                  id="voucher-judul"
-                  maxLength={50}
-                  placeholder="Diskon sore hari"
-                  className="h-12 rounded-xl text-base"
-                  value={f.title}
-                  onChange={(e) => set({ title: e.target.value })}
-                />
-              </Field>
-              <Field label="Warna">
-                <ColorPicker
-                  label="Warna voucher"
-                  compact
-                  value={f.color}
-                  onChange={(color) => set({ color })}
-                />
-              </Field>
-            </div>
-            <Field label="Keterangan" htmlFor="voucher-keterangan">
-              <Input
-                id="voucher-keterangan"
-                maxLength={90}
-                placeholder="Berlaku untuk minuman dingin"
-                className="h-12 rounded-xl text-base"
-                value={f.description}
-                onChange={(e) => set({ description: e.target.value })}
+              <PhotoField
+                label="Foto voucher"
+                aspectRatio={9 / 4}
+                value={f.photo}
+                onChange={(photo) => set({ photo })}
+                note="Boleh kosong. Bagian kiri tertutup warna supaya tulisan terbaca."
               />
-            </Field>
-          </div>
-
-          <div className="space-y-4">
-            <Field label="Kode" htmlFor="voucher-kode">
-              <Input
-                id="voucher-kode"
-                required
-                maxLength={20}
-                pattern="[A-Za-z0-9\-]+"
-                title="Huruf, angka, dan tanda hubung"
-                autoCapitalize="characters"
-                autoComplete="off"
-                className="h-12 rounded-xl font-mono text-base uppercase"
-                value={f.code}
-                onChange={(e) => set({ code: e.target.value })}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Jenis">
-                <Segmented
-                  label="Jenis potongan"
-                  fill
-                  value={f.type}
-                  options={[
-                    { value: 'percentage', label: 'Persen' },
-                    { value: 'nominal', label: 'Rupiah' },
-                  ]}
-                  onChange={(type) => set({ type, value: 0 })}
-                />
-              </Field>
-              <Field label="Potongan" htmlFor="voucher-nilai">
-                <div className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
-                  >
-                    {percent ? '%' : 'Rp'}
-                  </span>
+              <div className="grid grid-cols-[1fr_auto] gap-3">
+                <Field label="Judul" htmlFor="voucher-judul">
                   <Input
-                    id="voucher-nilai"
-                    required
-                    inputMode="numeric"
-                    className="h-12 rounded-xl pr-10 text-base"
-                    value={shown(f.value)}
-                    onChange={(e) => set({ value: digits(e.target.value) })}
+                    id="voucher-judul"
+                    maxLength={50}
+                    placeholder="Diskon sore hari"
+                    className="h-12 rounded-xl text-base"
+                    value={f.title}
+                    onChange={(e) => set({ title: e.target.value })}
                   />
-                </div>
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {money(
-                'minSpend',
-                'Belanja minimal',
-                f.minSpend ? '' : 'Kosong: berapa pun',
-              )}
-              {percent ? (
-                money(
-                  'maxDiscount',
-                  'Potongan maksimal',
-                  f.maxDiscount ? '' : 'Kosong: tanpa batas',
-                )
-              ) : (
-                <span />
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Mulai">
-                <DatePicker
-                  label="Berlaku mulai"
-                  placeholder="Sekarang"
-                  clearable
-                  max={f.until || undefined}
-                  value={f.from}
-                  onChange={(from) => set({ from })}
+                </Field>
+                <Field label="Warna">
+                  <ColorPicker
+                    label="Warna voucher"
+                    compact
+                    value={f.color || themeColor}
+                    onChange={(color) => set({ color })}
+                  />
+                </Field>
+              </div>
+              <Field label="Keterangan" htmlFor="voucher-keterangan">
+                <Input
+                  id="voucher-keterangan"
+                  maxLength={90}
+                  placeholder="Berlaku untuk minuman dingin"
+                  className="h-12 rounded-xl text-base"
+                  value={f.description}
+                  onChange={(e) => set({ description: e.target.value })}
                 />
               </Field>
-              <Field label="Berakhir">
-                <DatePicker
-                  label="Berlaku sampai"
-                  placeholder="Tanpa batas"
-                  clearable
-                  min={f.from || undefined}
-                  value={f.until}
-                  onChange={(until) => set({ until })}
-                />
-              </Field>
-            </div>
-            <fieldset className="min-w-0">
-              <legend className="text-sm font-medium">
-                Menu yang mendapat potongan
-              </legend>
-              <p className="mb-2 text-sm text-muted-foreground">
-                {f.ids.length
-                  ? `${f.ids.length} menu dipilih`
-                  : 'Semua menu. Centang bila hanya untuk menu tertentu.'}
-              </p>
-              {products.length > 8 && (
-                <SearchField
-                  label="Cari menu voucher"
-                  placeholder="Cari menu"
-                  className="mb-2"
-                  value={search}
-                  onChange={setSearch}
+              {f.color && (
+                <button
+                  type="button"
+                  className="-mt-2 min-h-9 text-sm font-medium text-primary"
+                  onClick={() => set({ color: '' })}
+                >
+                  Pakai warna tema toko
+                </button>
+              )}
+              <SwitchRow
+                label="Voucher bisa dipakai"
+                checked={f.isActive}
+                onChange={(isActive) => set({ isActive })}
+              />
+              {selfOrder && (
+                <SwitchRow
+                  label="Tampilkan di self order"
+                  note="Pelanggan melihat voucher ini dan memakainya sekali ketuk. Matikan untuk kode yang dibagikan khusus."
+                  checked={f.showInCustomerApp}
+                  onChange={(showInCustomerApp) => set({ showInCustomerApp })}
                 />
               )}
-              <div className="max-h-52 divide-y overflow-y-auto overscroll-contain rounded-xl border">
-                {list.map((p) => {
-                  const id = String(p.id);
-                  return (
-                    <CheckRow
-                      key={id}
-                      checked={f.ids.includes(id)}
-                      onChange={(on) =>
-                        set({
-                          ids: on
-                            ? [...f.ids, id]
-                            : f.ids.filter((x) => x !== id),
-                        })
-                      }
-                      end={
-                        <span className="text-sm tabular-nums text-muted-foreground">
-                          {rp(p.price)}
-                        </span>
-                      }
+            </div>
+
+            <div className="space-y-4">
+              <Field label="Kode" htmlFor="voucher-kode">
+                <Input
+                  id="voucher-kode"
+                  required
+                  maxLength={20}
+                  pattern="[A-Za-z0-9\-]+"
+                  title="Huruf, angka, dan tanda hubung"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  className="h-12 rounded-xl font-mono text-base uppercase"
+                  value={f.code}
+                  onChange={(e) => set({ code: e.target.value })}
+                />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Jenis">
+                  <Segmented
+                    label="Jenis potongan"
+                    fill
+                    value={f.type}
+                    options={[
+                      { value: 'percentage', label: 'Persen' },
+                      { value: 'nominal', label: 'Rupiah' },
+                    ]}
+                    onChange={(type) => set({ type, value: 0 })}
+                  />
+                </Field>
+                <Field label="Potongan" htmlFor="voucher-nilai">
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
                     >
-                      {p.name}
-                    </CheckRow>
-                  );
-                })}
-                {!list.length && (
-                  <p className="p-5 text-center text-sm text-muted-foreground">
-                    Menu tidak ditemukan.
-                  </p>
+                      {percent ? '%' : 'Rp'}
+                    </span>
+                    <Input
+                      id="voucher-nilai"
+                      required
+                      inputMode="numeric"
+                      className="h-12 rounded-xl pr-10 text-base"
+                      value={shown(f.value)}
+                      onChange={(e) => set({ value: digits(e.target.value) })}
+                    />
+                  </div>
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {money(
+                  'minSpend',
+                  'Belanja minimal',
+                  f.minSpend ? '' : 'Kosong: berapa pun',
+                )}
+                {percent ? (
+                  money(
+                    'maxDiscount',
+                    'Potongan maksimal',
+                    f.maxDiscount ? '' : 'Kosong: tanpa batas',
+                  )
+                ) : (
+                  <span />
                 )}
               </div>
-            </fieldset>
-            <SwitchRow
-              label="Voucher bisa dipakai"
-              checked={f.isActive}
-              onChange={(isActive) => set({ isActive })}
-            />
-            {selfOrder && (
-              <SwitchRow
-                label="Tampilkan di self order"
-                note="Pelanggan melihat voucher ini dan memakainya sekali ketuk. Matikan untuk kode yang dibagikan khusus."
-                checked={f.showInCustomerApp}
-                onChange={(showInCustomerApp) => set({ showInCustomerApp })}
-              />
-            )}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Mulai">
+                  <DatePicker
+                    label="Berlaku mulai"
+                    placeholder="Sekarang"
+                    clearable
+                    max={f.until || undefined}
+                    value={f.from}
+                    onChange={(from) => set({ from })}
+                  />
+                </Field>
+                <Field label="Berakhir">
+                  <DatePicker
+                    label="Berlaku sampai"
+                    placeholder="Tanpa batas"
+                    clearable
+                    min={f.from || undefined}
+                    value={f.until}
+                    onChange={(until) => set({ until })}
+                  />
+                </Field>
+              </div>
+              <fieldset className="min-w-0">
+                <legend className="text-sm font-medium">
+                  Menu yang mendapat potongan
+                </legend>
+                <p className="mb-2 text-sm text-muted-foreground">
+                  {f.ids.length
+                    ? `${f.ids.length} menu dipilih`
+                    : 'Semua menu. Centang bila hanya untuk menu tertentu.'}
+                </p>
+                {products.length > 8 && (
+                  <SearchField
+                    label="Cari menu voucher"
+                    placeholder="Cari menu"
+                    className="mb-2"
+                    value={search}
+                    onChange={setSearch}
+                  />
+                )}
+                <div className="max-h-52 divide-y overflow-y-auto overscroll-contain rounded-xl border">
+                  {list.map((p) => {
+                    const id = String(p.id);
+                    return (
+                      <CheckRow
+                        key={id}
+                        checked={f.ids.includes(id)}
+                        onChange={(on) =>
+                          set({
+                            ids: on
+                              ? [...f.ids, id]
+                              : f.ids.filter((x) => x !== id),
+                          })
+                        }
+                        end={
+                          <span className="text-sm tabular-nums text-muted-foreground">
+                            {rp(p.price)}
+                          </span>
+                        }
+                      >
+                        {p.name}
+                      </CheckRow>
+                    );
+                  })}
+                  {!list.length && (
+                    <p className="p-5 text-center text-sm text-muted-foreground">
+                      Menu tidak ditemukan.
+                    </p>
+                  )}
+                </div>
+              </fieldset>
+            </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-2 md:col-span-2 md:flex md:justify-end">
+          <div className="grid shrink-0 grid-cols-2 gap-2 border-t bg-card px-5 py-3 md:flex md:justify-end">
             <Button
               type="button"
               variant="outline"

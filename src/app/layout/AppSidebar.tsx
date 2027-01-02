@@ -174,7 +174,7 @@ export default function AppSidebar({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          'fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[2px] transition-opacity duration-300',
+          'fixed inset-0 z-40 bg-slate-950/60 transition-opacity duration-300',
           mobileOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
           docked && 'hidden',
         )}
@@ -185,23 +185,20 @@ export default function AppSidebar({
         aria-label={t('Menu aplikasi')}
         {...drag}
         className={cn(
-          'fixed inset-y-0 left-0 z-50 touch-pan-y transition-[transform,visibility,width] duration-300 ease-out',
+          'sb-panel fixed inset-y-0 left-0 z-50 touch-pan-y',
           docked
             ? small
               ? 'w-[5.25rem]'
               : 'w-[17.5rem]'
-            : 'w-[19rem] max-w-[86vw]',
+            : 'w-[min(19.25rem,88vw)]',
           docked || mobileOpen
             ? 'translate-x-0'
             : 'invisible -translate-x-full',
-          !docked && mobileOpen && 'shadow-modal',
         )}
       >
         <div
-          className={cn(
-            'sb pb-[--sab] pl-[--sal] pt-[--sat]',
-            !docked && 'overflow-hidden rounded-r-3xl',
-          )}
+          className="sb pb-[--sab] pl-[--sal] pt-[--sat]"
+          data-drawer={!docked || undefined}
           data-mini={small}
           data-look={light ? 'terang' : undefined}
         >

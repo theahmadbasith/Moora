@@ -73,11 +73,8 @@ export default function OpenBills({ onOpened }: { onOpened: () => void }) {
           setText('');
         }}
       >
-        <SheetContent
-          side="right"
-          className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
-        >
-          <SheetHeader className="space-y-3 border-b px-4 pb-4 pt-5 text-left">
+        <SheetContent>
+          <SheetHeader className="space-y-3 border-b px-4 pb-4 pt-5 text-left max-sm:pt-2">
             <SheetTitle>Belum dibayar</SheetTitle>
             {bills.length >= SEARCH_FROM && (
               <SearchField

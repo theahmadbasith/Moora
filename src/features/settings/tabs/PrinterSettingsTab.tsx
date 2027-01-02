@@ -13,6 +13,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import AppOnlyNote from '@/components/AppOnlyNote';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -131,10 +132,11 @@ export default function PrinterSettings({
   return (
     <div className="space-y-4">
       {!isTauri() && (
-        <p className="rounded-2xl border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
-          Di browser, cetak memakai dialog sistem. Aplikasi Android dan Windows
-          bisa mencetak langsung ke printer Bluetooth, USB, dan Wi-Fi.
-        </p>
+        <AppOnlyNote title="Cetak langsung butuh aplikasi">
+          Di browser, struk dicetak lewat dialog sistem. Untuk printer
+          Bluetooth, USB, atau Wi-Fi dan laci uang otomatis, buka Moora POS di
+          aplikasi Android atau Windows.
+        </AppOnlyNote>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-3">
         {PRINTER_ROLES.map((role) => {

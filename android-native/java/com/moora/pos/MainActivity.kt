@@ -30,6 +30,11 @@ class MainActivity : TauriActivity() {
       private set
     private var current: WeakReference<MainActivity>? = null
 
+    /** Hasil pemasangan pembaruan dari UpdateReceiver. */
+    fun updateStatus(status: String) {
+      current?.get()?.let { activity -> activity.runOnUiThread { activity.tell("window.__mooraUpdate&&window.__mooraUpdate({status:'$status'})") } }
+    }
+
     fun tokenChanged() {
       current?.get()?.let { activity -> activity.runOnUiThread { activity.tell("window.__mooraPush&&window.__mooraPush()") } }
     }

@@ -73,12 +73,13 @@ function Till() {
   const hold = async () => {
     if (await c.hold()) setSheet(false);
   };
-  const cart = (className: string) => (
+  const cart = (className: string, onClose?: () => void) => (
     <CartPanel
       className={className}
       onEdit={(line) => setPicked({ product: line.product, line })}
       onPay={() => void pay()}
       onHold={() => void hold()}
+      onClose={onClose}
     />
   );
 
@@ -127,12 +128,9 @@ function Till() {
         </button>
       )}
       <Sheet open={sheet} onOpenChange={setSheet}>
-        <SheetContent
-          side="bottom"
-          className="h-[92dvh] rounded-t-2xl p-0 md:hidden"
-        >
+        <SheetContent side="bottom" hideClose className="h-[92dvh] md:hidden">
           <SheetTitle className="sr-only">Keranjang</SheetTitle>
-          {cart('h-full rounded-none border-0 pt-2')}
+          {cart('min-h-0 flex-1 rounded-none border-0', () => setSheet(false))}
         </SheetContent>
       </Sheet>
       {picked && (

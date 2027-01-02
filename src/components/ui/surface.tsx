@@ -68,7 +68,7 @@ export function SectionCard({
 }
 
 const TONES = {
-  biru: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  /** Warna tema toko. */ tema: 'bg-primary/10 text-primary',
   hijau: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   kuning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
   merah: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
@@ -91,7 +91,7 @@ export function StatCard({
   label,
   value,
   icon: Icon,
-  tone = 'biru',
+  tone = 'tema',
   note,
   className,
 }: StatProps) {

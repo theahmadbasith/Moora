@@ -1,54 +1,49 @@
-import { MessageCircle } from 'lucide-react';
 import { version } from '../../../../package.json';
 import { Button } from '@/components/ui/button';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import DiagnosticsPanel from '@/features/settings/components/DiagnosticsPanel';
+import UpdateCard from '@/features/settings/components/UpdateCard';
 import { openExternal } from '@/lib/native';
 
-const SUPPORT = 'https://wa.me/6285159686554';
+const SUPPORT = `https://wa.me/6285159686554?text=${encodeURIComponent(
+  `Halo, saya butuh bantuan Moora POS versi ${version}.`,
+)}`;
 
 export default function AboutTab() {
-  const facts = [
-    ['Versi', version],
-    ['Pengembang', 'Ahmad Abdul Basith, S.Tr.I.P.'],
-  ];
   return (
-    <div className="max-w-2xl space-y-4">
-      <section className="rounded-2xl border bg-card p-5">
-        <div className="flex items-center gap-4">
-          <img src="/logo.svg" alt="" className="size-16" />
-          <div>
-            <h3 className="text-xl font-bold">Moora POS</h3>
-            <p className="text-sm text-muted-foreground">
-              Kasir, stok, dapur, dan self order untuk banyak outlet.
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
+        <section className="flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+          <img src="/logo.svg" alt="" className="size-14 shrink-0 sm:size-16" />
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold leading-tight sm:text-xl">
+              Moora POS
+            </h3>
+            <p className="mt-0.5 text-sm font-medium text-primary">
+              Versi {version}
+            </p>
+            <p className="mt-1 text-sm leading-snug text-muted-foreground">
+              Dikembangkan oleh Ahmad Abdul Basith, S.Tr.I.P.
             </p>
           </div>
-        </div>
-        <dl className="mt-5 divide-y border-t text-sm">
-          {facts.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4 py-3">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="text-right font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="rounded-2xl border bg-card p-5">
-        <h3 className="mb-1 font-semibold">Keadaan perangkat</h3>
-        <DiagnosticsPanel />
-      </section>
-      <section className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-5">
-        <div className="min-w-48 flex-1">
+        </section>
+        <UpdateCard />
+        <section className="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
           <h3 className="font-semibold">Butuh bantuan?</h3>
-          <p className="text-sm text-muted-foreground">
-            Kirim tangkapan layar halaman ini supaya masalah lebih cepat
+          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+            Kirim tangkapan layar halaman ini supaya masalahnya lebih cepat
             ditemukan.
           </p>
-        </div>
-        <Button className="h-12" onClick={() => void openExternal(SUPPORT)}>
-          <MessageCircle />
-          Chat WhatsApp
-        </Button>
-      </section>
+          <Button
+            className="mt-4 h-12 w-full bg-[#157347] text-white hover:bg-[#115c39] sm:w-auto"
+            onClick={() => void openExternal(SUPPORT)}
+          >
+            <WhatsAppIcon className="!size-5" />
+            Chat WhatsApp
+          </Button>
+        </section>
+      </div>
+      <DiagnosticsPanel />
     </div>
   );
 }

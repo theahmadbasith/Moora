@@ -49,7 +49,7 @@ const KIND: Record<
   hitung: {
     label: 'Hitungan',
     icon: ClipboardCheck,
-    tone: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+    tone: 'bg-primary/10 text-primary',
     sign: '',
   },
 };

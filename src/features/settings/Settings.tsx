@@ -7,6 +7,7 @@ import {
   CreditCard,
   Database,
   Info,
+  LayoutGrid,
   Printer,
   ReceiptText,
   Store,
@@ -35,6 +36,7 @@ const PaymentMethodsTab = lazy(
 const DataBackupTab = lazy(
   () => import('@/features/settings/tabs/DataBackupTab'),
 );
+const WidgetTab = lazy(() => import('@/features/settings/tabs/WidgetTab'));
 const AboutTab = lazy(() => import('@/features/settings/tabs/AboutTab'));
 const OutletFeaturesTab = lazy(
   () => import('@/features/settings/tabs/OutletFeaturesTab'),
@@ -71,6 +73,13 @@ const TABS: {
     label: 'Printer',
     note: 'Printer struk, dapur, dan label di perangkat ini',
     icon: Printer,
+    device: true,
+  },
+  {
+    id: 'widget',
+    label: 'Widget Layar Utama',
+    note: 'Buka kasir, pesanan, dan laporan dari layar utama Android',
+    icon: LayoutGrid,
     device: true,
   },
   {
@@ -171,6 +180,7 @@ export default function Settings() {
         {active.id === 'data' && (
           <DataBackupTab hasEditAccess={hasEditAccess} />
         )}
+        {active.id === 'widget' && <WidgetTab />}
         {active.id === 'tentang' && <AboutTab />}
       </Suspense>
     </div>

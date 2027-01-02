@@ -1,6 +1,7 @@
 mod midtrans;
 mod network_printer;
 mod system_printer;
+mod updater;
 
 #[cfg(desktop)]
 use tauri::Manager;
@@ -40,7 +41,8 @@ pub fn run() {
             midtrans::create_snap_token,
             network_printer::print_network,
             system_printer::list_system_printers,
-            system_printer::print_system
+            system_printer::print_system,
+            updater::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Moora POS");

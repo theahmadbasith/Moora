@@ -1,5 +1,7 @@
 import type { ChartData } from '@/domain/sales';
-import { SERIES_LIGHT, shortNumber } from '@/components/charts/TrendChart';
+import { shortNumber } from '@/components/charts/TrendChart';
+import { seriesOf } from '@/domain/theme';
+import { currentHue } from '@/hooks/use-theme-color';
 
 const W = 704,
   H = 190,
@@ -21,6 +23,7 @@ export default function PaperChart({
 }) {
   const max = Math.max(...series.flatMap((s) => s.values), 0);
   if (!max) return null;
+  const colors = seriesOf(currentHue());
   const step = axisStep(max);
   const top = Math.ceil(max / step) * step;
   const plot = H - TOP - BOTTOM;
@@ -35,7 +38,7 @@ export default function PaperChart({
         <p>
           {series.map((s, i) => (
             <span key={s.name} style={{ marginRight: 16 }}>
-              <i style={{ background: SERIES_LIGHT[i] }} />
+              <i style={{ background: colors[i] }} />
               {s.name}
             </span>
           ))}
@@ -78,7 +81,7 @@ export default function PaperChart({
                     y={y(s.values[i])}
                     width={Math.max(1, bar - (bar > 4 ? 1.5 : 0))}
                     height={y(0) - y(s.values[i])}
-                    fill={SERIES_LIGHT[n]}
+                    fill={colors[n]}
                   />
                 ),
             )}

@@ -417,7 +417,7 @@ function OutletCard({
             <StatusPill tone="kuning">Dapur</StatusPill>
           )}
           {outlet.selfOrderEnabled && (
-            <StatusPill tone="biru">Self order</StatusPill>
+            <StatusPill tone="tema">Self order</StatusPill>
           )}
           {activeChannels(outlet.channels).map((channel) => (
             <StatusPill key={channel} tone="hijau">

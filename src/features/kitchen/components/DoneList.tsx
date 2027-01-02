@@ -89,7 +89,7 @@ export default function DoneList({ orders, items, onPrint, onUndo }: Props) {
         />
         <StatCard
           icon={UtensilsCrossed}
-          tone="biru"
+          tone="tema"
           label="Porsi"
           value={portions}
         />

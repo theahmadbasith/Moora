@@ -71,7 +71,7 @@ const ZOOM = { min: 1, max: 6 };
 const CHECKS =
   'repeating-conic-gradient(rgb(148 163 184 / 0.35) 0 25%, transparent 0 50%) 0 0 / 20px 20px';
 const FULL =
-  'inset-0 !flex h-[100dvh] max-h-none w-full !max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 max-sm:max-h-none max-sm:rounded-none max-sm:pb-0 sm:left-0 sm:top-0 sm:max-h-none sm:w-full sm:translate-x-0 sm:translate-y-0 sm:rounded-none';
+  'inset-0 !m-0 h-[100dvh] max-h-none w-full !max-w-none rounded-none border-0 max-sm:max-h-none max-sm:rounded-none sm:inset-0 sm:h-[100dvh] sm:max-h-none sm:w-full sm:rounded-none flex flex-col gap-0 overflow-hidden p-0 max-sm:pb-0';
 
 /** Penghapus latar foto: otomatis, per warna, dan kuas. Hasilnya PNG transparan yang sudah dipangkas. */
 export default function ImageEraser({
@@ -203,6 +203,7 @@ export default function ImageEraser({
     >
       <DialogContent
         hideClose
+        handle={false}
         className={FULL}
         onEscapeKeyDown={(event) => event.preventDefault()}
       >

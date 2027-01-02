@@ -83,7 +83,7 @@ export default function RunningShift({
         <StatCard
           label="Uang di laci"
           icon={Wallet}
-          tone="biru"
+          tone="tema"
           value={money(summary.expected)}
           note="Seharusnya menurut sistem"
         />

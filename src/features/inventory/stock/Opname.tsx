@@ -116,7 +116,7 @@ export default function Opname() {
                     </span>
                   </span>
                   {o.status === 'draft' ? (
-                    <StatusPill tone="biru">Lanjutkan</StatusPill>
+                    <StatusPill tone="tema">Lanjutkan</StatusPill>
                   ) : s.lossValue > 0 ? (
                     <span className="font-semibold tabular-nums text-destructive">
                       -{rp(s.lossValue)}

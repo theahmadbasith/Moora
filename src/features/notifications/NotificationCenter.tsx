@@ -64,7 +64,7 @@ const KINDS: Record<
     label: 'Pesanan web',
     note: 'Pelanggan memesan lewat QR',
     icon: ShoppingBag,
-    tone: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+    tone: 'bg-primary/10 text-primary',
   },
   siap: {
     label: 'Pesanan siap',
@@ -163,7 +163,6 @@ export default function NotificationCenter() {
         side={phone ? 'bottom' : 'right'}
         hideClose
         className={cn(
-          'flex flex-col gap-0 p-0',
           phone ? 'h-[86dvh]' : 'w-[26rem] max-w-[92vw] sm:max-w-[26rem]',
         )}
       >

@@ -328,7 +328,7 @@ export default function Dashboard() {
       <div className="grid gap-3 xl:grid-cols-[1.1fr_2fr]">
         <section
           aria-label={t('Penjualan')}
-          className="relative flex min-w-0 flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b62c4] to-[#083f86] p-5 text-white shadow-card"
+          className="relative flex min-w-0 flex-col justify-between gap-5 overflow-hidden rounded-2xl brand-surface p-5 shadow-card"
         >
           <span
             aria-hidden="true"

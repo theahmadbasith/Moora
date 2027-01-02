@@ -8,7 +8,12 @@ import type { Tone } from '@/components/ui/surface';
 import type { Voucher } from '@/hooks/db-hooks';
 import { rp } from '@/lib/money';
 
-export const VOUCHER_COLOR = '#0b6fd8';
+/** Warna bawaan versi lama. Voucher dengan warna ini dianggap belum memilih warna sendiri. */
+const OLD_DEFAULT = '#0b6fd8';
+
+/** Warna pilihan sendiri, atau kosong bila mengikuti tema toko. */
+export const ownColor = (v: Pick<Voucher, 'color'> | null): string =>
+  v?.color && v.color.toLowerCase() !== OLD_DEFAULT ? v.color : '';
 
 export const worth = (v: Pick<Voucher, 'type' | 'value'>): string =>
   v.type === 'percentage' ? `${v.value}%` : rp(v.value);

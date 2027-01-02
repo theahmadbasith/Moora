@@ -262,7 +262,7 @@ export default function OutletEditor({
     >
       <DialogContent
         hideClose
-        className="flex h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:h-auto sm:max-w-3xl"
+        className="flex h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:h-fit sm:max-w-3xl"
       >
         <DialogHeader className="shrink-0 border-b p-4 sm:p-5">
           <DialogTitle>

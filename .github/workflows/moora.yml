@@ -240,3 +240,21 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+
+  # Aplikasi yang terpasang memeriksa rilis ini. Rilis hanya dibuat sekali untuk tiap nomor versi di package.json.
+  rilis:
+    name: Rilis
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: hasil
+      - name: Terbitkan rilis
+        run: node tools/release.mjs hasil

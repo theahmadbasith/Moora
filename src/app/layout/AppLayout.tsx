@@ -8,6 +8,8 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useAppConfig } from '@/lib/app-config';
 import { useScreenAwake } from '@/lib/awake';
 import { useT } from '@/lib/i18n';
+import { checkForUpdate, updateTarget } from '@/lib/updates';
+import { useWidgetSync } from '@/features/widget/use-widget-sync';
 import { isMobile } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import AutoTicket from '@/features/kitchen/AutoTicket';
@@ -19,6 +21,7 @@ import AppTopbar from './AppTopbar';
 import CustomizationDrawer from './CustomizationDrawer';
 import HorizontalNav from './HorizontalNav';
 import LogoutDialog from './LogoutDialog';
+import UpdateBanner from './UpdateBanner';
 
 const MINI_KEY = 'moora_sidebar_ciut';
 
@@ -51,6 +54,20 @@ export default function AppLayout() {
   // Layar dapur tidak boleh padam walau pilihan perangkatnya otomatis.
   useScreenAwake(config.screen === 'on' || pathname === '/admin/kitchen');
   useEffect(startSyncWatch, []);
+  useWidgetSync(orders);
+  useEffect(() => {
+    if (!updateTarget()) return;
+    const check = () => {
+      if (!document.hidden) void checkForUpdate(true);
+    };
+    // Menunggu sebentar supaya tidak berebut jaringan dengan data kasir saat aplikasi baru dibuka.
+    const timer = setTimeout(check, 8_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
   useEffect(() => {
     setMobileOpen(false);
     main.current?.scrollTo(0, 0);
@@ -126,6 +143,7 @@ export default function AppLayout() {
             )}
           >
             <RejectedOrders />
+            {!till && <UpdateBanner />}
             {/* Ganti outlet memulai ulang halaman supaya tidak ada data outlet lama yang tertinggal. */}
             <Outlet key={authData.outletId ?? 'semua'} />
           </div>

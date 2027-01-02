@@ -37,7 +37,7 @@ interface Props {
 }
 
 const INDONESIA: [number, number] = [118, -2.5];
-const PIN_COLOR = '#0567c4';
+const PIN_COLOR = 'hsl(var(--primary))';
 const at = (point: Point): [number, number] => [
   point.longitude,
   point.latitude,
@@ -60,7 +60,7 @@ function pinElement(pin: MapPin, label: boolean): HTMLElement {
     : PIN_COLOR;
   root.insertAdjacentHTML(
     'beforeend',
-    `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43s15-16.4 15-27A15 15 0 1 0 2 16c0 10.6 15 27 15 27Z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="6" fill="#fff"/></svg>`,
+    `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43s15-16.4 15-27A15 15 0 1 0 2 16c0 10.6 15 27 15 27Z" style="fill:${color}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="6" fill="#fff"/></svg>`,
   );
   return root;
 }

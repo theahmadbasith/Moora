@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -33,10 +34,12 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
 
   private val usb = UsbPrinter(activity)
   private val location = LocationReader(activity)
+  private val updater = UpdateInstaller(activity)
 
   fun close() {
     printer.close()
     usb.close()
+    location.stop()
   }
 
   @JavascriptInterface
@@ -67,6 +70,20 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
         "notify.url" -> reply(id, true, activity.takeLaunchUrl() ?: JSONObject.NULL)
         "push.token" -> pushToken(id)
         "location.get" -> location(id)
+        "location.watch" -> watchLocation(id)
+        "location.stop" -> { activity.runOnUiThread { location.stop() }; reply(id, true, true) }
+        "update.allowed" -> reply(id, true, updater.allowed())
+        "update.permission" -> { updater.openPermission(); reply(id, true, true) }
+        "update.install" -> updater.run(
+          input.getString("url"), input.getString("sha256"),
+          { percent -> send("window.__mooraUpdate&&window.__mooraUpdate({percent:$percent})") },
+          { result -> result.fold({ reply(id, true, true) }, { reply(id, false, it.message ?: "Pembaruan gagal dipasang.") }) },
+        )
+        "widget.save" -> { WidgetStore.save(activity, input); reply(id, true, true) }
+        "widget.sales" -> { WidgetStore.saveSales(activity, input); reply(id, true, true) }
+        "widget.clear" -> { WidgetStore.clear(activity); reply(id, true, true) }
+        "widget.pin" -> reply(id, true, WidgetStore.pin(activity, input.optString("kind", "menu")))
+        "widget.installed" -> reply(id, true, WidgetStore.installed(activity))
         else -> reply(id, false, "Fitur $method belum didukung versi aplikasi ini.")
       }
     }
@@ -117,7 +134,7 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
         runCatching {
           location.read { result ->
             result.fold(
-              { reply(id, true, JSONObject().put("latitude", it.latitude).put("longitude", it.longitude).put("accuracy", it.accuracy.toDouble())) },
+              { reply(id, true, position(it)) },
               { reply(id, false, it.message ?: "Lokasi belum ditemukan.") },
             )
           }
@@ -129,6 +146,28 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
       if (location.hasPermission()) read() else reply(id, false, "Izin lokasi ditolak. Aktifkan lewat Pengaturan aplikasi.")
     }
   }
+
+  /** Posisi terus-menerus untuk penunjuk jalan. Berhenti sendiri saat halaman memanggil location.stop. */
+  private fun watchLocation(id: String) {
+    val start = {
+      activity.runOnUiThread {
+        runCatching {
+          location.watch { send("window.__mooraLocation&&window.__mooraLocation(${position(it)})") }
+        }.fold({ reply(id, true, true) }, { reply(id, false, it.message ?: "Lokasi belum ditemukan.") })
+      }
+    }
+    if (location.hasPermission()) return start()
+    activity.requestPermissions(location.permissions) {
+      if (location.hasPermission()) start() else reply(id, false, "Izin lokasi ditolak. Aktifkan lewat Pengaturan aplikasi.")
+    }
+  }
+
+  private fun position(at: Location): JSONObject = JSONObject()
+    .put("latitude", at.latitude).put("longitude", at.longitude).put("accuracy", at.accuracy.toDouble())
+    .put("heading", if (at.hasBearing()) at.bearing.toDouble() else JSONObject.NULL)
+    .put("speed", if (at.hasSpeed()) at.speed.toDouble() else JSONObject.NULL)
+
+  private fun send(script: String) { webView.post { webView.evaluateJavascript(script, null) } }
 
   private fun scan(id: String, input: JSONObject) {
     activity.startScan(input.optString("title", "Pindai kode"), input.optBoolean("qrOnly")) { result ->

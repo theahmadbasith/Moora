@@ -26,11 +26,8 @@ import {
   useDbQuery,
   type StoreSettings,
 } from '@/hooks/db-hooks';
-import {
-  THEME_COLORS,
-  getThemeHSL,
-  setThemeColor,
-} from '@/hooks/use-theme-color';
+import { THEME_COLORS, triple } from '@/domain/theme';
+import { setThemeColor } from '@/hooks/use-theme-color';
 import { compressImage } from '@/lib/image-utils';
 import { cn } from '@/lib/utils';
 import TablesCard from './TablesCard';
@@ -84,7 +81,7 @@ function ThemeColors({ current }: { current: string }) {
             >
               <span
                 className="grid size-9 place-items-center rounded-full text-white"
-                style={{ background: `hsl(${getThemeHSL(color.hue)})` }}
+                style={{ background: `hsl(${triple(color.light)})` }}
               >
                 {active && <Check className="size-5" strokeWidth={3} />}
               </span>

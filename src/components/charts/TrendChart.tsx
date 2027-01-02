@@ -16,14 +16,7 @@ import { useT } from '@/lib/i18n';
 import { rp } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
-/** Urutan warna tetap: sudah diperiksa untuk buta warna di latar terang dan gelap. */
-export const SERIES_LIGHT = [
-  '#257de0',
-  '#f47230',
-  '#00b894',
-  '#f2a600',
-  '#ee7fac',
-];
+/** Warna pertama mengikuti tema toko. Urutan sisanya diperiksa untuk buta warna di theme.test.ts. */
 const color = (index: number): string => `var(--series-${index + 1})`;
 
 export function shortNumber(value: number): string {

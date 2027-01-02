@@ -1,47 +1,89 @@
-import { useEffect } from 'react';
-import { useDbQuery, dbFetch, dbUpdate, type StoreSettings } from './db-hooks';
+import { useEffect, useSyncExternalStore } from 'react';
+import {
+  DEFAULT_HUE,
+  primaryHex,
+  themeOf,
+  themeVariables,
+} from '@/domain/theme';
 import { useAppConfig } from '@/lib/app-config';
 import { applyNativeTheme } from '@/lib/native';
+import { useDbTable, dbFetch, dbUpdate, type StoreSettings } from './db-hooks';
 
-const DEFAULT_HUE = '217';
+/**
+ * Warna terakhir disimpan di perangkat bersama semua variabelnya. Skrip awal di index.html memasangnya sebelum
+ * halaman digambar, jadi aplikasi tidak pernah tampil biru sekejap sebelum pengaturan toko termuat.
+ */
+const KEY = 'moora-tema';
+const listeners = new Set<() => void>();
 
-/** `hue` adalah nilai yang tersimpan di store_settings.theme_color; jangan diubah agar pilihan lama tetap dikenali. */
-export const THEME_COLORS = [
-  { name: 'Biru', hue: '217', light: '220 68% 43%', dark: '217 85% 60%' },
-  { name: 'Oranye', hue: '25', light: '21 90% 45%', dark: '25 95% 53%' },
-  { name: 'Hijau', hue: '142', light: '142 72% 30%', dark: '142 65% 42%' },
-  { name: 'Ungu', hue: '262', light: '262 75% 52%', dark: '262 83% 66%' },
-  { name: 'Merah', hue: '0', light: '0 74% 48%', dark: '0 84% 60%' },
-  { name: 'Pink', hue: '330', light: '333 71% 45%', dark: '330 81% 60%' },
-  { name: 'Teal', hue: '172', light: '175 77% 26%', dark: '172 66% 40%' },
-  { name: 'Kuning', hue: '45', light: '35 92% 33%', dark: '45 93% 40%' },
-];
+function saved(): string {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '{}').hue || DEFAULT_HUE;
+  } catch {
+    return DEFAULT_HUE;
+  }
+}
+let hue = saved();
 
-export function getThemeHSL(hue: string, dark = false) {
-  const preset = THEME_COLORS.find((c) => c.hue === hue) ?? THEME_COLORS[0];
-  return dark ? preset.dark : preset.light;
+/** Warna tema yang sedang dipakai, untuk kode di luar komponen seperti kertas laporan. */
+export const currentHue = (): string => hue;
+
+function remember(next: string) {
+  const known = themeOf(next).hue;
+  localStorage.setItem(
+    KEY,
+    JSON.stringify({
+      hue: known,
+      light: themeVariables(known, false),
+      dark: themeVariables(known, true),
+    }),
+  );
+  if (known === hue) return;
+  hue = known;
+  listeners.forEach((listener) => listener());
 }
 
-function applyThemeColor(hue: string, dark: boolean) {
-  const hsl = getThemeHSL(hue, dark);
-  document.documentElement.style.setProperty('--primary', hsl);
-  document.documentElement.style.setProperty('--ring', hsl);
+/** Pilihan warna toko yang sedang dipakai. */
+export const useThemeHue = (): string =>
+  useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, currentHue);
+
+/** Warna tema sebagai heksadesimal, mengikuti mode terang dan gelap bila diminta. */
+export function useThemeHex(followMode = false): string {
+  const dark = useAppConfig().theme === 'dark';
+  return primaryHex(useThemeHue(), followMode && dark);
+}
+
+function applyThemeColor(next: string, dark: boolean) {
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries(themeVariables(next, dark)))
+    style.setProperty(name, value);
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', dark ? '#0f172a' : '#ffffff');
   applyNativeTheme(dark);
 }
 
-/** Dipasang sekali di App: menyamakan warna utama, status bar, dan navbar dengan tema. */
+/** Dipasang sekali di App: menyamakan semua warna, status bar, dan navbar dengan tema toko. */
 export function useThemeColor() {
-  const hue =
-    useDbQuery<StoreSettings>('storeSettings')?.[0]?.themeColor ?? DEFAULT_HUE;
+  const { rows, loading } = useDbTable<StoreSettings>('storeSettings');
+  const stored = rows[0]?.themeColor;
   const dark = useAppConfig().theme === 'dark';
-  useEffect(() => applyThemeColor(hue, dark), [hue, dark]);
+  const active = useThemeHue();
+  useEffect(() => {
+    // Sebelum login pengaturan toko belum boleh dibaca, jadi warna terakhir dipertahankan.
+    if (!loading && rows.length) remember(stored ?? DEFAULT_HUE);
+  }, [loading, rows.length, stored]);
+  useEffect(() => applyThemeColor(active, dark), [active, dark]);
 }
 
-export async function setThemeColor(hue: string) {
+export async function setThemeColor(next: string) {
+  remember(next);
   const [settings] = await dbFetch<StoreSettings>('storeSettings');
   if (settings?.id)
-    await dbUpdate('store_settings', settings.id, { themeColor: hue });
+    await dbUpdate('store_settings', settings.id, { themeColor: next });
 }

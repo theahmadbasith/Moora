@@ -83,7 +83,7 @@ export default function PreviewDialog({
           >
             <div
               aria-hidden="true"
-              className="rounded-b-3xl bg-gradient-to-br from-blue-600 to-indigo-700 px-5 pb-10 pt-6"
+              className="rounded-b-3xl brand-surface px-5 pb-10 pt-6"
             >
               <span className="block h-3 w-24 rounded-full bg-white/50" />
               <span className="mt-2.5 block h-5 w-40 rounded-full bg-white/85" />

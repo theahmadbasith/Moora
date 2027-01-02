@@ -3,7 +3,8 @@ import { readableOn } from '@/domain/color';
 import type { Voucher } from '@/hooks/db-hooks';
 import { cldUrl } from '@/lib/cld';
 import { cn } from '@/lib/utils';
-import { period, terms, VOUCHER_COLOR, worth } from './voucher-text';
+import { useThemeHex } from '@/hooks/use-theme-color';
+import { ownColor, period, terms, worth } from './voucher-text';
 
 /** Tampilan voucher seperti tiket. Bentuknya sama dengan yang dilihat pelanggan di self order. */
 export default function VoucherTicket({
@@ -13,7 +14,8 @@ export default function VoucherTicket({
   voucher: Voucher;
   className?: string;
 }) {
-  const color = v.color || VOUCHER_COLOR;
+  const theme = useThemeHex();
+  const color = ownColor(v) || theme;
   const ink = readableOn(color);
   return (
     <div

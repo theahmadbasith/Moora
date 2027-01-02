@@ -1,10 +1,10 @@
 /* Sidebar Moora. Warnanya turunan warna tema toko, jadi ikut berubah saat admin mengganti warna. */
 .sb {
-  --sb-base: color-mix(in srgb, hsl(var(--primary)) 42%, #061a38);
-  --sb-deep: color-mix(in srgb, hsl(var(--primary)) 20%, #04102a);
-  --sb-text: #c3d2e8;
+  --sb-base: hsl(var(--brand-base));
+  --sb-deep: hsl(var(--brand-deep));
+  --sb-text: rgb(255 255 255 / 0.8);
   --sb-strong: #ffffff;
-  --sb-dim: #9fb3d1;
+  --sb-dim: rgb(255 255 255 / 0.64);
   --sb-chip: rgb(255 255 255 / 0.08);
   --sb-chip-line: rgb(255 255 255 / 0.1);
   --sb-panel: rgb(255 255 255 / 0.05);
@@ -12,8 +12,8 @@
   --sb-hover: rgb(255 255 255 / 0.07);
   --sb-pill: linear-gradient(
     100deg,
-    hsl(var(--primary)),
-    color-mix(in srgb, hsl(var(--primary)) 72%, #58c4ff)
+    hsl(var(--brand-from)),
+    color-mix(in srgb, hsl(var(--brand-from)) 80%, #fff)
   );
   --sb-pill-shadow:
     0 12px 24px -14px rgb(0 8 30 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.22);
@@ -40,16 +40,53 @@
   --sb-chip-line: #e2e9f2;
   --sb-panel: #f8fafd;
   --sb-panel-line: #e8eef5;
-  --sb-hover: #eef4fb;
+  --sb-hover: hsl(var(--primary) / 0.07);
   --sb-pill-shadow: 0 12px 22px -14px
     color-mix(in srgb, hsl(var(--primary)) 80%, transparent);
   background: #ffffff;
   box-shadow: inset -1px 0 #e5ebf3;
 }
 .dark .sb {
-  --sb-base: color-mix(in srgb, hsl(var(--primary)) 20%, #0d1a30);
-  --sb-deep: #0a1426;
   box-shadow: inset -1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Sisi kiri menempel ke tepi layar, jadi hanya sudut kanannya yang melengkung. */
+.sb-panel {
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.28s,
+    width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sb-panel > .sb {
+  border-radius: 0 24px 24px 0;
+}
+.sb-panel > .sb[data-drawer] {
+  overflow: hidden;
+  border-radius: 0 28px 28px 0;
+  box-shadow:
+    24px 0 56px -24px rgb(4 12 30 / 0.6),
+    inset -1px 0 rgb(255 255 255 / 0.1);
+}
+.sb-panel > .sb[data-drawer][data-look='terang'] {
+  box-shadow:
+    24px 0 56px -24px rgb(15 35 70 / 0.35),
+    inset -1px 0 #e5ebf3;
+}
+/* Jari lebih besar dari penunjuk mouse, dan laci punya ruang untuk baris yang lega. */
+.sb[data-drawer] .sb-link {
+  min-height: 50px;
+}
+.sb[data-drawer] .sb-sub .sb-link {
+  min-height: 46px;
+}
+.sb[data-drawer] .sb-icon {
+  width: 44px;
+  height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-panel {
+    transition: none;
+  }
 }
 
 .sb-scroll {
@@ -155,8 +192,8 @@
   color: var(--sb-dim);
 }
 .sb-search input:focus {
-  border-color: #6cb6ff;
-  box-shadow: 0 0 0 3px rgb(108 182 255 / 0.22);
+  border-color: color-mix(in srgb, hsl(var(--primary)) 55%, #fff);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.3);
 }
 .sb-search button {
   position: absolute;
@@ -210,7 +247,7 @@
   color: var(--sb-strong);
 }
 .sb-link:focus-visible {
-  outline: 2px solid #7cc0ff;
+  outline: 2px solid color-mix(in srgb, hsl(var(--primary)) 50%, #fff);
   outline-offset: 1px;
 }
 .sb-link[data-inside] {
@@ -444,7 +481,7 @@
     ),
     radial-gradient(
       48rem 22rem at -6% -8rem,
-      rgb(56 189 248 / 0.1),
+      hsl(var(--primary) / 0.06),
       transparent 70%
     ),
     hsl(var(--background));

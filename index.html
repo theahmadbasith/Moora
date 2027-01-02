@@ -34,9 +34,8 @@
     #boot img { width: 153px; height: 153px; }
     /* Splash Android sudah menampilkan kotak biru yang sama, jadi animasi menyambung tanpa kedip. */
     #boot.native img { border-radius: 21.7%; background: linear-gradient(135deg, #1a95ff, #0670e8); }
-    #boot i { position: absolute; top: calc(50% + 116px); width: 26px; height: 26px; border: 3px solid rgb(35 84 184 / .2); border-top-color: #2354b8; border-radius: 50%; opacity: 0; animation: putar .8s linear infinite, muncul .3s 3.2s forwards; }
+    #boot i { position: absolute; top: calc(50% + 116px); width: 26px; height: 26px; border: 3px solid hsl(var(--primary, 220 68% 43%) / .2); border-top-color: hsl(var(--primary, 220 68% 43%)); border-radius: 50%; opacity: 0; animation: putar .8s linear infinite, muncul .3s 3.2s forwards; }
     html.dark #boot { background: #0b1424; }
-    html.dark #boot i { border-color: rgb(147 180 252 / .2); border-top-color: #93b4fc; }
     @keyframes putar { to { transform: rotate(360deg); } }
     @keyframes muncul { to { opacity: 1; } }
   </style>
@@ -45,6 +44,8 @@
       var config = JSON.parse(localStorage.getItem('moora-config') || '{}');
       var theme = config.theme || localStorage.getItem('moora-theme');
       document.documentElement.classList.toggle('dark', theme === 'dark');
+      var warna = JSON.parse(localStorage.getItem('moora-tema') || '{}')[theme === 'dark' ? 'dark' : 'light'] || {};
+      for (var nama in warna) document.documentElement.style.setProperty(nama, warna[nama]);
       document.documentElement.lang = config.language === 'en' ? 'en' : 'id';
     } catch (e) {}
   </script>

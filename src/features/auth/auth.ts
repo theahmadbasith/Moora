@@ -1,3 +1,4 @@
+import { clearWidget } from '@/features/widget/widget';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import {
   doc,
@@ -146,7 +147,7 @@ export async function login(
 
 export async function logout(): Promise<void> {
   // Perangkat bersama: akun yang keluar tidak boleh terus menerima kabar pesanan.
-  await forgetDevice();
+  await Promise.all([forgetDevice(), clearWidget()]);
   clearSession();
   closeLive();
   await signOut(auth);

@@ -20,7 +20,7 @@ export const Toaster = () => (
       warning: (
         <TriangleAlert className="size-5 text-amber-600 dark:text-amber-400" />
       ),
-      info: <Info className="size-5 text-sky-600 dark:text-sky-400" />,
+      info: <Info className="size-5 text-primary" />,
     }}
     toastOptions={{
       unstyled: true,

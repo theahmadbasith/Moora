@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moora_widget_menu">Menu cepat Moora</string>
+    <string name="moora_widget_menu_note">Buka kasir, pesanan, dapur, dan menu lain langsung dari layar utama.</string>
+    <string name="moora_widget_sales">Penjualan hari ini</string>
+    <string name="moora_widget_sales_note">Angka penjualan hari ini menurut aplikasi terakhir kali dibuka.</string>
+    <string name="moora_widget_empty">Buka Moora POS, lalu pilih menunya di Pengaturan, Widget.</string>
+</resources>

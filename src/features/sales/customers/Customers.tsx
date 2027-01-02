@@ -82,7 +82,7 @@ export default function Customers() {
         <StatCard
           label="Pelanggan"
           icon={Users}
-          tone="biru"
+          tone="tema"
           value={all.length}
           note={`${DAYS} hari terakhir`}
         />

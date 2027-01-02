@@ -4,9 +4,14 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '@/lib/utils';
 import {
   MODAL_FRAME,
-  MODAL_PADDING,
   OVERLAY,
+  splitClasses,
 } from '@/components/ui/modal-frame';
+import {
+  SheetHandle,
+  useGhostExit,
+  useSheetDrag,
+} from '@/components/ui/modal-motion';
 import { buttonVariants } from './button';
 
 const AlertDialog = AlertDialogPrimitive.Root;
@@ -16,26 +21,49 @@ const AlertDialogPortal = AlertDialogPrimitive.Portal;
 const AlertDialogOverlay = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(OVERLAY, className)}
-    {...props}
-    ref={ref}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const veil = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => veil.current!);
+  useGhostExit(veil, 'overlay');
+  return (
+    <AlertDialogPrimitive.Overlay
+      ref={veil}
+      className={cn(OVERLAY, className)}
+      {...props}
+    />
+  );
+});
 AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
+
+const AlertDialogFrame = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
+>(({ className, children, ...props }, ref) => {
+  const frame = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => frame.current!);
+  useSheetDrag(frame);
+  useGhostExit(frame);
+  const classes = splitClasses(className);
+  return (
+    <AlertDialogPrimitive.Content
+      ref={frame}
+      className={cn(MODAL_FRAME, 'sm:max-w-md', classes.frame)}
+      {...props}
+    >
+      <SheetHandle />
+      <div className={cn(classes.body)}>{children}</div>
+    </AlertDialogPrimitive.Content>
+  );
+});
+AlertDialogFrame.displayName = 'AlertDialogFrame';
 
 const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
+>((props, ref) => (
   <AlertDialogPortal>
     <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      ref={ref}
-      className={cn(MODAL_FRAME, MODAL_PADDING, 'sm:max-w-md', className)}
-      {...props}
-    />
+    <AlertDialogFrame ref={ref} {...props} />
   </AlertDialogPortal>
 ));
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;

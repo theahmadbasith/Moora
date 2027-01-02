@@ -3,7 +3,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import * as React from 'react';
 
-import { focusFrame, OVERLAY } from '@/components/ui/modal-frame';
+import { CLOSE_BUTTON, focusFrame, OVERLAY } from '@/components/ui/modal-frame';
+import {
+  SheetHandle,
+  useGhostExit,
+  useSheetDrag,
+} from '@/components/ui/modal-motion';
+import { useIsPhone } from '@/hooks/use-media';
 import { cn } from '@/lib/utils';
 
 const Sheet = SheetPrimitive.Root;
@@ -15,26 +21,29 @@ const SheetPortal = SheetPrimitive.Portal;
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Overlay
-    className={cn(OVERLAY, className)}
-    {...props}
-    ref={ref}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const veil = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => veil.current!);
+  useGhostExit(veil, 'overlay');
+  return (
+    <SheetPrimitive.Overlay
+      ref={veil}
+      className={cn(OVERLAY, className)}
+      {...props}
+    />
+  );
+});
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  'fixed z-50 gap-4 bg-background p-6 shadow-modal outline-none transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300',
+  'fixed z-50 flex flex-col overflow-hidden bg-card text-card-foreground shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300',
   {
     variants: {
       side: {
-        top: 'inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
-          'inset-x-0 bottom-0 rounded-t-3xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-        left: 'inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
+          'inset-x-0 bottom-0 max-h-[calc(100dvh-var(--sat)-0.75rem)] rounded-t-3xl border-t pb-[--sab] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
         right:
-          'inset-y-0 right-0 h-full w-3/4  border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
+          'inset-y-0 right-0 h-full w-full border-l pb-[--sab] pt-[--sat] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-md',
       },
     },
     defaultVariants: {
@@ -50,13 +59,13 @@ interface SheetContentProps
   hideClose?: boolean;
 }
 
-const SheetContent = React.forwardRef<
+const SheetFrame = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(
   (
     {
-      side = 'right',
+      side: wanted = 'right',
       className,
       children,
       hideClose = false,
@@ -65,33 +74,55 @@ const SheetContent = React.forwardRef<
     },
     ref,
   ) => {
+    // Panel samping di tablet menjadi lembar bawah di ponsel, supaya cara menutupnya sama dengan modal lain.
+    const phone = useIsPhone();
+    const side = phone ? 'bottom' : wanted;
     const frame = React.useRef<HTMLDivElement>(null);
     React.useImperativeHandle(ref, () => frame.current!);
+    useSheetDrag(frame);
+    useGhostExit(frame);
     return (
-      <SheetPortal>
-        <SheetOverlay />
-        <SheetPrimitive.Content
-          ref={frame}
-          tabIndex={-1}
-          data-side={side}
-          className={cn(sheetVariants({ side }), className)}
-          onOpenAutoFocus={(event) =>
-            onOpenAutoFocus ? onOpenAutoFocus(event) : focusFrame(event, frame)
-          }
-          {...props}
-        >
-          {children}
-          {!hideClose && (
-            <SheetPrimitive.Close className="absolute right-3 top-[calc(0.75rem+var(--sheet-top,0px))] grid size-9 place-items-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring z-50">
-              <X className="size-4" />
-              <span className="sr-only">Tutup</span>
-            </SheetPrimitive.Close>
-          )}
-        </SheetPrimitive.Content>
-      </SheetPortal>
+      <SheetPrimitive.Content
+        ref={frame}
+        tabIndex={-1}
+        className={cn(
+          sheetVariants({ side }),
+          className,
+          phone && wanted === 'right' && 'h-[88dvh] w-full max-w-none',
+        )}
+        onOpenAutoFocus={(event) =>
+          onOpenAutoFocus ? onOpenAutoFocus(event) : focusFrame(event, frame)
+        }
+        {...props}
+      >
+        {side === 'bottom' && <SheetHandle />}
+        {children}
+        {!hideClose && (
+          <SheetPrimitive.Close
+            className={cn(
+              CLOSE_BUTTON,
+              side === 'right' && 'top-[calc(0.75rem+var(--sat))]',
+            )}
+          >
+            <X className="size-4" />
+            <span className="sr-only">Tutup</span>
+          </SheetPrimitive.Close>
+        )}
+      </SheetPrimitive.Content>
     );
   },
 );
+SheetFrame.displayName = 'SheetFrame';
+
+const SheetContent = React.forwardRef<
+  React.ElementRef<typeof SheetPrimitive.Content>,
+  SheetContentProps
+>((props, ref) => (
+  <SheetPortal>
+    <SheetOverlay />
+    <SheetFrame ref={ref} {...props} />
+  </SheetPortal>
+));
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 const SheetHeader = ({

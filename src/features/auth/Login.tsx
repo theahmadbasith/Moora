@@ -81,7 +81,7 @@ export default function Login() {
         </svg>
       </div>
       <main className="relative mx-auto flex min-h-[100dvh] w-full max-w-[1300px] flex-col px-4 pb-[--sab] pt-[--sat] sm:px-10">
-        <div className="flex items-center justify-end gap-1 pt-3 text-[#45618c] dark:text-slate-300">
+        <div className="flex items-center justify-end gap-1 pt-3 text-slate-600 dark:text-slate-300">
           <LanguageMenu />
           <button
             type="button"
@@ -103,26 +103,26 @@ export default function Login() {
                 className="h-[92px] w-[92px] object-contain drop-shadow-xl"
               />
               <div>
-                <p className="text-[42px] font-extrabold leading-tight tracking-[1px] text-[#102f58] dark:text-white">
+                <p className="text-[42px] font-extrabold leading-tight tracking-[1px] text-[hsl(var(--brand-ink))] dark:text-white">
                   Moora POS
                 </p>
-                <p className="mt-1 text-[15px] leading-relaxed text-[#53719a] dark:text-slate-400">
+                <p className="mt-1 text-[15px] leading-relaxed text-slate-600 dark:text-slate-400">
                   Kasir Multi Outlet
                 </p>
               </div>
             </div>
-            <p className="mt-11 flex items-center gap-3 text-[10.5px] font-bold tracking-[2px] text-[#45618c] dark:text-slate-400">
+            <p className="mt-11 flex items-center gap-3 text-[10.5px] font-bold tracking-[2px] text-slate-600 dark:text-slate-400">
               <span className="h-0.5 w-7 bg-[#e0ad3b]" />
               {t('SISTEM KASIR MULTI OUTLET')}
             </p>
-            <p className="mt-4 text-[38px] font-bold leading-[1.27] tracking-[-1px] text-[#17365f] dark:text-white">
+            <p className="mt-4 text-[38px] font-bold leading-[1.27] tracking-[-1px] text-[hsl(var(--brand-ink))] dark:text-white">
               {t('Transaksi cepat.')}
               <br />
-              <span className="text-[#2459b8] dark:text-blue-400">
+              <span className="text-primary">
                 {t('Semua outlet terkendali.')}
               </span>
             </p>
-            <p className="mt-5 text-[14px] leading-[1.8] text-[#53719a] dark:text-slate-400">
+            <p className="mt-5 text-[14px] leading-[1.8] text-slate-600 dark:text-slate-400">
               {t(
                 'Kelola penjualan, stok, dan laporan semua merek dan outlet dalam satu aplikasi.',
               )}
@@ -131,9 +131,9 @@ export default function Login() {
               {FEATURES.map(([Icon, text]) => (
                 <li
                   key={text}
-                  className="flex items-center gap-2 rounded-full border border-[#d7e3f1] bg-white/80 py-2 pl-3 pr-3.5 text-[11.5px] text-[#45618c] shadow-sm dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+                  className="flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 py-2 pl-3 pr-3.5 text-[11.5px] text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
                 >
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-[#e6f0fd] text-[#2459a8] dark:bg-slate-700 dark:text-blue-300">
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-primary/10 text-primary">
                     <Icon className="size-3.5" />
                   </span>
                   {t(text)}
@@ -152,10 +152,10 @@ export default function Login() {
                 className="h-12 w-12 object-contain"
               />
               <div>
-                <p className="text-xl font-extrabold tracking-[0.5px] text-[#102f58] dark:text-white">
+                <p className="text-xl font-extrabold tracking-[0.5px] text-[hsl(var(--brand-ink))] dark:text-white">
                   Moora POS
                 </p>
-                <p className="text-xs text-[#53719a] dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   {t('Kasir Multi Outlet')}
                 </p>
               </div>
@@ -256,7 +256,7 @@ export default function Login() {
             </div>
           </div>
         </div>
-        <footer className="border-t border-[#c9daf0] py-4 text-center text-[11px] text-[#5d7aa2] dark:border-slate-700 dark:text-slate-500 lg:text-left">
+        <footer className="border-t border-primary/15 py-4 text-center text-[11px] text-slate-600 dark:border-slate-700 dark:text-slate-500 lg:text-left">
           © {new Date().getFullYear()} Moora POS · Kasir Multi Outlet
         </footer>
       </main>

@@ -3,11 +3,17 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 
 import {
+  CLOSE_BUTTON,
   focusFrame,
   MODAL_FRAME,
-  MODAL_PADDING,
   OVERLAY,
+  splitClasses,
 } from '@/components/ui/modal-frame';
+import {
+  SheetHandle,
+  useGhostExit,
+  useSheetDrag,
+} from '@/components/ui/modal-motion';
 import { cn } from '@/lib/utils';
 
 const Dialog = DialogPrimitive.Root;
@@ -17,13 +23,18 @@ const DialogPortal = DialogPrimitive.Portal;
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(OVERLAY, className)}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const veil = React.useRef<HTMLDivElement>(null);
+  React.useImperativeHandle(ref, () => veil.current!);
+  useGhostExit(veil, 'overlay');
+  return (
+    <DialogPrimitive.Overlay
+      ref={veil}
+      className={cn(OVERLAY, className)}
+      {...props}
+    />
+  );
+});
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 interface DialogContentProps extends React.ComponentPropsWithoutRef<
@@ -31,37 +42,64 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<
 > {
   /** Untuk layar penuh yang punya tombol tutup sendiri. */
   hideClose?: boolean;
+  /** Dimatikan untuk layar penuh yang tidak boleh tertutup karena tergeser. */
+  handle?: boolean;
 }
 
-const DialogContent = React.forwardRef<
+const DialogFrame = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideClose, onOpenAutoFocus, ...props }, ref) => {
-  const frame = React.useRef<HTMLDivElement>(null);
-  React.useImperativeHandle(ref, () => frame.current!);
-  return (
-    <DialogPortal>
-      <DialogOverlay />
+>(
+  (
+    {
+      className,
+      children,
+      hideClose,
+      handle = true,
+      onOpenAutoFocus,
+      ...props
+    },
+    ref,
+  ) => {
+    const frame = React.useRef<HTMLDivElement>(null);
+    React.useImperativeHandle(ref, () => frame.current!);
+    useSheetDrag(frame, handle);
+    useGhostExit(frame);
+    const classes = splitClasses(className);
+    return (
       <DialogPrimitive.Content
         ref={frame}
         tabIndex={-1}
-        className={cn(MODAL_FRAME, MODAL_PADDING, className)}
+        className={cn(MODAL_FRAME, classes.frame)}
         onOpenAutoFocus={(event) =>
           onOpenAutoFocus ? onOpenAutoFocus(event) : focusFrame(event, frame)
         }
         {...props}
       >
-        {children}
+        {handle && <SheetHandle />}
+        <div className={cn(classes.body)}>{children}</div>
         {!hideClose && (
-          <DialogPrimitive.Close className="absolute right-3 top-3 z-50 grid size-9 place-items-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <DialogPrimitive.Close className={CLOSE_BUTTON}>
             <X className="size-4" />
             <span className="sr-only">Tutup</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
-    </DialogPortal>
-  );
-});
+    );
+  },
+);
+DialogFrame.displayName = 'DialogFrame';
+
+/** Bingkai dipasang terpisah supaya hook geser dan animasinya hidup hanya selama modal terbuka. */
+const DialogContent = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Content>,
+  DialogContentProps
+>((props, ref) => (
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogFrame ref={ref} {...props} />
+  </DialogPortal>
+));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({

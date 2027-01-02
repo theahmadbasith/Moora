@@ -213,9 +213,9 @@ export default function PaymentDialog({
           (e.currentTarget as HTMLElement).focus();
         }}
         tabIndex={-1}
-        className="flex h-[100dvh] max-h-[100dvh] max-w-4xl flex-col gap-0 overflow-hidden rounded-none p-0 outline-none sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl sm:p-0"
+        className="flex h-[96dvh] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:h-fit sm:max-h-[94dvh]"
       >
-        <DialogHeader className="shrink-0 border-b px-5 py-3.5 pr-14 text-left">
+        <DialogHeader className="shrink-0 border-b px-5 py-3.5 pr-14 text-left max-sm:pt-1">
           <DialogTitle>Pembayaran</DialogTitle>
           <DialogDescription className="sr-only">
             Pilih metode, lalu terima uang dari pelanggan.

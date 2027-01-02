@@ -49,7 +49,7 @@ const ROLE_NOTE: Record<Role, string> = {
 };
 const ROLE_TONE: Record<Role, Tone> = {
   owner: 'ungu',
-  admin: 'biru',
+  admin: 'tema',
   kasir: 'hijau',
   dapur: 'kuning',
 };

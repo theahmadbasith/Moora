@@ -106,7 +106,7 @@ export default function CustomizationDrawer({
   const config = useAppConfig();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full max-w-[360px] flex-col gap-0 p-0">
+      <SheetContent className="sm:max-w-[360px]">
         <SheetHeader className="space-y-0.5 border-b px-5 py-4 text-left">
           <SheetTitle className="text-base font-bold">
             {t('Kustomisasi')}
@@ -115,7 +115,7 @@ export default function CustomizationDrawer({
             {t('Sesuaikan tampilan di perangkat ini.')}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 space-y-6 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5">
           <section>
             <h3 className="mb-3 text-sm font-semibold">{t('Bahasa')}</h3>
             <div className="grid grid-cols-2 gap-2">

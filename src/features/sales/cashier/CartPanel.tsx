@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Armchair,
   Bike,
+  ChevronDown,
   Minus,
   Plus,
   ShoppingBag,
@@ -34,11 +35,14 @@ export default function CartPanel({
   onEdit,
   onPay,
   onHold,
+  onClose,
   className,
 }: {
   onEdit: (line: Line) => void;
   onPay: () => void;
   onHold: () => void;
+  /** Diisi saat keranjang tampil sebagai lembar di ponsel. */
+  onClose?: () => void;
   className?: string;
 }) {
   const {
@@ -129,8 +133,18 @@ export default function CartPanel({
             onClick={clear}
           >
             <Trash2 />
-            {editing ? 'Tutup' : 'Kosongkan'}
+            {editing ? 'Batal ubah' : 'Kosongkan'}
           </Button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            aria-label="Tutup keranjang"
+            onClick={onClose}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent"
+          >
+            <ChevronDown className="size-5" />
+          </button>
         )}
       </header>
 

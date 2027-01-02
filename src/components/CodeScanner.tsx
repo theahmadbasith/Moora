@@ -358,7 +358,7 @@ function ScanFrame({ square }: { square: boolean }) {
           className={cn('absolute size-10 border-white', edge)}
         />
       ))}
-      <span className="absolute inset-x-4 h-0.5 animate-scan rounded-full bg-gradient-to-r from-transparent via-sky-400 to-transparent" />
+      <span className="absolute inset-x-4 h-0.5 animate-scan rounded-full bg-gradient-to-r from-transparent via-primary to-transparent" />
     </div>
   );
 }

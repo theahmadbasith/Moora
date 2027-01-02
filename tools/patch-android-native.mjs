@@ -87,6 +87,8 @@ if (!manifest.includes(MARK)) {
     ['CAMERA'],
     ['VIBRATE'],
     ['POST_NOTIFICATIONS'],
+    ['REQUEST_INSTALL_PACKAGES'],
+    ['UPDATE_PACKAGES_WITHOUT_USER_ACTION'],
     ['ACCESS_COARSE_LOCATION'],
     ['ACCESS_FINE_LOCATION'],
     ['BLUETOOTH', ' android:maxSdkVersion="30"'],
@@ -115,6 +117,31 @@ if (!manifest.includes(MARK)) {
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".ShortcutWidget"
+            android:exported="false"
+            android:label="@string/moora_widget_menu">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/moora_widget_menu" />
+        </receiver>
+        <receiver
+            android:name=".SalesWidget"
+            android:exported="false"
+            android:label="@string/moora_widget_sales">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/moora_widget_sales" />
+        </receiver>
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <provider

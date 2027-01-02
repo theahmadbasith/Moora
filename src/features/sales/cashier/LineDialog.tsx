@@ -92,7 +92,7 @@ export default function LineDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-w-lg flex-col gap-0 overflow-hidden p-0 sm:p-0">
+      <DialogContent className="flex max-w-lg flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="border-b p-5 pr-12 text-left">
           <DialogTitle>{product.name}</DialogTitle>
           <DialogDescription>

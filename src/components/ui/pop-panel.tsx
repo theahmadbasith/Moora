@@ -41,16 +41,8 @@ export function PopPanel({
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
-        <SheetContent
-          side="bottom"
-          hideClose
-          className="flex max-h-[80dvh] flex-col gap-0 p-0"
-        >
-          <div
-            aria-hidden="true"
-            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30"
-          />
-          <SheetTitle className="shrink-0 px-5 pb-2 pt-3 text-base">
+        <SheetContent side="bottom" hideClose className="max-h-[80dvh]">
+          <SheetTitle className="shrink-0 px-5 pb-2 pt-1 text-base">
             {title}
           </SheetTitle>
           <SheetDescription className="sr-only">{title}</SheetDescription>

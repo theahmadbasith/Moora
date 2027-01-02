@@ -26,9 +26,9 @@ export const stagesFor = (pickup: boolean): Record<Step, Stage> => ({
     action: 'Mulai masak',
     empty: 'Belum ada pesanan baru',
     icon: ChefHat,
-    bar: 'bg-blue-600',
-    badge: 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-200',
-    button: 'bg-blue-700 hover:bg-blue-800',
+    bar: 'bg-primary',
+    badge: 'bg-primary/15 text-primary',
+    button: 'bg-primary hover:bg-primary/90',
   },
   dimasak: {
     label: 'Dimasak',
