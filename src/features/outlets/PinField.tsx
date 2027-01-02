@@ -7,11 +7,13 @@ import { PIN_LENGTH, pinProblem, randomPin } from '@/domain/pin';
 export default function PinField({
   id,
   existing,
+  note = 'Untuk masuk, buka dan tutup shift, serta kas kecil.',
   value,
   onChange,
 }: {
   id: string;
   existing: boolean;
+  note?: string;
   value: string;
   onChange: (pin: string) => void;
 }) {
@@ -49,7 +51,7 @@ export default function PinField({
           problem ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'
         }
       >
-        {problem ?? 'Untuk masuk, buka dan tutup shift, serta kas kecil.'}
+        {problem ?? note}
       </p>
     </div>
   );

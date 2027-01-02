@@ -21,6 +21,7 @@ import { FileButton } from '@/components/ui/file-button';
 import { Slider } from '@/components/ui/slider';
 import { hapticVibrate } from '@/lib/native';
 import { hasNativeBridge, scanNative } from '@/lib/native-bridge';
+import { cameraError, openCamera } from '@/lib/camera';
 import { frameReader, readCodeImage, type CodeKind } from '@/lib/read-code';
 import { cn } from '@/lib/utils';
 
@@ -63,52 +64,6 @@ function NativeScanner({ kind = 'barcode', onClose, onScan }: Inner) {
       .finally(() => latest.current.onClose());
   }, [kind]);
   return null;
-}
-
-/** Kamera gagal karena alasan yang hilang bila permintaannya dilonggarkan, misalnya resolusi atau sisi kamera. */
-const RETRY_WITH_LESS = new Set([
-  'OverconstrainedError',
-  'NotReadableError',
-  'AbortError',
-  'NotFoundError',
-  'TypeError',
-]);
-
-function cameraError(e: unknown): string {
-  if (!window.isSecureContext)
-    return 'Kamera hanya bisa dibuka lewat alamat https. Buka Moora dari alamat https, atau ambil kode dari gambar.';
-  const name = (e as DOMException)?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError')
-    return 'Izin kamera ditolak. Ketuk ikon gembok di samping alamat, izinkan kamera, lalu coba lagi.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError')
-    return 'Kamera tidak ditemukan di perangkat ini.';
-  if (name === 'NotReadableError' || name === 'AbortError')
-    return 'Kamera sedang dipakai aplikasi lain. Tutup dulu aplikasinya.';
-  return 'Kamera tidak bisa dibuka.';
-}
-
-async function openCamera(side: 'environment' | 'user'): Promise<MediaStream> {
-  if (!navigator.mediaDevices?.getUserMedia)
-    throw new DOMException('', 'NotFoundError');
-  const wishes: (MediaTrackConstraints | true)[] = [
-    {
-      facingMode: { ideal: side },
-      width: { ideal: 1920 },
-      height: { ideal: 1080 },
-    },
-    { facingMode: { ideal: side } },
-    true,
-  ];
-  let last: unknown;
-  for (const video of wishes) {
-    try {
-      return await navigator.mediaDevices.getUserMedia({ audio: false, video });
-    } catch (e) {
-      last = e;
-      if (!RETRY_WITH_LESS.has((e as DOMException)?.name)) break;
-    }
-  }
-  throw last;
 }
 
 interface CameraSkills {

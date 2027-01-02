@@ -71,6 +71,8 @@ export interface OutletInput {
   serviceMode?: ServiceMode;
   channels?: ChannelSettings;
   location?: Point | null;
+  attendanceRadius?: number;
+  attendancePhoto?: boolean;
 }
 
 const text = (v: unknown, max = 200) =>
@@ -144,7 +146,7 @@ interface NewLogin {
  * Aplikasi tidak bisa mengganti kata sandi akun lain, jadi reset kata sandi juga membuat login baru
  * dan login lamanya kehilangan akses.
  */
-function withNewLogin<T>(
+export function withNewLogin<T>(
   password: string,
   save: (login: NewLogin) => Promise<T>,
 ): Promise<T> {
@@ -366,6 +368,12 @@ export function saveOutlet({
                     latitude: o.location?.latitude ?? null,
                     longitude: o.location?.longitude ?? null,
                   }),
+              ...(o.attendanceRadius === undefined
+                ? {}
+                : { attendance_radius: o.attendanceRadius }),
+              ...(o.attendancePhoto === undefined
+                ? {}
+                : { attendance_photo: o.attendancePhoto }),
               qris_provider: 'manual',
               updated_at: now,
               ...(current.exists() ? {} : { created_at: now }),

@@ -592,13 +592,58 @@ await step('karyawan, absensi, dan gaji', async () => {
   await pick('Outlet', /Pusat/);
   await page.getByLabel('Gaji pokok (Rp)').fill('75000');
   await page.getByLabel('Uang makan per hari (Rp)').fill('10000');
+  await button('Simpan', dialog()).click();
+  await page.getByText('PIN harus 6 angka.').first().waitFor();
+  await page.getByLabel('PIN (6 angka)').fill('582914');
   await shot('karyawan-isi');
   await button('Simpan', dialog()).click();
   await page.getByRole('heading', { name: 'Ani' }).waitFor();
   await page.getByRole('tab', { name: 'Absensi' }).click();
+  const type = async (pin) => {
+    for (const digit of pin) await button(digit, dialog()).click();
+  };
+  const context = page.context();
+  await context.grantPermissions(['geolocation', 'camera']);
+  // Di luar outlet: papan PIN tidak muncul sama sekali.
+  await context.setGeolocation({ latitude: -6.2, longitude: 106.8 });
   await button('Masuk', page.locator('#main-content')).click();
+  await dialog()
+    .getByText(/Absen hanya bisa dalam jarak 150 m/)
+    .waitFor();
+  await shot('absen-jauh');
+  const [place] = (await allDocs('outlets')).filter((o) =>
+    /Pusat/.test(o.name),
+  );
+  await context.setGeolocation({
+    latitude: place.latitude,
+    longitude: place.longitude,
+  });
+  await button('Coba lagi', dialog()).click();
+  await dialog().getByText('Di dalam jarak outlet').waitFor();
+  await page.waitForTimeout(800);
+  await type('582915');
+  await dialog().getByText('PIN salah.').waitFor();
+  assert.equal((await allDocs('attendances')).length, 0);
+  await shot('absen-pin');
+  await type('582914');
   await page.getByText(/^Masuk \d\d/).waitFor();
+  const [came] = await allDocs('attendances');
+  assert.equal(came.by, 'Ani');
   await shot('absensi');
+  await button('Pulang', page.locator('#main-content')).click();
+  await dialog().getByText('Di dalam jarak outlet').waitFor();
+  await page.waitForTimeout(800);
+  await type('582914');
+  await page.getByText(/, pulang \d\d/).waitFor();
+  await button('Bukti dan koreksi Ani').click();
+  await dialog().getByAltText('Foto absen pulang').waitFor();
+  await shot('absen-bukti');
+  await page.getByLabel('Jam pulang').fill('23.59');
+  await page.getByLabel('Alasan koreksi').fill('Lupa absen pulang');
+  await button('Simpan koreksi').click();
+  await page.getByText(/^Dikoreksi oleh/).waitFor();
+  const [fixed] = await allDocs('attendances');
+  assert.equal(fixed.fixes.length, 1);
   await page.getByRole('tab', { name: 'Gaji & Komisi' }).click();
   await page.getByText('Rp 85.000').first().waitFor();
   await shot('gaji');

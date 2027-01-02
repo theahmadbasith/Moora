@@ -202,6 +202,9 @@ export interface Outlet {
   channels?: ChannelSettings;
   latitude?: number | null;
   longitude?: number | null;
+  /** Jarak terjauh absen dari titik outlet dalam meter. 0 berarti tidak diperiksa. */
+  attendanceRadius?: number | null;
+  attendancePhoto?: boolean | null;
   /** Target omzet per bulan. Kosong berarti tidak memakai target. */
   salesTarget?: number | null;
   /** Hari pertama dan terakhir penjualan yang dibawa dari aplikasi kasir sebelumnya. */

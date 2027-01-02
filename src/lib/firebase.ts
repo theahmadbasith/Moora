@@ -77,11 +77,18 @@ const auth = openAuth(app, [
   browserLocalPersistence,
 ]);
 
+/** Database atas nama login kedua, tanpa simpanan di perangkat. */
+export function secondDb(second: Auth) {
+  const opened = getFirestore(second.app);
+  if (useEmulators) connectFirestoreEmulator(opened, '127.0.0.1', 8188);
+  return opened;
+}
+
 /** Membuat akun lain tanpa mengganti sesi admin yang sedang login. */
 export async function withSecondAuth<T>(
   run: (auth: Auth) => Promise<T>,
 ): Promise<T> {
-  const second = initializeApp(firebaseConfig, `akun-${Date.now()}`);
+  const second = initializeApp(firebaseConfig, `akun-${crypto.randomUUID()}`);
   try {
     return await run(openAuth(second, inMemoryPersistence));
   } finally {

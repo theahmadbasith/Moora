@@ -159,18 +159,78 @@ service cloud.firestore {
       allow read: if isAdmin() || (isOwner() && granted(['staff:view']));
       allow write: if isAdmin() || (isOwner() && granted(['staff:edit']));
     }
+    // Absen hanya sah bila empat hal ini benar sekaligus: PIN karyawannya sendiri (login_uid), tiket dari akun outlet
+    // yang masih segar, posisi di dalam jarak outlet, dan foto. Jamnya selalu jam server.
+    function managesAttendance() { return isAdmin() || (isOwner() && granted(['attendance:edit'])); }
+    function employee(id) { return get(/databases/$(database)/documents/employees/$(id)).data; }
+    function isEmployee(id) { return request.auth != null && employee(id).is_active == true && employee(id).get('login_uid', '') == request.auth.uid; }
+    function isToday(date) {
+      let p = date.split('-');
+      return p.size() == 3 && timestamp.date(int(p[0]), int(p[1]), int(p[2])) == (request.time + duration.value(7, 'h')).date();
+    }
+    match /attendance_tickets/{employeeId} {
+      allow read, delete: if false;
+      allow create, update: if edits('attendance', request.resource.data.outlet_id)
+        && request.resource.data.keys().hasOnly(['outlet_id', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+    }
+    match /attendance_photos/{id} {
+      allow read: if managesAttendance() || (isOwner() && granted(['attendance:view', 'staff:view']));
+      allow create: if isEmployee(request.resource.data.employee_id)
+        && request.resource.data.keys().hasOnly(['attendance_id', 'employee_id', 'outlet_id', 'at', 'image'])
+        && id in [request.resource.data.attendance_id + '_in', request.resource.data.attendance_id + '_out']
+        && request.resource.data.attendance_id.matches(request.resource.data.employee_id + '_[0-9-]{10}')
+        && request.resource.data.at == request.time
+        && request.resource.data.image is string && request.resource.data.image.size() < 90000;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
     match /attendances/{id} {
-      function valid() {
-        let d = request.resource.data;
-        return id == d.employee_id + '_' + d.date && d.status in ['hadir', 'izin', 'sakit', 'alpa']
-          && edits('attendance', d.outlet_id);
+      function atOutlet(outletId, lat, lng, photo) {
+        let o = get(/databases/$(database)/documents/outlets/$(outletId)).data;
+        let radius = o.get('attendance_radius', 150);
+        return (radius == 0 || o.get('latitude', null) == null
+            || latlng.value(lat, lng).distance(latlng.value(o.latitude, o.longitude)) <= radius)
+          && (o.get('attendance_photo', true) == false || existsAfter(/databases/$(database)/documents/attendance_photos/$(photo)));
+      }
+      function proven(d) {
+        let ticket = get(/databases/$(database)/documents/attendance_tickets/$(d.employee_id)).data;
+        return isEmployee(d.employee_id) && ticket.outlet_id == d.outlet_id && request.time < ticket.at + duration.value(3, 'm');
+      }
+      function named(d) { return id == d.employee_id + '_' + d.date; }
+      function clocksIn(d) {
+        return named(d) && isToday(d.date) && d.status == 'hadir' && d.in_at == request.time && d.out_at == null
+          && proven(d) && atOutlet(d.outlet_id, d.in_lat, d.in_lng, id + '_in');
+      }
+      function clocksOut(d) {
+        return changed().hasOnly(['out_at', 'out_lat', 'out_lng', 'updated_at'])
+          && resource.data.status == 'hadir' && resource.data.in_at is timestamp && resource.data.out_at == null
+          && d.out_at == request.time && request.time < resource.data.in_at + duration.value(20, 'h')
+          && proven(d) && atOutlet(d.outlet_id, d.out_lat, d.out_lng, id + '_out');
+      }
+      /** Kasir hanya boleh mencatat ketidakhadiran hari ini, bukan kehadiran. */
+      function marksAbsent(d) {
+        return named(d) && isToday(d.date) && d.status in ['izin', 'sakit', 'alpa'] && d.in_at == null && d.out_at == null
+          && d.by_uid == request.auth.uid && edits('attendance', d.outlet_id)
+          && employee(d.employee_id).outlet_id == d.outlet_id;
+      }
+      function untouched() { return resource.data.get('in_at', null) == null && resource.data.status != 'hadir'; }
+      function isFix(d, before) {
+        return managesAttendance() && named(d) && d.status in ['hadir', 'izin', 'sakit', 'alpa'] && d.by_uid == request.auth.uid
+          && d.fixes.size() == before.size() + 1 && d.fixes.hasAll(before);
       }
       allow read: if reads(['attendance:view', 'staff:view']);
-      allow create: if valid();
-      // Jam masuk yang sudah tercatat hanya bisa dikoreksi admin.
-      allow update: if valid() && edits('attendance', resource.data.outlet_id)
-        && (isAdmin() || resource.data.get('in_at', null) == null || !changed().hasAny(['in_at', 'outlet_id']));
-      allow delete: if isAdmin();
+      allow create: if clocksIn(request.resource.data)
+        && request.resource.data.keys().hasOnly(['employee_id', 'outlet_id', 'date', 'status', 'in_at', 'in_lat', 'in_lng', 'out_at', 'note', 'by', 'by_uid', 'updated_at']);
+      allow create: if marksAbsent(request.resource.data);
+      allow create: if isFix(request.resource.data, []);
+      allow update: if clocksIn(request.resource.data) && untouched()
+        && changed().hasOnly(['status', 'in_at', 'in_lat', 'in_lng', 'out_at', 'note', 'by', 'by_uid', 'updated_at']);
+      allow update: if clocksOut(request.resource.data);
+      allow update: if marksAbsent(request.resource.data) && untouched() && !changed().hasAny(['employee_id', 'outlet_id', 'date', 'fixes']);
+      allow update: if isFix(request.resource.data, resource.data.get('fixes', [])) && !changed().hasAny(['employee_id', 'date']);
+      // Tidak ada yang boleh menghapus absen, termasuk admin. Salah catat dibetulkan lewat koreksi.
+      allow delete: if false;
     }
 
     // Mutasi mengubah stok dua outlet, jadi hanya untuk akun yang mengelola semua outlet.

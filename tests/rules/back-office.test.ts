@@ -31,15 +31,6 @@ const note = (outlet: string) => ({
   payments: [],
   is_void: false,
 });
-const present = (outlet: string, person = 'ani') => ({
-  employee_id: person,
-  outlet_id: outlet,
-  date: '2027-01-02',
-  status: 'hadir',
-  in_at: '2027-01-02T01:00:00Z',
-  out_at: null,
-});
-
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-moora-kantor',
@@ -100,32 +91,13 @@ describe('piutang', () => {
   });
 });
 
-describe('karyawan dan absensi', () => {
+describe('karyawan', () => {
   it('kasir melihat nama karyawan, tetapi tidak gajinya', async () => {
     await assertSucceeds(getDoc(doc(as('kasir'), 'employees/ani')));
     await assertFails(getDoc(doc(as('kasir'), 'employee_pay/ani')));
     await assertSucceeds(getDoc(doc(as('owner'), 'employee_pay/ani')));
     await assertFails(
       updateDoc(doc(as('kasir'), 'employees/ani'), { name: 'Budi' }),
-    );
-  });
-  it('jam masuk tidak bisa dimundurkan kasir', async () => {
-    const ref = doc(as('kasir'), 'attendances/ani_2027-01-02');
-    await assertSucceeds(setDoc(ref, present('a')));
-    await assertSucceeds(updateDoc(ref, { out_at: '2027-01-02T09:00:00Z' }));
-    await assertFails(updateDoc(ref, { in_at: '2027-01-02T00:00:00Z' }));
-    await assertSucceeds(
-      updateDoc(doc(as('admin'), 'attendances/ani_2027-01-02'), {
-        in_at: '2027-01-02T00:00:00Z',
-      }),
-    );
-  });
-  it('satu catatan per orang per hari, di outlet sendiri', async () => {
-    await assertFails(
-      setDoc(doc(as('kasir'), 'attendances/lain'), present('a')),
-    );
-    await assertFails(
-      setDoc(doc(as('kasir'), 'attendances/ani_2027-01-02'), present('b')),
     );
   });
 });

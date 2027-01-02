@@ -16,6 +16,8 @@ import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Card, EmptyState, StatusPill } from '@/components/ui/surface';
 import { saveEmployee } from '@/data/back-office';
 import type { Employee, EmployeePay } from '@/domain/payroll';
+import { pinProblem } from '@/domain/pin';
+import PinField from '@/features/outlets/PinField';
 import { useDbQuery, type Outlet } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
@@ -81,6 +83,11 @@ export default function EmployeesTab() {
                         `, komisi ${pay.commission.toLocaleString('id-ID')}%`}
                     </p>
                   )}
+                  {person.isActive && !person.loginEmail && (
+                    <StatusPill tone="kuning" className="mt-2">
+                      PIN absen belum dibuat
+                    </StatusPill>
+                  )}
                   {!person.isActive && (
                     <StatusPill className="mt-2">Nonaktif</StatusPill>
                   )}
@@ -141,10 +148,13 @@ function EmployeeForm({
     allowance: pay?.allowance ?? 0,
     commission: pay?.commission ? pay.commission.toLocaleString('id-ID') : '',
   }));
+  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!f.outletId) return void toast.error('Pilih outletnya.');
+    const problem = pin || !person?.loginEmail ? pinProblem(pin) : null;
+    if (problem) return void toast.error(problem);
     setBusy(true);
     try {
       await saveEmployee(
@@ -156,6 +166,7 @@ function EmployeeForm({
           phone: f.phone.trim(),
         },
         { ...p, commission: percentOf(p.commission) },
+        pin,
       );
       toast.success('Karyawan disimpan.');
       onClose();
@@ -230,6 +241,15 @@ function EmployeeForm({
               options={optionsOf(outlets)}
             />
           </Field>
+          <div className="col-span-2">
+            <PinField
+              id="emp-pin"
+              existing={!!person?.loginEmail}
+              note="Untuk absen masuk dan pulang. Beri tahu hanya ke karyawannya."
+              value={pin}
+              onChange={setPin}
+            />
+          </div>
           <Field label="Gaji pokok dihitung" className="col-span-2">
             <ChoiceTiles
               label="Gaji pokok dihitung"

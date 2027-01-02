@@ -14,6 +14,9 @@ export interface Employee {
   phone: string;
   outletId: string;
   isActive: boolean;
+  /** Login absen di Firebase Auth. PIN-nya sendiri tidak pernah disimpan di database. */
+  loginUid?: string | null;
+  loginEmail?: string | null;
 }
 /** Disimpan terpisah supaya kasir yang mencatat absensi tidak bisa membaca gaji. */
 export interface EmployeePay {
@@ -34,6 +37,19 @@ export interface Attendance {
   inAt: string | null;
   outAt: string | null;
   note: string;
+  inLat?: number | null;
+  inLng?: number | null;
+  outLat?: number | null;
+  outLng?: number | null;
+  by?: string;
+  /** Jejak koreksi admin. Hanya bertambah. */
+  fixes?: AttendanceFix[];
+}
+export interface AttendanceFix {
+  at: string;
+  by: string;
+  reason: string;
+  before: string;
 }
 export const attendanceId = (employeeId: string, date: string) =>
   `${employeeId}_${date}`;

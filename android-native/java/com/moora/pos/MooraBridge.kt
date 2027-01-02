@@ -165,6 +165,7 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
 
   private fun position(at: Location): JSONObject = JSONObject()
     .put("latitude", at.latitude).put("longitude", at.longitude).put("accuracy", at.accuracy.toDouble())
+    .put("mock", LocationReader.isMock(at))
     .put("heading", if (at.hasBearing()) at.bearing.toDouble() else JSONObject.NULL)
     .put("speed", if (at.hasSpeed()) at.speed.toDouble() else JSONObject.NULL)
 

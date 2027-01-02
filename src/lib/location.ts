@@ -6,9 +6,9 @@ import { callNative, hasNativeBridge } from './native-bridge';
 const DENIED = 'Izin lokasi ditolak. Aktifkan di pengaturan perangkat.';
 
 /** Posisi perangkat. Android memakai GPS lewat kode native, selain itu layanan lokasi browser. */
-export function currentLocation(): Promise<Point> {
+export function currentLocation(): Promise<Fix> {
   // Menunggu dialog izin dan GPS pertama kali bisa lama.
-  if (hasNativeBridge()) return callNative<Point>('location.get', {}, 60_000);
+  if (hasNativeBridge()) return callNative<Fix>('location.get', {}, 60_000);
   if (!navigator.geolocation)
     return Promise.reject(
       new Error('Perangkat ini tidak punya layanan lokasi.'),
@@ -16,7 +16,11 @@ export function currentLocation(): Promise<Point> {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) =>
-        resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+        resolve({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+        }),
       (error) =>
         reject(
           new Error(
@@ -36,6 +40,8 @@ export interface Fix extends Point {
   /** Arah gerak dalam derajat dari utara. Kosong saat diam. */
   heading?: number | null;
   speed?: number | null;
+  /** Android menandai posisi yang dibuat aplikasi pengubah lokasi. */
+  mock?: boolean;
 }
 
 /** Posisi terus-menerus untuk penunjuk jalan. Mengembalikan fungsi untuk menghentikannya. */

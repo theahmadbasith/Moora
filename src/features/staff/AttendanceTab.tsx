@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogIn, LogOut, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,32 +10,34 @@ import {
   StatusPill,
   type Tone,
 } from '@/components/ui/surface';
-import { saveAttendance, useAttendance } from '@/data/back-office';
+import { dropOldPhotos, markAbsent, useAttendance } from '@/data/attendance';
 import { useOutletScope } from '@/data/scope';
+import { openShift } from '@/domain/attendance';
 import { jakartaDate } from '@/domain/dates';
 import {
   durationText,
   PRESENCES,
   workMinutes,
-  type Attendance,
   type Employee,
   type Presence,
 } from '@/domain/payroll';
 import { useDbQuery, type Outlet } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
+import AttendanceDetail from './AttendanceDetail';
+import { clockText } from './clock-text';
+import ClockDialog, { type ClockRequest } from './ClockDialog';
 
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 const TONE: Record<Presence, Tone> = {
   hadir: 'hijau',
   izin: 'kuning',
   sakit: 'kuning',
   alpa: 'merah',
 };
+const ABSENT = PRESENCES.filter((p) => p.value !== 'hadir') as {
+  value: Exclude<Presence, 'hadir'>;
+  label: string;
+}[];
+const DAY_MS = 86_400_000;
 
 export default function AttendanceTab() {
   const { authData, canEdit, isAdmin } = usePermissions();
@@ -47,8 +49,17 @@ export default function AttendanceTab() {
   const [date, setDate] = useState(today);
   const [outlet, setOutlet] = useState('');
   const [busy, setBusy] = useState('');
-  const rows = useAttendance(date, date);
+  const [asking, setAsking] = useState<ClockRequest | null>(null);
+  const [detail, setDetail] = useState<Employee | null>(null);
+  // Shift malam yang mulai kemarin masih harus bisa ditutup hari ini.
+  const all = useAttendance(
+    date === today ? jakartaDate(Date.parse(date) - DAY_MS) : date,
+    date,
+  );
+  const rows = all.filter((row) => row.date === date);
   const byPerson = new Map(rows.map((row) => [row.employeeId, row]));
+  const outletOf = (id: unknown) =>
+    outlets.find((o) => String(o.id) === String(id));
   const list = people
     .filter(
       (p) =>
@@ -59,22 +70,22 @@ export default function AttendanceTab() {
   const present = list.filter(
     (p) => byPerson.get(p.id)?.status === 'hadir',
   ).length;
+  const manager = authData.role !== 'kasir' && authData.role !== 'dapur';
 
-  const save = async (person: Employee, part: Partial<Attendance>) => {
-    const old = byPerson.get(person.id);
+  useEffect(() => {
+    if (isAdmin)
+      dropOldPhotos().catch((e) => console.warn('[absensi] foto lama', e));
+  }, [isAdmin]);
+
+  const absent = async (
+    person: Employee,
+    status: Exclude<Presence, 'hadir'>,
+  ) => {
     setBusy(person.id);
     try {
-      await saveAttendance(
-        {
-          employeeId: person.id,
-          outletId: old?.outletId ?? person.outletId,
-          date,
-          status: old?.status ?? 'hadir',
-          inAt: old?.inAt ?? null,
-          outAt: old?.outAt ?? null,
-          note: old?.note ?? '',
-          ...part,
-        },
+      await markAbsent(
+        person,
+        status,
         authData.name || authData.username || '-',
       );
     } catch (error) {
@@ -117,21 +128,15 @@ export default function AttendanceTab() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((person) => {
             const row = byPerson.get(person.id);
-            const minutes = row ? workMinutes(row) : 0;
-            // Jam masuk yang sudah tercatat hanya bisa dikoreksi admin.
-            const locked = !isAdmin && !!row?.inAt;
+            const open = date === today ? openShift(all, person.id) : undefined;
+            const late = open && open.date !== today ? open : undefined;
             return (
-              <Card key={person.id} className="space-y-3 p-4">
+              <Card key={person.id} className="flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="truncate font-semibold">{person.name}</h2>
                     <p className="truncate text-sm text-muted-foreground">
-                      {[
-                        person.position,
-                        outlets.find(
-                          (o) => String(o.id) === String(person.outletId),
-                        )?.name,
-                      ]
+                      {[person.position, outletOf(person.outletId)?.name]
                         .filter(Boolean)
                         .join(', ')}
                     </p>
@@ -141,65 +146,109 @@ export default function AttendanceTab() {
                       'Belum absen'}
                   </StatusPill>
                 </div>
-                <p className="text-sm tabular-nums text-muted-foreground">
-                  {row?.inAt
-                    ? `Masuk ${clock(row.inAt)}${row.outAt ? `, pulang ${clock(row.outAt)}, ${durationText(minutes)}` : ''}`
-                    : 'Jam masuk belum tercatat'}
-                </p>
-                {edit && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {date === today && (
-                      <>
-                        <Button
-                          className="h-11"
-                          disabled={busy === person.id || !!row?.inAt}
-                          onClick={() =>
-                            save(person, {
-                              status: 'hadir',
-                              inAt: new Date().toISOString(),
-                            })
-                          }
-                        >
-                          <LogIn />
-                          Masuk
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="h-11"
-                          disabled={
-                            busy === person.id || !row?.inAt || !!row.outAt
-                          }
-                          onClick={() =>
-                            save(person, { outAt: new Date().toISOString() })
-                          }
-                        >
-                          <LogOut />
-                          Pulang
-                        </Button>
-                      </>
+                <div className="text-sm tabular-nums text-muted-foreground">
+                  <p>
+                    {row?.inAt
+                      ? `Masuk ${clockText(row.inAt)}${row.outAt ? `, pulang ${clockText(row.outAt)}, ${durationText(workMinutes(row))}` : ''}`
+                      : 'Jam masuk belum tercatat'}
+                  </p>
+                  {late && <p>Masuk kemarin {clockText(late.inAt!)}</p>}
+                  {!!row?.fixes?.length && (
+                    <p>Dikoreksi oleh {row.fixes.at(-1)!.by}</p>
+                  )}
+                </div>
+                <div className="mt-auto grid grid-cols-2 gap-2">
+                  {edit && date === today && !person.loginEmail && (
+                    <p className="col-span-2 rounded-xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+                      PIN absen belum dibuat. Admin mengisinya di tab Karyawan.
+                    </p>
+                  )}
+                  {edit && date === today && !!person.loginEmail && (
+                    <>
+                      <Button
+                        className="h-11"
+                        disabled={!!row?.inAt || row?.status === 'hadir'}
+                        onClick={() =>
+                          setAsking({
+                            person,
+                            side: 'in',
+                            outletId: String(person.outletId),
+                            date: today,
+                          })
+                        }
+                      >
+                        <LogIn />
+                        Masuk
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-11"
+                        disabled={!open}
+                        onClick={() =>
+                          setAsking({
+                            person,
+                            side: 'out',
+                            outletId: String(open!.outletId),
+                            date: open!.date,
+                          })
+                        }
+                      >
+                        <LogOut />
+                        Pulang
+                      </Button>
+                    </>
+                  )}
+                  {edit &&
+                    date === today &&
+                    !row?.inAt &&
+                    row?.status !== 'hadir' && (
+                      <SelectBox
+                        label={`Tidak hadir ${person.name}`}
+                        className="col-span-2"
+                        placeholder="Tidak hadir"
+                        disabled={busy === person.id}
+                        value={
+                          (row?.status ?? '') as Exclude<Presence, 'hadir'>
+                        }
+                        onChange={(status) => void absent(person, status)}
+                        options={ABSENT}
+                      />
                     )}
-                    <SelectBox
-                      label={`Kehadiran ${person.name}`}
-                      className="col-span-2"
-                      placeholder="Pilih kehadiran"
-                      disabled={locked || busy === person.id}
-                      value={(row?.status ?? '') as Presence}
-                      onChange={(status) =>
-                        save(
-                          person,
-                          status === 'hadir'
-                            ? { status }
-                            : { status, inAt: null, outAt: null },
-                        )
-                      }
-                      options={PRESENCES}
-                    />
-                  </div>
-                )}
+                  {manager && (row || edit) && (
+                    <Button
+                      variant="outline"
+                      className="col-span-2 h-11"
+                      aria-label={`Bukti dan koreksi ${person.name}`}
+                      onClick={() => setDetail(person)}
+                    >
+                      Bukti dan koreksi
+                    </Button>
+                  )}
+                </div>
               </Card>
             );
           })}
         </div>
+      )}
+      {asking && (
+        <ClockDialog
+          request={asking}
+          outlet={outletOf(asking.outletId)}
+          onClose={() => setAsking(null)}
+        />
+      )}
+      {detail && (
+        <AttendanceDetail
+          person={detail}
+          row={byPerson.get(detail.id)}
+          date={date}
+          outlet={outletOf(
+            byPerson.get(detail.id)?.outletId ?? detail.outletId,
+          )}
+          canFix={edit}
+          by={authData.name || authData.username || '-'}
+          onClose={() => setDetail(null)}
+        />
       )}
     </div>
   );

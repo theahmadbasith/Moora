@@ -1,7 +1,9 @@
-import { ChefHat, Smartphone } from 'lucide-react';
+import { Camera, ChefHat, Smartphone } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { SwitchRow } from '@/components/ui/field';
+import { Field, SwitchRow } from '@/components/ui/field';
+import { SelectBox } from '@/components/ui/select-box';
 import { Switch } from '@/components/ui/switch';
+import { DEFAULT_RADIUS, RADII } from '@/domain/attendance';
 import {
   CHANNELS,
   channelSetting,
@@ -23,6 +25,8 @@ export interface OutletFeatures {
   kitchenEnabled: boolean;
   selfOrderEnabled: boolean;
   channels: ChannelSettings;
+  attendanceRadius: number;
+  attendancePhoto: boolean;
 }
 
 export const outletFeatures = (o?: Outlet | null): OutletFeatures => ({
@@ -30,6 +34,8 @@ export const outletFeatures = (o?: Outlet | null): OutletFeatures => ({
   kitchenEnabled: o?.kitchenEnabled === true,
   selfOrderEnabled: o?.selfOrderEnabled === true,
   channels: o?.channels ?? {},
+  attendanceRadius: o?.attendanceRadius ?? DEFAULT_RADIUS,
+  attendancePhoto: o?.attendancePhoto !== false,
 });
 
 /** Cara melayani, dapur, self order, dan aplikasi ojek online untuk satu outlet. */
@@ -124,6 +130,39 @@ export default function FeatureToggles({
           disabled={disabled || !selfOrder}
           onChange={(selfOrderEnabled) => onChange({ selfOrderEnabled })}
         />
+      </fieldset>
+      <fieldset disabled={disabled} className="space-y-2">
+        <legend className="mb-2 text-sm font-semibold">Absensi karyawan</legend>
+        <SwitchRow
+          icon={<Camera />}
+          label="Foto wajah saat absen"
+          note="Diambil langsung dari kamera dan hanya bisa dilihat owner dan admin."
+          checked={v.attendancePhoto}
+          disabled={disabled}
+          onChange={(attendancePhoto) => onChange({ attendancePhoto })}
+        />
+        <div className="rounded-xl border p-3.5">
+          <Field
+            label="Jarak terjauh dari outlet"
+            note="Diperiksa bila titik peta outlet sudah diisi di tab Data."
+          >
+            <SelectBox
+              label="Jarak terjauh dari outlet"
+              disabled={disabled}
+              value={String(v.attendanceRadius)}
+              onChange={(meters) =>
+                onChange({ attendanceRadius: Number(meters) })
+              }
+              options={[
+                ...RADII.map((meters) => ({
+                  value: String(meters),
+                  label: `${meters} meter`,
+                })),
+                { value: '0', label: 'Tidak diperiksa' },
+              ]}
+            />
+          </Field>
+        </div>
       </fieldset>
       <fieldset disabled={disabled} className="space-y-2">
         <legend className="text-sm font-semibold">Ojek online</legend>

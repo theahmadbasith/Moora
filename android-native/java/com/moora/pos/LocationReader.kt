@@ -20,16 +20,20 @@ class LocationException(message: String) : Exception(message)
 /** Membaca posisi sekali, tanpa Google Play Services. Jaringan dan GPS dicoba bersamaan, lalu diambil yang paling teliti. */
 @SuppressLint("MissingPermission") // Pemanggil selalu memeriksa hasPermission() lebih dulu.
 class LocationReader(private val context: Context) {
-  private companion object {
-    const val LIMIT_MS = 20_000L
+  companion object {
+    /** Posisi buatan aplikasi pengubah lokasi. Dipakai untuk menolak absen dari tempat lain. */
+    @Suppress("DEPRECATION")
+    fun isMock(at: Location): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) at.isMock else at.isFromMockProvider
+
+    private const val LIMIT_MS = 20_000L
     /** Setelah posisi pertama, tunggu sebentar kalau-kalau GPS memberi yang lebih teliti. */
-    const val SETTLE_MS = 8_000L
-    const val FRESH_MS = 60_000L
+    private const val SETTLE_MS = 8_000L
+    private const val FRESH_MS = 60_000L
     /** GPS yang baru menyala butuh beberapa detik untuk mencapai ketelitian ini. */
-    const val GOOD_METERS = 10f
-    const val WATCH_MS = 1_000L
+    private const val GOOD_METERS = 10f
+    private const val WATCH_MS = 1_000L
     /** Posisi jaringan yang kasar diabaikan selama GPS baru saja memberi posisi yang teliti. */
-    const val PREFER_MS = 8_000L
+    private const val PREFER_MS = 8_000L
   }
 
   private val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager

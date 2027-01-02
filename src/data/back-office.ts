@@ -1,22 +1,17 @@
-import { useEffect, useState } from 'react';
 import {
   arrayUnion,
-  collection,
   doc,
   increment,
-  onSnapshot,
-  query,
   setDoc,
   updateDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { fromDb, toDb } from '@/hooks/db-hooks';
+import { toDb } from '@/hooks/db-hooks';
 import { outletProductId } from '@/domain/menu';
-import { attendanceId, type Attendance } from '@/domain/payroll';
 import type { Receivable, ReceivablePayment } from '@/domain/receivable';
-import { useOutletScope } from './scope';
+import { friendlyError, withTimeout } from '@/features/auth/auth';
+import { withNewLogin } from './accounts';
 import { settle } from './sync';
 
 // ---- Piutang ----
@@ -39,53 +34,32 @@ export const addReceivablePayment = (
     }),
   );
 
-// ---- Absensi ----
-export function useAttendance(from: string, to: string): Attendance[] {
-  const scope = useOutletScope();
-  const [rows, setRows] = useState<Attendance[]>([]);
-  useEffect(() => {
-    setRows([]);
-    // Kasir hanya boleh membaca outletnya. Tanggalnya disaring di perangkat supaya tidak perlu indeks gabungan.
-    const wanted = scope
-      ? query(collection(db, 'attendances'), where('outlet_id', '==', scope))
-      : query(
-          collection(db, 'attendances'),
-          where('date', '>=', from),
-          where('date', '<=', to),
-        );
-    return onSnapshot(
-      wanted,
-      (snap) =>
-        setRows(
-          snap.docs
-            .map((d) => ({ ...(fromDb(d.data()) as Attendance), id: d.id }))
-            .filter((row) => row.date >= from && row.date <= to),
-        ),
-      (error) => console.error('[absensi]', error.message),
-    );
-  }, [scope, from, to]);
-  return rows;
-}
-
-export const saveAttendance = (row: Omit<Attendance, 'id'>, by: string) =>
-  settle(
-    setDoc(
-      doc(db, 'attendances', attendanceId(row.employeeId, row.date)),
-      toDb({ ...row, by, updatedAt: new Date().toISOString() }),
-    ),
-  );
-
 // ---- Karyawan ----
-/** Data diri dan gaji disimpan bersama atau tidak sama sekali. */
+/** Data diri, gaji, dan login absen disimpan bersama atau tidak sama sekali. PIN baru membuat login baru. */
 export function saveEmployee(
   id: string,
   person: Record<string, unknown>,
   pay: Record<string, unknown>,
+  pin = '',
 ) {
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'employees', id), toDb({ ...person, id }));
-  batch.set(doc(db, 'employee_pay', id), toDb({ ...pay, id }));
-  return settle(batch.commit());
+  const save = (login: { uid: string; email: string } | null) => {
+    const batch = writeBatch(db);
+    batch.set(
+      doc(db, 'employees', id),
+      toDb({
+        ...person,
+        id,
+        ...(login ? { loginUid: login.uid, loginEmail: login.email } : {}),
+      }),
+      { merge: true },
+    );
+    batch.set(doc(db, 'employee_pay', id), toDb({ ...pay, id }));
+    return batch.commit();
+  };
+  if (!pin) return settle(save(null));
+  return withNewLogin(pin, (login) => withTimeout(save(login))).catch((e) => {
+    throw friendlyError(e);
+  });
 }
 
 /** ID pengeluarannya tetap, jadi menyimpan ulang hanya memperbarui catatan yang sama. */
