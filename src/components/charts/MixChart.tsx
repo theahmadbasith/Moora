@@ -94,44 +94,47 @@ export default function MixChart({ mix }: { mix: MenuMix }) {
             {label}
           </span>
         ))}
-        <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 12, right: 12, bottom: 4, left: 0 }}>
-            <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
-            <XAxis
-              type="number"
-              dataKey="quantity"
-              domain={[0, 'dataMax + 1']}
-              allowDecimals={false}
-              tick={TICK}
-              tickLine={false}
-              axisLine={{ stroke: 'hsl(var(--border))' }}
-            />
-            <YAxis
-              type="number"
-              dataKey="unit"
-              width={52}
-              tick={TICK}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={shortNumber}
-            />
-            <ReferenceLine
-              x={mix.popular}
-              stroke="hsl(var(--muted-foreground))"
-              strokeDasharray="4 4"
-            />
-            <ReferenceLine
-              y={mix.profitable}
-              stroke="hsl(var(--muted-foreground))"
-              strokeDasharray="4 4"
-            />
-            <Scatter
-              data={sold}
-              shape={dot as never}
-              isAnimationActive={false}
-            />
-          </ScatterChart>
-        </ResponsiveContainer>
+        {/* Isinya sama dengan daftar menu di bawahnya, jadi pembaca layar memakai daftar itu. */}
+        <div aria-hidden="true" className="size-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <ScatterChart margin={{ top: 12, right: 12, bottom: 4, left: 0 }}>
+              <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
+              <XAxis
+                type="number"
+                dataKey="quantity"
+                domain={[0, 'dataMax + 1']}
+                allowDecimals={false}
+                tick={TICK}
+                tickLine={false}
+                axisLine={{ stroke: 'hsl(var(--border))' }}
+              />
+              <YAxis
+                type="number"
+                dataKey="unit"
+                width={52}
+                tick={TICK}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={shortNumber}
+              />
+              <ReferenceLine
+                x={mix.popular}
+                stroke="hsl(var(--muted-foreground))"
+                strokeDasharray="4 4"
+              />
+              <ReferenceLine
+                y={mix.profitable}
+                stroke="hsl(var(--muted-foreground))"
+                strokeDasharray="4 4"
+              />
+              <Scatter
+                data={sold}
+                shape={dot as never}
+                isAnimationActive={false}
+              />
+            </ScatterChart>
+          </ResponsiveContainer>
+        </div>
       </div>
       <p className="mt-1 text-center text-xs text-muted-foreground">
         Ke kanan makin laris, ke atas makin untung per porsi

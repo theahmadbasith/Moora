@@ -129,12 +129,12 @@ export default function PriceRules() {
                           : 'Menunggu jadwal'}
                     </StatusPill>
                   </div>
-                  <dl className="flex-1 space-y-1 text-sm text-muted-foreground">
-                    <dd>{ruleTime(rule)}</dd>
-                    {ruleDates(rule) && <dd>{ruleDates(rule)}</dd>}
-                    <dd className="text-foreground">{target(rule)}</dd>
-                    <dd>{places(rule)}</dd>
-                  </dl>
+                  <div className="flex-1 space-y-1 text-sm text-muted-foreground">
+                    <p>{ruleTime(rule)}</p>
+                    {ruleDates(rule) && <p>{ruleDates(rule)}</p>}
+                    <p className="text-foreground">{target(rule)}</p>
+                    <p>{places(rule)}</p>
+                  </div>
                   {edit && (
                     <div className="flex gap-2 border-t pt-3">
                       <Button

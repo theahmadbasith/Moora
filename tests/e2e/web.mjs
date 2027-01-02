@@ -73,16 +73,21 @@ try {
     assert.equal(size, icon.sizes, icon.src);
   }
 
-  await page.waitForFunction(
-    async () => {
+  /** `waitForFunction` tidak menunggu fungsi async, jadi ditanya berulang dari sini. */
+  const ready = () =>
+    page.evaluate(async () => {
       const list = await (await fetch('/aset.json')).json();
       const cache = await caches.open('moora-web');
-      const saved = await cache.keys();
-      return saved.length > list.length;
-    },
-    null,
-    { timeout: 60_000, polling: 500 },
-  );
+      const saved = new Set(
+        (await cache.keys()).map(({ url }) => new URL(url).pathname),
+      );
+      return ['/', ...list].every((file) => saved.has(file));
+    });
+  const limit = Date.now() + 60_000;
+  while (!(await ready())) {
+    assert(Date.now() < limit, 'berkas offline tidak selesai diunduh');
+    await page.waitForTimeout(500);
+  }
   // Server benar-benar dimatikan, jadi halaman hanya bisa datang dari simpanan.
   await server.close();
   await context.setOffline(true);

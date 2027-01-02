@@ -53,7 +53,7 @@ export function SwitchRow({
     <label
       className={cn(
         'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3.5 py-3',
-        disabled && 'cursor-not-allowed opacity-60',
+        disabled && 'cursor-not-allowed bg-muted/50',
         className,
       )}
     >
@@ -66,7 +66,14 @@ export function SwitchRow({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium leading-snug">{label}</span>
+        <span
+          className={cn(
+            'block text-sm font-medium leading-snug',
+            disabled && 'text-muted-foreground',
+          )}
+        >
+          {label}
+        </span>
         {note && (
           <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
             {note}

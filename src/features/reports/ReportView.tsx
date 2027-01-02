@@ -63,9 +63,9 @@ export default function ReportView({
               {text(fact)}
             </dd>
             {old && (
-              <p className="mt-3 text-sm text-muted-foreground">
+              <dd className="mt-3 text-sm text-muted-foreground">
                 <Delta now={fact.value} before={before(fact.label) ?? 0} />
-              </p>
+              </dd>
             )}
           </Card>
         ))}
@@ -89,14 +89,14 @@ export default function ReportView({
                 {text(fact)}
               </dd>
               {old && (fact.value !== 0 || !!before(fact.label)) && (
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <dd className="mt-0.5 text-xs text-muted-foreground">
                   <Delta
                     now={fact.value}
                     before={before(fact.label) ?? 0}
                     lowerIsBetter={COSTS.has(fact.label)}
                     label=""
                   />
-                </p>
+                </dd>
               )}
             </div>
           ))}
@@ -114,7 +114,7 @@ export default function ReportView({
         <Card className="flex gap-3 p-4">
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300"
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300"
           >
             <Lightbulb className="size-[18px]" />
           </span>
@@ -177,7 +177,12 @@ function TableCard({ table }: { table: ReportTable }) {
           {table.empty}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          role="region"
+          aria-label={table.title}
+          tabIndex={0}
+          className="overflow-x-auto"
+        >
           <table className="w-full text-sm">
             <thead>
               <tr className="text-muted-foreground">

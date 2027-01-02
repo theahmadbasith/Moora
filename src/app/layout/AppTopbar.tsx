@@ -136,7 +136,7 @@ export default function AppTopbar({
               <span className="block max-w-40 truncate text-sm font-medium leading-tight text-slate-900 dark:text-white">
                 {name}
               </span>
-              <span className="block text-xs uppercase leading-tight tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="block text-xs uppercase leading-tight tracking-wide text-slate-600 dark:text-slate-400">
                 {role && ROLE_LABEL[role]}
               </span>
             </span>

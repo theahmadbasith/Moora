@@ -113,6 +113,11 @@ describe.each(THEME_COLORS.map((theme) => [theme.name, theme.hue] as const))(
           contrast('#ffffff', hexOf(css[name])),
           name,
         ).toBeGreaterThanOrEqual(4.2);
+      const primary = hexOf(css['--primary']);
+      expect(contrast('#ffffff', primary)).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(hexOf(css['--primary-text']), dark ? '#1b273a' : '#ffffff'),
+      ).toBeGreaterThanOrEqual(4.5);
       for (const name of ['--brand-base', '--brand-deep'])
         expect(
           contrast('#ffffff', hexOf(css[name])),

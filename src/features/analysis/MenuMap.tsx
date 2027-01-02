@@ -75,33 +75,36 @@ export default function MenuMap({
           const Icon = ICONS[id];
           const rows = mix.rows.filter((row) => row.group === id);
           return (
-            <Card key={id} className="flex flex-col p-4">
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
-                >
-                  <Icon className="size-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold leading-tight">{label}</h3>
-                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-                    {meaning}
-                  </p>
+            <li key={id}>
+              <Card className="h-full flex flex-col p-4">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold leading-tight">{label}</h3>
+                    <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+                      {meaning}
+                    </p>
+                  </div>
+                  <b className="text-2xl tabular-nums">{rows.length}</b>
                 </div>
-                <b className="text-2xl tabular-nums">{rows.length}</b>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed">{advice}</p>
-              {rows.length > 0 && (
-                <p className="mt-auto pt-3 text-sm font-medium">
-                  {rows
-                    .slice(0, NAMES)
-                    .map((row) => row.name)
-                    .join(', ')}
-                  {rows.length > NAMES && ` dan ${rows.length - NAMES} lainnya`}
-                </p>
-              )}
-            </Card>
+                <p className="mt-3 text-sm leading-relaxed">{advice}</p>
+                {rows.length > 0 && (
+                  <p className="mt-auto pt-3 text-sm font-medium">
+                    {rows
+                      .slice(0, NAMES)
+                      .map((row) => row.name)
+                      .join(', ')}
+                    {rows.length > NAMES &&
+                      ` dan ${rows.length - NAMES} lainnya`}
+                  </p>
+                )}
+              </Card>
+            </li>
           );
         })}
       </ul>

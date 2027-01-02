@@ -68,7 +68,12 @@ export default function ShiftReport({
             {shift.outletName}, {time(shift.openedAt)}
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">
+        <div
+          role="region"
+          aria-label="Laporan shift"
+          tabIndex={0}
+          className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3"
+        >
           <Paper ref={slip.ref} config={readReceiptConfig(store)}>
             <div className="text-center">
               <p className="text-[1.35em] font-bold">

@@ -113,7 +113,7 @@ export function Segmented<T extends string>({
                 <span
                   className={cn(
                     'rounded-full px-1.5 text-xs font-bold tabular-nums leading-5',
-                    active ? 'bg-white/20' : 'bg-muted',
+                    active ? 'bg-black/20' : 'bg-muted',
                   )}
                 >
                   {option.count}

@@ -128,7 +128,12 @@ export default function TrendChart({
       </div>
 
       {kind === 'tabel' ? (
-        <div className="max-h-72 overflow-auto rounded-xl border">
+        <div
+          role="region"
+          aria-label="Tabel grafik"
+          tabIndex={0}
+          className="max-h-72 overflow-auto rounded-xl border"
+        >
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted text-muted-foreground">
               <tr>

@@ -159,11 +159,7 @@ export default function UpdateCard({
           >
             <Download />
             {step === 'gagal' ? 'Coba pasang lagi' : 'Pasang sekarang'}
-            {file && (
-              <span className="font-normal opacity-80">
-                {fileSize(file.size)}
-              </span>
-            )}
+            {file && <span className="font-normal">{fileSize(file.size)}</span>}
           </Button>
         ) : (
           <Button

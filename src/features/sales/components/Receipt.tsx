@@ -29,7 +29,12 @@ export default function Receipt({
           </DialogTitle>
           <DialogDescription>{transaction.receiptNumber}</DialogDescription>
         </DialogHeader>
-        <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">
+        <div
+          role="region"
+          aria-label="Struk"
+          tabIndex={0}
+          className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3"
+        >
           {paper}
         </div>
         <SlipActions slip={slip} />

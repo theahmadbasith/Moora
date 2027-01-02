@@ -75,6 +75,7 @@ export default function QrCard({
         )}
       >
         <QRCodeSVG
+          title="QR menu self order"
           value={url}
           size={232}
           level="H"

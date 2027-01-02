@@ -70,7 +70,7 @@ export function SectionCard({
 const TONES = {
   /** Warna tema toko. */ tema: 'bg-primary/10 text-primary',
   hijau: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  kuning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  kuning: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
   merah: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
   ungu: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
   netral: 'bg-muted text-muted-foreground',

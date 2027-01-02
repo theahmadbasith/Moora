@@ -429,7 +429,7 @@ export default function Dashboard() {
         <Card className="flex gap-3 p-4">
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300"
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300"
           >
             <Lightbulb className="size-[18px]" />
           </span>

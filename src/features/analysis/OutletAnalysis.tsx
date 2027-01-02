@@ -53,35 +53,37 @@ export default function OutletAnalysis({
     <ReportView doc={doc} loading={now.loading} charted={['Ciri tiap outlet']}>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <Card key={row.id} className="p-4">
-            <h3 className="truncate font-semibold">{row.name}</h3>
-            <p className="mt-2 text-2xl font-bold leading-none tabular-nums">
-              {rp(row.sales)}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              <Delta now={row.sales} before={row.before} />
-            </p>
-            <dl className="mt-4 space-y-2 border-t pt-3 text-sm">
-              <div className="flex items-center gap-2">
-                <Clock
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-primary"
-                />
-                <dt className="text-muted-foreground">Jam teramai</dt>
-                <dd className="ml-auto text-right font-medium">{row.peak}</dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <Star
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-primary"
-                />
-                <dt className="shrink-0 text-muted-foreground">Terlaris</dt>
-                <dd className="ml-auto truncate text-right font-medium">
-                  {row.best}
-                </dd>
-              </div>
-            </dl>
-          </Card>
+          <li key={row.id}>
+            <Card className="h-full p-4">
+              <h3 className="truncate font-semibold">{row.name}</h3>
+              <p className="mt-2 text-2xl font-bold leading-none tabular-nums">
+                {rp(row.sales)}
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                <Delta now={row.sales} before={row.before} />
+              </p>
+              <dl className="mt-4 space-y-2 border-t pt-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <Clock
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <dt className="text-muted-foreground">Jam teramai</dt>
+                  <dd className="ml-auto text-right font-medium">{row.peak}</dd>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Star
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <dt className="shrink-0 text-muted-foreground">Terlaris</dt>
+                  <dd className="ml-auto truncate text-right font-medium">
+                    {row.best}
+                  </dd>
+                </div>
+              </dl>
+            </Card>
+          </li>
         ))}
       </ul>
       <div className="grid items-start gap-4 md:grid-cols-2">

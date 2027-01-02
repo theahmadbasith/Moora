@@ -59,7 +59,12 @@ export default function ReportDialog({
             {doc.place}, {periodText(doc)}
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3">
+        <div
+          role="region"
+          aria-label="Laporan"
+          tabIndex={0}
+          className="-mx-2 min-h-0 flex-1 overflow-auto rounded-xl bg-muted p-3"
+        >
           <div className="mx-auto w-fit">
             <ReportPaper ref={slip.ref} doc={doc} store={store} />
           </div>
