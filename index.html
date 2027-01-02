@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Moora POS</title>
   <meta name="description" content="Kasir, stok, dan laporan semua outlet dalam satu aplikasi. Usaha rapi, untung terpantau." />
   <meta name="author" content="Moora POS" />
-  <meta name="robots" content="noindex, nofollow" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="%ALAMAT%/login" />
   <!-- Pratinjau link di WhatsApp dan media sosial. %ALAMAT% diisi saat build. -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="%ALAMAT%/" />
@@ -25,6 +26,7 @@
   <meta name="twitter:description" content="Kasir, stok, dan laporan semua outlet dalam satu aplikasi. Usaha rapi, untung terpantau." />
   <meta name="twitter:image" content="%ALAMAT%/og.png" />
   <meta name="theme-color" content="#ffffff" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -53,6 +55,11 @@
     @keyframes muncul { to { opacity: 1; } }
   </style>
   <script>
+    // Di aplikasi, jari tidak boleh membesarkan layar kasir. Di iPhone, maximum-scale hanya mencegah layar membesar sendiri saat mengetik.
+    (function (view) {
+      if ('__TAURI_INTERNALS__' in window) view.content += ', maximum-scale=1.0, user-scalable=no';
+      else if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) view.content += ', maximum-scale=1.0';
+    })(document.querySelector('meta[name=viewport]'));
     try {
       var config = JSON.parse(localStorage.getItem('moora-config') || '{}');
       var theme = config.theme || localStorage.getItem('moora-theme');
@@ -62,9 +69,24 @@
       document.documentElement.lang = config.language === 'en' ? 'en' : 'id';
     } catch (e) {}
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Moora POS",
+    "url": "%ALAMAT%/login",
+    "image": "%ALAMAT%/og.png",
+    "description": "Kasir, stok, dan laporan semua outlet dalam satu aplikasi.",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web, Android, Windows",
+    "inLanguage": "id-ID",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
+  }
+  </script>
 </head>
 <body>
   <div id="root"></div>
+  <noscript>Aktifkan JavaScript untuk memakai Moora POS.</noscript>
   <script>
     if ('__TAURI_INTERNALS__' in window) (function () {
       var boot = document.createElement('div'), image = new Image(), native = window.MooraNative;

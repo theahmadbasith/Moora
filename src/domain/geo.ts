@@ -55,5 +55,3 @@ export const distanceText = (km: number) =>
 /** Membuka penunjuk arah Google Maps ke titik ini dari posisi perangkat. */
 export const directionsUrl = (p: Point) =>
   `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
-export const mapsUrl = (p: Point) =>
-  `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}`;

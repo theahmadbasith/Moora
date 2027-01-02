@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStoreTheme } from '@/hooks/use-store-theme';
 import { Outlet, useLocation } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
 import { startCustomerNotices } from '@/data/customer-notice';
@@ -29,6 +30,7 @@ import { useUpdateWatch } from './use-update-watch';
 const MINI_KEY = 'moora_sidebar_ciut';
 
 export default function AppLayout() {
+  useStoreTheme();
   const t = useT();
   const config = useAppConfig();
   const { pathname } = useLocation();

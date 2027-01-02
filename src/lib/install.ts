@@ -42,6 +42,7 @@ export async function installWeb(): Promise<void> {
   changed();
 }
 
+const OFFLINE_DELAY_MS = 10_000;
 /** Dipanggil sebelum React mulai, karena tawaran dari browser bisa datang lebih dulu. */
 export function startWebApp(): void {
   if (isTauri()) return;
@@ -57,13 +58,14 @@ export function startWebApp(): void {
   });
   matchMedia(STANDALONE).addEventListener('change', changed);
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
+  const save = () =>
     navigator.serviceWorker
       .register('/kabar-sw.js')
       .then(() => navigator.serviceWorker.ready)
       .then((registration) => registration.active?.postMessage('simpan'))
       .catch((e) => console.warn('[web] tanpa mode offline:', e.message));
-  });
+  // Berkas offline diunduh setelah halaman pertama selesai, supaya tidak berebut jaringan dengannya.
+  window.addEventListener('load', () => setTimeout(save, OFFLINE_DELAY_MS));
 }
 
 export const useInstallWay = (): InstallWay =>

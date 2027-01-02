@@ -31,7 +31,8 @@ jobs:
       VITE_MIDTRANS_CLIENT_KEY: ${{ secrets.VITE_MIDTRANS_CLIENT_KEY }}
       VITE_MIDTRANS_IS_PRODUCTION: ${{ secrets.VITE_MIDTRANS_IS_PRODUCTION }}
       VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
-      VITE_APP_URL: ${{ vars.VITE_APP_URL }}
+      # Job ini hanya memeriksa, hasilnya tidak diterbitkan.
+      VITE_APP_URL: ${{ vars.VITE_APP_URL || 'https://contoh.test' }}
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +56,9 @@ jobs:
       - name: Versi web bisa dipasang dan terbuka tanpa internet
         if: matrix.perintah == 'build'
         run: npm run test:web
+      - name: Kecepatan, aksesibilitas, SEO, dan pratinjau link
+        if: matrix.perintah == 'build'
+        run: npm run test:mutu
       - uses: actions/upload-artifact@v4
         if: always() && matrix.perintah == 'build'
         with: { name: layar-web, path: hasil-e2e, retention-days: 7, if-no-files-found: ignore }

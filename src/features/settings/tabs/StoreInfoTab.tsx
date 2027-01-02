@@ -29,7 +29,7 @@ import {
 } from '@/hooks/db-hooks';
 import { TAX_NAMES } from '@/domain/tax-report';
 import { THEME_COLORS, triple } from '@/domain/theme';
-import { setThemeColor } from '@/hooks/use-theme-color';
+import { setThemeColor } from '@/hooks/use-store-theme';
 import { compressImage } from '@/lib/image-utils';
 import { cn } from '@/lib/utils';
 import TablesCard from './TablesCard';

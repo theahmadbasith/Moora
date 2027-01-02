@@ -1,5 +1,5 @@
 /** Alat bersama untuk uji layar. Hanya berjalan dengan emulator. */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 export const BASE = 'http://127.0.0.1:8080';
@@ -15,6 +15,27 @@ mkdirSync(OUT, { recursive: true });
 const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost)|data:|blob:)/;
 const NOISE =
   /ERR_FAILED|ERR_BLOCKED|Failed to load resource|net::|Download the React DevTools|WebChannelConnection|Could not reach Cloud Firestore|future flag/i;
+
+const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+/** Aturan aksesibilitas WCAG A dan AA pada layar yang sedang tampil. */
+async function accessibility(page) {
+  await page.evaluate(AXE);
+  return page.evaluate(async () => {
+    const { violations } = await window.axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+      resultTypes: ['violations'],
+    });
+    return violations.flatMap(({ id, nodes }) =>
+      nodes.map(({ target, html, any }) => {
+        const data = any.find((check) => check.id === 'color-contrast')?.data;
+        const ratio = data
+          ? ` ${data.fgColor} di ${data.bgColor} = ${data.contrastRatio}`
+          : '';
+        return `${id}${ratio}: ${target.join(' ')} ${html.slice(0, 120)}`;
+      }),
+    );
+  });
+}
 
 export const launch = () =>
   chromium.launch({
@@ -65,6 +86,8 @@ export async function open(
   const shot = async (name) => {
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${OUT}/${prefix}-${name}.png` });
+    for (const problem of await accessibility(page))
+      errors.push(`aksesibilitas ${name}: ${problem}`);
   };
   /** Halaman tidak boleh melebar melewati layar. */
   const fits = async () => {

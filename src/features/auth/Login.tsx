@@ -17,9 +17,8 @@ import {
 } from 'lucide-react';
 import LanguageMenu from '@/app/layout/LanguageMenu';
 import { homePath } from '@/domain/roles';
-import { sessionWho } from '@/hooks/use-permissions';
+import { readSession, sessionWho } from '@/hooks/use-permissions';
 import { updateConfig, useAppConfig } from '@/lib/app-config';
-import { login, restoreSession } from './auth';
 import { useT } from '@/lib/i18n';
 import './login.css';
 
@@ -33,6 +32,10 @@ const FEATURES = [
 const INFINITY =
   'M677 89C648 55 607 35 561 35C480 35 414 101 414 183C414 264 480 330 561 330C622 330 660 306 693 263C715 235 735 202 754 169L737 158Q731 151 740 147L819 112Q829 109 828 119L826 207Q825 217 817 212L797 199C777 232 755 265 728 290C755 315 791 330 829 330C911 330 977 264 977 183C977 101 911 35 829 35C767 35 722 66 693 115C652 185 620 251 561 251C523 251 492 220 492 182C492 144 523 113 561 113C591 113 616 132 629 162L677 89Z';
 
+/** Firebase dimuat setelah halaman tampil, supaya formulir login muncul tanpa menunggunya. */
+const WARM_UP_MS = 1500;
+const loadAuth = () => import('./auth');
+
 export default function Login() {
   const t = useT();
   const navigate = useNavigate();
@@ -44,12 +47,17 @@ export default function Login() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    restoreSession()
-      .then((session) => {
-        const who = sessionWho(session);
-        if (who.role) navigate(homePath(who), { replace: true });
-      })
-      .catch(console.error);
+    const restore = () =>
+      loadAuth()
+        .then(({ restoreSession }) => restoreSession())
+        .then((session) => {
+          const who = sessionWho(session);
+          if (who.role) navigate(homePath(who), { replace: true });
+        })
+        .catch(console.error);
+    // Yang sudah pernah masuk langsung diteruskan. Selain itu formulirnya tampil dulu.
+    const timer = setTimeout(restore, readSession().role ? 0 : WARM_UP_MS);
+    return () => clearTimeout(timer);
   }, [navigate]);
 
   const submit = async (e: FormEvent) => {
@@ -60,6 +68,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
+      const { login } = await loadAuth();
       const session = await login(username.trim(), password);
       navigate(homePath(sessionWho(session)), { replace: true });
     } catch (err) {

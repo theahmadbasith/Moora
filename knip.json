@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "api/*.ts",
+    "public/kabar-sw.js",
+    "src/types/*.d.ts",
+    "tests/**/*.{ts,mjs}",
+    "tools/*.mjs",
+    "vitest.rules.config.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "api/**/*.ts",
+    "server/**/*.ts",
+    "tests/**/*.{ts,mjs}",
+    "tools/**/*.mjs",
+    "public/*.js"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    "axe-core"
+  ]
+}

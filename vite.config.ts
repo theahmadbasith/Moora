@@ -39,15 +39,36 @@ const webApi = (): Plugin => ({
   },
 });
 
-/** Gambar pratinjau link harus memakai alamat lengkap, karena WhatsApp mengabaikan alamat relatif. */
-const linkPreview = (env: Record<string, string>): Plugin => ({
-  name: 'pratinjau-link',
-  transformIndexHtml(html) {
-    const host = env.VERCEL_PROJECT_PRODUCTION_URL;
-    const origin = env.VITE_APP_URL || (host ? `https://${host}` : '');
-    return html.replaceAll('%ALAMAT%', origin.replace(/\/+$/, ''));
-  },
-});
+/** Alamat lengkap situs untuk pratinjau link dan mesin pencari, karena WhatsApp mengabaikan alamat relatif. */
+const siteAddress = (env: Record<string, string>): Plugin => {
+  const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+  const origin = (env.VITE_APP_URL || (host ? `https://${host}` : '')).replace(
+    /\/+$/,
+    '',
+  );
+  return {
+    name: 'alamat-situs',
+    transformIndexHtml: (html) =>
+      (origin
+        ? html
+        : html.replace(/.*(?:rel="canonical"|property="og:url").*\n/g, '')
+      ).replaceAll('%ALAMAT%', origin),
+    generateBundle() {
+      const robots = 'User-agent: *\nDisallow: /admin/\nAllow: /\n';
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: origin ? `${robots}\nSitemap: ${origin}/sitemap.xml\n` : robots,
+      });
+      if (origin)
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/login</loc></url></urlset>\n`,
+        });
+    },
+  };
+};
 
 /** Daftar berkas aplikasi untuk disimpan service worker, supaya versi web tetap terbuka tanpa internet. */
 const offlineFiles = (): Plugin => ({
@@ -81,7 +102,7 @@ export default defineConfig(({ mode }) => {
       nodePolyfills(),
       react(),
       webApi(),
-      linkPreview({
+      siteAddress({
         ...loadEnv(mode, process.cwd(), ''),
         ...process.env,
       } as Record<string, string>),
@@ -112,42 +133,16 @@ export default defineConfig(({ mode }) => {
           propertyReadSideEffects: false,
         },
         output: {
-          // Manual chunk splitting untuk performa optimal di Capacitor WebView
+          // Hanya yang dipakai semua halaman. Sisanya dibagi sendiri menurut halaman yang memuatnya,
+          // supaya grafik, Excel, dan peta tidak ikut terunduh di halaman login.
           manualChunks: (id) => {
-            // Firebase ke chunk sendiri (hanya firebase client SDK, bukan firebase-admin)
+            if (/node_modules\/@?firebase\//.test(id)) return 'firebase';
             if (
-              id.includes('node_modules/firebase') ||
-              id.includes('node_modules/@firebase')
+              /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(
+                id,
+              )
             )
-              return 'firebase';
-            // Recharts (besar) ke chunk sendiri
-            if (
-              id.includes('recharts') ||
-              id.includes('d3-') ||
-              id.includes('victory-')
-            )
-              return 'charts';
-            // Radix UI ke chunk sendiri
-            if (id.includes('@radix-ui')) return 'radix';
-            // DnD kit
-            if (id.includes('@dnd-kit')) return 'dnd';
-            // React core
-            if (id.includes('react-dom') || id.includes('react-router'))
               return 'react';
-            // Barcode / QR / print libs
-            if (
-              id.includes('qrcode') ||
-              id.includes('react-barcode') ||
-              id.includes('html2canvas') ||
-              id.includes('html-to-image') ||
-              id.includes('html5-qrcode') ||
-              id.includes('jsqr')
-            )
-              return 'print-utils';
-            // Tauri plugins (small, let them bundle naturally)
-            if (id.includes('@tauri-apps/')) return 'tauri';
-            // XLSX / export
-            if (id.includes('xlsx')) return 'export-utils';
           },
         },
       },

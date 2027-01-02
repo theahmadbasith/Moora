@@ -7,7 +7,6 @@ import {
 } from '@/domain/theme';
 import { useAppConfig } from '@/lib/app-config';
 import { applyNativeTheme } from '@/lib/native';
-import { useDbTable, dbFetch, dbUpdate, type StoreSettings } from './db-hooks';
 
 /**
  * Warna terakhir disimpan di perangkat bersama semua variabelnya. Skrip awal di index.html memasangnya sebelum
@@ -28,7 +27,8 @@ let hue = saved();
 /** Warna tema yang sedang dipakai, untuk kode di luar komponen seperti kertas laporan. */
 export const currentHue = (): string => hue;
 
-function remember(next: string) {
+/** Menyimpan warna tema di perangkat ini dan langsung memakainya. */
+export function rememberHue(next: string) {
   const known = themeOf(next).hue;
   localStorage.setItem(
     KEY,
@@ -68,22 +68,9 @@ function applyThemeColor(next: string, dark: boolean) {
   applyNativeTheme(dark);
 }
 
-/** Dipasang sekali di App: menyamakan semua warna, status bar, dan navbar dengan tema toko. */
+/** Dipasang sekali di App: menyamakan semua warna, status bar, dan navbar dengan tema di perangkat ini. */
 export function useThemeColor() {
-  const { rows, loading } = useDbTable<StoreSettings>('storeSettings');
-  const stored = rows[0]?.themeColor;
   const dark = useAppConfig().theme === 'dark';
   const active = useThemeHue();
-  useEffect(() => {
-    // Sebelum login pengaturan toko belum boleh dibaca, jadi warna terakhir dipertahankan.
-    if (!loading && rows.length) remember(stored ?? DEFAULT_HUE);
-  }, [loading, rows.length, stored]);
   useEffect(() => applyThemeColor(active, dark), [active, dark]);
-}
-
-export async function setThemeColor(next: string) {
-  remember(next);
-  const [settings] = await dbFetch<StoreSettings>('storeSettings');
-  if (settings?.id)
-    await dbUpdate('store_settings', settings.id, { themeColor: next });
 }
