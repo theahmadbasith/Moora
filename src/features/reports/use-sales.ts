@@ -11,7 +11,11 @@ import {
 /** Pesanan dan isinya untuk satu periode, dalam bentuk yang dipakai semua laporan. */
 export function useSales(range: Range, outletId: string) {
   const since = useMemo(() => startOf(range.from), [range.from]);
-  const { orders, loading } = useOrders({ since, outletId: outletId || null });
+  const { orders, loading } = useOrders({
+    since,
+    outletId: outletId || null,
+    archive: range,
+  });
   const inside = useMemo(() => salesIn(orders, range), [orders, range]);
   const items = useOrderItems(inside);
   return {

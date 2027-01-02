@@ -117,7 +117,15 @@ const ranksFrom = (doc: ReportDoc, title: string): Rank[] =>
 function Sales({ range, outletId, place, outlets }: View) {
   const earlier = useMemo(() => previousRange(range), [range]);
   const since = useMemo(() => startOf(earlier.from), [earlier]);
-  const { orders, loading } = useOrders({ since, outletId: outletId || null });
+  const archive = useMemo(
+    () => ({ from: earlier.from, to: range.to }),
+    [earlier, range],
+  );
+  const { orders, loading } = useOrders({
+    since,
+    outletId: outletId || null,
+    archive,
+  });
   const inside = useMemo(() => salesIn(orders, range), [orders, range]);
   const before = useMemo(() => salesIn(orders, earlier), [orders, earlier]);
   const items = useOrderItems(inside);

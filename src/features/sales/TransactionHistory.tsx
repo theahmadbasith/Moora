@@ -93,7 +93,7 @@ export default function TransactionHistory() {
   const [camera, setCamera] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const since = useMemo(() => startOf(range.from), [range.from]);
-  const { orders, loading } = useOrders({ since });
+  const { orders, loading } = useOrders({ since, archive: range });
   const inside = useMemo(
     () => (orders as Order[]).filter((o) => inRange(o.date, range)),
     [orders, range],
@@ -310,6 +310,7 @@ function Detail({
 }) {
   const navigate = useNavigate();
   const { canEdit } = usePermissions();
+  const canCancel = o.status !== 'batal' && !o.archived && canEdit('history');
   const { outlets } = useOutletFeatures();
   const methods = useDbQuery<PaymentMethod>('paymentMethods');
   const [view, setView] = useState<'rincian' | 'cetak' | 'batal'>('rincian');
@@ -476,16 +477,13 @@ function Detail({
               )}
               <Button
                 variant={o.status === 'belum lunas' ? 'outline' : 'default'}
-                className={cn(
-                  'h-12',
-                  (o.status === 'batal' || !canEdit('history')) && 'col-span-2',
-                )}
+                className={cn('h-12', !canCancel && 'col-span-2')}
                 onClick={() => setView('cetak')}
               >
                 <Printer />
                 Struk dan cetak
               </Button>
-              {o.status !== 'batal' && canEdit('history') && (
+              {canCancel && (
                 <Button
                   variant="outline"
                   className="h-12 text-destructive"

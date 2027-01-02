@@ -13,7 +13,9 @@ import {
   type Transaction,
   type TransactionItemRecord,
 } from '@/hooks/db-hooks';
+import type { Range } from '@/domain/report';
 import { useOutletScope } from './scope';
+import { useArchive } from './use-archive';
 import { covers, inScope, type OrderScope } from './order-scope';
 import type { OrderDoc } from './orders';
 
@@ -103,6 +105,8 @@ export function useOrders(options: {
   outletId?: string | null;
   /** Tambah bill lama yang dilunasi sejak `since`, untuk menghitung uang shift. */
   closedToo?: boolean;
+  /** Sertakan penjualan dari aplikasi kasir sebelumnya untuk periode ini. */
+  archive?: Range;
 }) {
   const scope = useOutletScope();
   const outletId = scope ?? options.outletId ?? null;
@@ -132,6 +136,7 @@ export function useOrders(options: {
     );
   }, [key]);
 
+  const old = useArchive(options.archive, outletId);
   const entry = shared.get(key) ?? covering(scopeOf);
   const [recent, open, closed] = entry?.rows ?? [];
   const orders = useMemo(() => {
@@ -143,9 +148,13 @@ export function useOrders(options: {
     return [...merged.values()]
       .filter((row) => inScope(row, scopeOf))
       .map((r) => fromDb(r) as Transaction & { items?: any[] })
+      .concat(old.rows)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [recent, open, closed, scopeOf]);
-  return { orders, loading: !entry || entry.ready.some((r) => !r) };
+  }, [recent, open, closed, scopeOf, old.rows]);
+  return {
+    orders,
+    loading: !entry || entry.ready.some((r) => !r) || old.loading,
+  };
 }
 
 // ── Baris pesanan ────────────────────────────────────────────────────────

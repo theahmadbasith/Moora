@@ -149,6 +149,8 @@ export interface Transaction {
   voucherCode?: string | null;
   voidedAt?: string;
   voidReason?: string;
+  /** Dibawa dari aplikasi kasir sebelumnya, jadi tidak bisa diubah. */
+  archived?: boolean;
   items?: any[];
 }
 export interface TransactionItemRecord {
@@ -208,6 +210,9 @@ export interface Outlet {
   longitude?: number | null;
   /** Target omzet per bulan. Kosong berarti tidak memakai target. */
   salesTarget?: number | null;
+  /** Hari pertama dan terakhir penjualan yang dibawa dari aplikasi kasir sebelumnya. */
+  archiveFrom?: string | null;
+  archiveUntil?: string | null;
   /** Nomor WhatsApp di self order: tidak diminta, boleh diisi, atau wajib. */ askWhatsapp?:
     'tidak' | 'opsional' | 'wajib';
 }

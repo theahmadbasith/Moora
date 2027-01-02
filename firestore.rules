@@ -129,6 +129,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Penjualan dari aplikasi kasir sebelumnya. Hanya diisi dari server dan tidak pernah berubah.
+    match /sales_archive/{id} {
+      allow read: if reads(['dashboard:view', 'reports:view', 'history:view']);
+      allow write: if false;
+    }
+
     match /shifts/{id} {
       allow read: if reads(['shifts:view']);
       allow create: if edits('shifts', request.resource.data.outlet_id);

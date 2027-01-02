@@ -29,7 +29,13 @@ const MASTER = [
   'ingredient_moves',
 ];
 /** Riwayat penjualan ikut dicadangkan, tetapi tidak pernah ditimpa. Akun tidak ikut karena berisi kata sandi. */
-const HISTORY = ['transactions', 'transaction_items', 'daily_stats', 'shifts'];
+const HISTORY = [
+  'transactions',
+  'transaction_items',
+  'daily_stats',
+  'sales_archive',
+  'shifts',
+];
 
 export async function exportAllDataToJSON(): Promise<Blob> {
   // Selalu dari server: salinan di perangkat bisa belum lengkap.

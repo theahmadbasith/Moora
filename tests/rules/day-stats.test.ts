@@ -9,13 +9,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDocs,
   query,
   setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { accountDoc } from './seed';
 
 let env: RulesTestEnvironment;
@@ -49,6 +50,10 @@ beforeEach(async () => {
         total: 100_000,
         count: 4,
       });
+      await setDoc(doc(db, `sales_archive/${outlet}_2026-05-01`), {
+        outlet_id: outlet,
+        date: '2026-05-01',
+      });
     }
   });
 });
@@ -72,6 +77,27 @@ describe('ringkasan harian untuk target', () => {
   });
   it('riwayat harian tidak bisa dihapus siapa pun', async () => {
     await assertFails(deleteDoc(doc(as('admin'), 'daily_stats/a_2026-05-01')));
+  });
+});
+
+describe('arsip penjualan lama', () => {
+  const month = (uid: string, outlet: string) =>
+    query(
+      collection(as(uid), 'sales_archive'),
+      where('outlet_id', '==', outlet),
+      where(documentId(), '>=', `${outlet}_2026-05-01`),
+      where(documentId(), '<=', `${outlet}_2026-05-31`),
+    );
+  it('dibaca admin dan anggota outletnya saja', async () => {
+    const mine = await assertSucceeds(getDocs(month('admin', 'a')));
+    expect(mine.size).toBe(1);
+    await assertSucceeds(getDocs(month('kepala', 'a')));
+    await assertFails(getDocs(month('kepala', 'b')));
+  });
+  it('tidak bisa diubah dari aplikasi, termasuk oleh admin', async () => {
+    const entry = doc(as('admin'), 'sales_archive/a_2026-05-01');
+    await assertFails(updateDoc(entry, { date: '2026-05-02' }));
+    await assertFails(deleteDoc(entry));
   });
 });
 

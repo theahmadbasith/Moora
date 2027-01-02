@@ -187,7 +187,11 @@ export default function Dashboard() {
   const categories = useDbQuery<Category>('categories');
   const methods = useDbQuery<PaymentMethod>('paymentMethods');
   const outletProducts = useAllOutletProducts();
-  const { orders, loading } = useOrders({ since });
+  const archive = useMemo(
+    () => ({ from: earlier.from, to: range.to }),
+    [earlier, range],
+  );
+  const { orders, loading } = useOrders({ since, archive });
 
   const chosen = useMemo(
     () =>
