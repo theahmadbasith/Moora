@@ -81,7 +81,7 @@ export default function PriceRow({
           </p>
         </div>
         <Switch
-          className="md:order-last"
+          className="justify-self-end md:order-last"
           aria-label={`Jual ${product.name}`}
           checked={active}
           disabled={disabled}
