@@ -18,6 +18,7 @@ import {
 } from '@/domain/cart';
 import { useDbQuery, type Voucher } from '@/hooks/db-hooks';
 import { rp } from '@/lib/money';
+import { ownColor } from '@/features/sales/vouchers/voucher-text';
 import { useCashier } from './use-cashier';
 
 export default function DiscountDialog({ onClose }: { onClose: () => void }) {
@@ -104,7 +105,8 @@ export default function DiscountDialog({ onClose }: { onClose: () => void }) {
                           aria-hidden="true"
                           className="grid size-9 shrink-0 place-items-center rounded-lg text-white"
                           style={{
-                            background: voucher.color || 'hsl(var(--primary))',
+                            background:
+                              ownColor(voucher) || 'hsl(var(--primary))',
                           }}
                         >
                           <Tag className="size-4" />

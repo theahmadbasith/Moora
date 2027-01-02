@@ -8,7 +8,8 @@ interface Look {
   soft: string;
 }
 
-const BLUE = '#0b6fd8';
+/** Warna tema toko yang sedang dipakai, jadi contohnya sama dengan halaman aslinya. */
+const ACCENT = 'hsl(var(--primary))';
 const LOOKS: Record<string, Look> = {
   standar: {
     page: { background: '#f8fafc' },
@@ -17,7 +18,7 @@ const LOOKS: Record<string, Look> = {
       border: '1px solid #e2e8f0',
       borderRadius: 8,
     },
-    button: { background: BLUE, borderRadius: 7 },
+    button: { background: ACCENT, borderRadius: 7 },
     ink: '#0f172a',
     soft: '#cbd5e1',
   },
@@ -30,7 +31,7 @@ const LOOKS: Record<string, Look> = {
       boxShadow: '3px 3px 0 #0f172a',
     },
     button: {
-      background: BLUE,
+      background: ACCENT,
       border: '2px solid #0f172a',
       borderRadius: 4,
       boxShadow: '2px 2px 0 #0f172a',
@@ -49,7 +50,7 @@ const LOOKS: Record<string, Look> = {
       borderRadius: 10,
       boxShadow: '0 6px 16px rgb(30 64 175 / 0.12)',
     },
-    button: { background: BLUE, borderRadius: 9 },
+    button: { background: ACCENT, borderRadius: 9 },
     ink: '#1e293b',
     soft: '#94a3b8',
   },
@@ -62,10 +63,10 @@ const LOOKS: Record<string, Look> = {
         '0 7px 14px rgb(15 23 42 / 0.10), inset 0 -4px 7px rgb(15 23 42 / 0.07), inset 0 4px 7px #ffffff',
     },
     button: {
-      background: BLUE,
+      background: ACCENT,
       borderRadius: 12,
       boxShadow:
-        '0 5px 10px rgb(11 111 216 / 0.35), inset 0 -3px 6px rgb(0 0 0 / 0.18), inset 0 3px 6px rgb(255 255 255 / 0.35)',
+        '0 5px 10px hsl(var(--primary) / 0.35), inset 0 -3px 6px rgb(0 0 0 / 0.18), inset 0 3px 6px rgb(255 255 255 / 0.35)',
     },
     ink: '#1e293b',
     soft: '#cbd5e1',
@@ -89,7 +90,7 @@ export default function ThemePreview({ theme }: { theme: string }) {
       style={look.page}
     >
       <span className="flex items-center gap-2">
-        <span className="size-5 rounded-full" style={{ background: BLUE }} />
+        <span className="size-5 rounded-full" style={{ background: ACCENT }} />
         <span className="flex flex-col gap-1">
           <span style={bar('3.25rem', 5, look.ink)} />
           <span style={bar('2.25rem', 3, look.soft)} />
@@ -109,7 +110,7 @@ export default function ThemePreview({ theme }: { theme: string }) {
               }}
             />
             <span style={bar('80%', 4, look.ink)} />
-            <span style={bar('50%', 4, BLUE)} />
+            <span style={bar('50%', 4, ACCENT)} />
           </span>
         ))}
       </span>

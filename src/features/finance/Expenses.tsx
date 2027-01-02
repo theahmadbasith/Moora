@@ -143,7 +143,7 @@ export default function Expenses() {
               onClick={() => setForm('baru')}
             >
               <Plus />
-              Catat<span className="max-sm:sr-only">pengeluaran</span>
+              Catat <span className="max-sm:sr-only">pengeluaran</span>
             </Button>
           </>
         )}

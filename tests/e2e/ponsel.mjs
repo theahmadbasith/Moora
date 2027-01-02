@@ -151,7 +151,7 @@ async function modals(prefix, viewport, dark) {
   }
   await modal('/admin/vouchers', 'Buat voucher', 'voucher');
   await modal('/admin/products', /Tambah produk|Produk baru/, 'produk');
-  await modal('/admin/expenses', /Catat pengeluaran|Tambah/, 'pengeluaran');
+  await modal('/admin/expenses', /^Catat/, 'pengeluaran');
   await modal('/admin/outlets', /^Atur /, 'outlet');
   for (const path of [
     '/admin/reports',
@@ -227,6 +227,7 @@ async function android() {
   await page.getByText('Yang baru di 9.0.0').waitFor();
   await shot('pembaruan');
   await page.getByRole('button', { name: /Pasang sekarang/ }).click();
+  await page.waitForFunction(() => window.__mooraUpdate);
   await page.evaluate(() => window.__mooraUpdate({ percent: 42 }));
   await page.waitForTimeout(600);
   if (!(await calls('update.install')).length)
@@ -311,13 +312,22 @@ async function route(prefix, viewport) {
   await finish(session, prefix);
 }
 
+/** Satu bagian yang gagal tidak menghentikan pemeriksaan bagian lain. */
+const safe = (name, work) =>
+  work.catch((error) =>
+    problems.push(`[${name}] ${error.message.split('\n')[0]}`),
+  );
+
 try {
-  await Promise.all([modals('oranye-ponsel', PONSEL, false), android()]);
   await Promise.all([
-    modals('oranye-tablet', TABLET, true),
-    route('rute-ponsel', PONSEL),
+    safe('oranye-ponsel', modals('oranye-ponsel', PONSEL, false)),
+    safe('android', android()),
   ]);
-  await route('rute-tablet', TABLET);
+  await Promise.all([
+    safe('oranye-tablet', modals('oranye-tablet', TABLET, true)),
+    safe('rute-ponsel', route('rute-ponsel', PONSEL)),
+  ]);
+  await safe('rute-tablet', route('rute-tablet', TABLET));
 } finally {
   await browser.close();
 }
