@@ -28,7 +28,7 @@ class LocationReader(private val context: Context) {
     private const val LIMIT_MS = 20_000L
     /** Setelah posisi pertama, tunggu sebentar kalau-kalau GPS memberi yang lebih teliti. */
     private const val SETTLE_MS = 8_000L
-    private const val FRESH_MS = 60_000L
+    private const val FRESH_MS = 5_000L
     /** GPS yang baru menyala butuh beberapa detik untuk mencapai ketelitian ini. */
     private const val GOOD_METERS = 10f
     private const val WATCH_MS = 1_000L
@@ -69,7 +69,7 @@ class LocationReader(private val context: Context) {
       if (finished) return
       finished = true
       cancel.cancel()
-      done(best?.let { Result.success(it) } ?: Result.failure(LocationException("Lokasi belum ditemukan. Coba di dekat jendela, atau ketuk peta.")))
+      done(best?.let { Result.success(it) } ?: Result.failure(LocationException("Lokasi belum ditemukan. Coba di dekat jendela.")))
     }
     main.postDelayed({ finish() }, LIMIT_MS)
     for (source in sources) {

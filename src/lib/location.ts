@@ -26,10 +26,10 @@ export function currentLocation(): Promise<Fix> {
           new Error(
             error.code === error.PERMISSION_DENIED
               ? DENIED
-              : 'Lokasi belum ditemukan. Coba di dekat jendela, atau ketuk peta.',
+              : 'Lokasi belum ditemukan. Coba di dekat jendela.',
           ),
         ),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
   });
 }

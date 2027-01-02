@@ -2,6 +2,16 @@
 
 Setiap bagian ditampilkan di aplikasi pada Pengaturan, Tentang. Tulis untuk pemilik toko dan kasir.
 
+## 1.2.0
+
+- Absensi dengan PIN milik setiap karyawan, foto wajah, lokasi outlet, dan jam dari server
+- Kasir tidak bisa mengabsenkan orang lain atau mengubah jam. Koreksi hanya oleh admin dan owner, wajib beralasan, dan jejaknya tersimpan
+- Shift yang melewati tengah malam bisa absen pulang keesokan harinya
+- Jarak absen dan foto wajah diatur per outlet di Fitur outlet
+- Admin perlu membuat PIN absen untuk karyawan yang sudah terdaftar, di menu Karyawan
+- Layar pembuka tanpa kedipan, lebih ringkas, dan berwarna tema toko
+- Widget layar utama punya pratinjau, langsung terisi saat dipasang, dan menyesuaikan ukurannya
+
 ## 1.1.0
 
 - PIN enam angka untuk setiap kasir, diatur admin, dipakai saat masuk, buka dan tutup shift, kas kecil, dan membatalkan transaksi

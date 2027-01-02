@@ -34,12 +34,23 @@ try {
     ['tablet', { width: 1280, height: 800 }],
   ]) {
     const native = await browser.newContext({ viewport });
-    await native.addInitScript(() => {
-      window.__TAURI_INTERNALS__ = { invoke: async () => null };
-    });
+    // Tema oranye sudah tersimpan di tablet ini, ponselnya baru pertama kali dibuka.
+    const color = name === 'tablet' ? '#c74c0a' : '#2355b8';
+    await native.addInitScript(
+      (splash) => {
+        localStorage.setItem('moora-tema', JSON.stringify({ splash }));
+        window.__TAURI_INTERNALS__ = { invoke: async () => null };
+      },
+      name === 'tablet' ? color : undefined,
+    );
     const app = await native.newPage();
     await app.goto(`${BASE}/login`, { waitUntil: 'commit' });
     await app.locator('#boot').waitFor();
+    const shown = await app
+      .locator('#boot')
+      .evaluate((boot) => getComputedStyle(boot).backgroundColor);
+    const [r, g, b] = color.match(/\w\w/g).map((part) => parseInt(part, 16));
+    assert.equal(shown, `rgb(${r}, ${g}, ${b})`);
     for (const part of ['awal', 'tengah', 'akhir']) {
       await app.waitForTimeout(part === 'awal' ? 600 : 650);
       await app.screenshot({ path: `hasil-e2e/splash-${name}-${part}.png` });
