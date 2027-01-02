@@ -163,7 +163,10 @@ export default function OutletRoute() {
             <MapView
               className={cn(
                 'lg:h-[calc(100dvh-13rem)]',
-                driving ? 'h-[62dvh]' : 'h-[42dvh]',
+                // Tombol zoom turun supaya tidak tertutup panel belokan.
+                driving
+                  ? 'h-[62dvh] [&_.maplibregl-ctrl-top-right]:top-28'
+                  : 'h-[42dvh]',
               )}
               pins={pins}
               me={fix}

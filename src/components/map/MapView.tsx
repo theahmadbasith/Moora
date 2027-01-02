@@ -278,8 +278,8 @@ export default function MapView({
         <div className="absolute inset-0 grid place-items-center bg-card p-6 text-center">
           <p className="text-sm text-muted-foreground">
             <WifiOff aria-hidden="true" className="mx-auto mb-2 size-7" />
-            Peta belum bisa dimuat. Periksa internet, atau isi koordinatnya
-            lewat tulisan.
+            Peta belum bisa dimuat. Periksa internet, lalu buka lagi halaman
+            ini.
           </p>
         </div>
       )}

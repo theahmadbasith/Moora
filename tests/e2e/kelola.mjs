@@ -53,7 +53,7 @@ await step('cara melayani dan lokasi outlet', async () => {
   await page.getByRole('button', { name: 'Daftar', exact: true }).click();
   await button(/^Atur .*Gerobak/).click();
   await page
-    .getByPlaceholder('Cari alamat atau tempel tautan Maps')
+    .getByPlaceholder('Cari tempat atau alamat')
     .fill(
       'https://www.google.com/maps/place/X/@-7.5,110.2,17z/data=!3d-7.481!4d110.219',
     );
@@ -369,10 +369,10 @@ await step('laporan dan Excel', async () => {
     .getByRole('group', { name: 'Isi grafik' })
     .getByRole('button', { name: 'Kategori' })
     .click();
-  await button('Grafik garis').click();
+  await button('Grafik garis').first().click();
   await page.getByText('Lima kategori teratas').waitFor();
   await shot('laporan-garis');
-  await button('Lihat sebagai tabel').click();
+  await button('Lihat sebagai tabel').first().click();
   await page.getByRole('table').first().waitFor();
   await shot('laporan-tabel');
   await page.getByRole('heading', { name: 'Laba rugi' }).waitFor();

@@ -34,6 +34,27 @@ const collisions = (page) =>
     ].at(-1);
     if (!dialog) return ['modal tidak ada'];
     const frame = dialog.getBoundingClientRect();
+    /** Bagian yang benar-benar terlihat. Isi yang tergulung ke balik kaki modal tidak dihitung bertumpuk. */
+    const seen = (el) => {
+      const r = el.getBoundingClientRect();
+      const box = {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+      };
+      for (let up = el.parentElement; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflowY !== 'visible') {
+          const edge = up.getBoundingClientRect();
+          box.left = Math.max(box.left, edge.left);
+          box.right = Math.min(box.right, edge.right);
+          box.top = Math.max(box.top, edge.top);
+          box.bottom = Math.min(box.bottom, edge.bottom);
+        }
+        if (up === dialog) break;
+      }
+      return box;
+    };
     const buttons = [
       ...dialog.querySelectorAll('button,a,input,[role=button]'),
     ].filter((el) => {
@@ -52,7 +73,7 @@ const collisions = (page) =>
         // Tombol hapus di dalam kotak tulisan memang berada di atas kotaknya.
         if (a.contains(b) || b.contains(a)) continue;
         if (a.matches('input') || b.matches('input')) continue;
-        const [x, y] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+        const [x, y] = [seen(a), seen(b)];
         const wide = Math.min(x.right, y.right) - Math.max(x.left, y.left);
         const tall = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
         if (wide > 2 && tall > 2)
@@ -72,8 +93,11 @@ const watchJump = (page) =>
     const end = performance.now() + 900;
     const look = () => {
       const dialog = document.querySelector('[role=dialog]');
-      if (dialog)
-        window.__letak.push(Math.round(dialog.getBoundingClientRect().left));
+      // Titik tengah, karena modal di tablet memang membesar sedikit saat dibuka.
+      if (dialog) {
+        const r = dialog.getBoundingClientRect();
+        window.__letak.push((r.left + r.right) / 2);
+      }
       if (performance.now() < end) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -82,9 +106,10 @@ const watchJump = (page) =>
 async function check(session, name) {
   const { page, errors, shot } = session;
   await page.waitForTimeout(950);
-  const moves = await page.evaluate(() => [...new Set(window.__letak)]);
-  if (moves.length > 1)
-    errors.push(`${name}: modal melompat ${moves.join(', ')}`);
+  const moves = await page.evaluate(() => window.__letak);
+  const shift = Math.max(...moves) - Math.min(...moves);
+  if (!moves.length || shift > 2)
+    errors.push(`${name}: modal bergeser ${shift}px ke samping saat dibuka`);
   for (const problem of await collisions(page))
     errors.push(`${name}: ${problem}`);
   await shot(name);

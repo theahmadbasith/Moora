@@ -22,7 +22,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [220, 68, 43],
     dark: [217, 85, 60],
     seriesLight: ['#f47230', '#00b894', '#7c5ce0', '#c2410c'],
-    seriesDark: ['#e24d8b', '#d28e05', '#1a9fb4', '#c95b3a'],
+    seriesDark: ['#e24d8b', '#d28e05', '#00a888', '#c95b3a'],
   },
   {
     name: 'Oranye',
@@ -30,7 +30,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [21, 90, 45],
     dark: [25, 95, 53],
     seriesLight: ['#257de0', '#f2a600', '#b0389a', '#00b894'],
-    seriesDark: ['#00a888', '#c95b3a', '#338ced', '#bf55ab'],
+    seriesDark: ['#bf55ab', '#338ced', '#00a888', '#8f74ee'],
   },
   {
     name: 'Hijau',
@@ -38,7 +38,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [142, 72, 30],
     dark: [142, 65, 42],
     seriesLight: ['#257de0', '#f2a600', '#b0389a', '#00b894'],
-    seriesDark: ['#8f74ee', '#d28e05', '#1a9fb4', '#c95b3a'],
+    seriesDark: ['#8f74ee', '#d28e05', '#338ced', '#c95b3a'],
   },
   {
     name: 'Ungu',
@@ -54,7 +54,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [0, 74, 48],
     dark: [0, 84, 60],
     seriesLight: ['#257de0', '#f2a600', '#b0389a', '#00b894'],
-    seriesDark: ['#338ced', '#bf55ab', '#d28e05', '#00a888'],
+    seriesDark: ['#338ced', '#00a888', '#8f74ee', '#1a9fb4'],
   },
   {
     name: 'Pink',
@@ -62,7 +62,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [333, 71, 45],
     dark: [330, 81, 60],
     seriesLight: ['#f2a600', '#257de0', '#5b8c1a', '#ee7fac'],
-    seriesDark: ['#d28e05', '#8f74ee', '#c95b3a', '#1a9fb4'],
+    seriesDark: ['#d28e05', '#8f74ee', '#c95b3a', '#338ced'],
   },
   {
     name: 'Teal',
@@ -70,7 +70,7 @@ export const THEME_COLORS: ThemeColor[] = [
     light: [175, 77, 26],
     dark: [172, 66, 40],
     seriesLight: ['#f2a600', '#7c5ce0', '#00b894', '#c2410c'],
-    seriesDark: ['#d28e05', '#bf55ab', '#338ced', '#c95b3a'],
+    seriesDark: ['#d28e05', '#8f74ee', '#c95b3a', '#338ced'],
   },
   {
     name: 'Kuning',

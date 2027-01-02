@@ -94,6 +94,12 @@ describe.each(THEME_COLORS.map((theme) => [theme.name, theme.hue] as const))(
             8,
           );
         }
+        // Di diagram lingkaran, irisan mana pun bisa bertemu warna tema.
+        for (const color of colors.slice(1))
+          expect(
+            distance(colors[0], color),
+            `dengan warna tema ${color}`,
+          ).toBeGreaterThan(12);
       },
     );
 
