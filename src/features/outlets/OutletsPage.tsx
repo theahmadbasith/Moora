@@ -10,6 +10,7 @@ import {
   Store,
   UserRound,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   dbInsert,
@@ -36,12 +37,13 @@ import {
 import { Segmented } from '@/components/ui/segmented';
 import { Card, EmptyState, StatusPill } from '@/components/ui/surface';
 import { badgeInk } from '@/domain/color';
-import { mapsUrl, pointOf } from '@/domain/geo';
+import { pointOf } from '@/domain/geo';
 import { channelName, activeChannels } from '@/domain/channels';
 import { SERVICE_MODES, serviceMode } from '@/domain/service-mode';
-import { openExternal } from '@/lib/native';
+import { useThemeHex } from '@/hooks/use-theme-color';
 import { cn } from '@/lib/utils';
 import OutletEditor from './OutletEditor';
+import PickedOutlet from './PickedOutlet';
 
 const MapView = lazy(() => import('@/components/map/MapView'));
 
@@ -52,8 +54,9 @@ function BrandDialog({
   brand: Brand | null;
   onClose: () => void;
 }) {
+  const themeHex = useThemeHex();
   const [name, setName] = useState(brand?.name ?? '');
-  const [color, setColor] = useState(brand?.color ?? '#0567c4');
+  const [color, setColor] = useState(brand?.color ?? themeHex);
   const [saving, setSaving] = useState(false);
   const save = async () => {
     if (!name.trim()) {
@@ -126,6 +129,8 @@ export default function OutletsPage() {
   const { rows: brands, loading } = useDbTable<Brand>('brands');
   const outlets = useDbQuery<Outlet>('outlets');
   const [showMap, setShowMap] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const pickedOutlet = outlets.find((item) => String(item.id) === picked);
   const pins = outlets.flatMap((o) => {
     const point = pointOf(o);
     return point
@@ -228,14 +233,14 @@ export default function OutletsPage() {
             <div className="h-[60dvh] animate-pulse rounded-2xl bg-muted" />
           }
         >
-          <MapView
-            className="h-[60dvh]"
-            pins={pins}
-            onOpen={(id) => {
-              const outlet = outlets.find((item) => String(item.id) === id);
-              if (outlet && editable) openEditor(outlet);
-            }}
-          />
+          <MapView className="h-[60dvh]" pins={pins} onOpen={setPicked} />
+          {pickedOutlet && (
+            <PickedOutlet
+              outlet={pickedOutlet}
+              onEdit={editable ? () => openEditor(pickedOutlet) : undefined}
+              onClose={() => setPicked(null)}
+            />
+          )}
         </Suspense>
       )}
       {loading && (
@@ -439,17 +444,16 @@ function OutletCard({
               </button>
             )}
             {point && (
-              <button
-                type="button"
-                aria-label={`Buka ${outlet.name} di Google Maps`}
+              <Link
+                to={`/admin/outlets/${outlet.id}/rute`}
                 className={cn(
-                  'grid h-12 w-14 place-items-center text-muted-foreground hover:bg-accent',
+                  'flex h-12 flex-1 items-center justify-center gap-2 text-sm font-semibold text-foreground hover:bg-accent',
                   onEdit && 'border-l',
                 )}
-                onClick={() => void openExternal(mapsUrl(point))}
               >
-                <Navigation className="size-[18px]" />
-              </button>
+                <Navigation className="size-4" />
+                Rute
+              </Link>
             )}
           </div>
         )}

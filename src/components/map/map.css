@@ -77,3 +77,16 @@
     0 0 0 6px hsl(var(--primary) / 0.22),
     0 1px 4px rgb(0 0 0 / 0.3);
 }
+/* Panah arah gerak. Hanya tampil saat perangkat benar-benar bergerak. */
+.moora-me[data-arah]::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top: 0;
+  border-bottom: 11px solid hsl(var(--primary));
+  translate: -50% 0;
+}

@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Boxes, Receipt, UsersRound, UtensilsCrossed } from 'lucide-react';
 import RangePicker from '@/components/RangePicker';
 import HourHeatmap from '@/components/charts/HourHeatmap';
+import DonutChart from '@/components/charts/DonutChart';
+import ProfitFlow from '@/components/charts/ProfitFlow';
 import ShareBar from '@/components/charts/ShareBar';
 import TrendChart from '@/components/charts/TrendChart';
 import { Segmented } from '@/components/ui/segmented';
@@ -19,9 +21,11 @@ import {
   salesIn,
 } from '@/domain/insight';
 import { lowStock } from '@/domain/menu';
+import { cashflowChart, profitSteps } from '@/domain/profit';
 import {
   daysIn,
   endNoon,
+  inRange,
   presets,
   salesReport,
   startOf,
@@ -46,6 +50,7 @@ import {
   type PaymentMethod,
   type Product,
 } from '@/hooks/db-hooks';
+import { cn } from '@/lib/utils';
 import MenuReport from './MenuReport';
 import ReportView from './ReportView';
 import StaffReport from './StaffReport';
@@ -175,6 +180,7 @@ function Sales({ range, outletId, place, outlets }: View) {
     };
     return {
       categoryOf,
+      spending,
       doc: salesReport(
         { place, ...range },
         inside as unknown as ReportSale[],
@@ -238,6 +244,19 @@ function Sales({ range, outletId, place, outlets }: View) {
     );
   }, [inside, before, items, range, earlier, days, by, report]);
 
+  const flow = useMemo(
+    () =>
+      cashflowChart(
+        inside,
+        report.spending.filter((row) => inRange(row.date, range)),
+        days,
+        endNoon(range),
+      ),
+    [inside, report, range, days],
+  );
+  const steps = useMemo(() => profitSteps(report.doc), [report]);
+  const byOutlet = ranksFrom(report.doc, 'Outlet');
+
   const busy = useMemo(() => busyHours(inside), [inside]);
   const value = (doc: ReportDoc, label: string): number =>
     doc.facts.find((fact) => fact.label === label)?.value ?? 0;
@@ -253,11 +272,11 @@ function Sales({ range, outletId, place, outlets }: View) {
 
   return (
     <ReportView
-      doc={{ ...report.doc, charts: [chart] }}
+      doc={{ ...report.doc, charts: flow ? [chart, flow] : [chart] }}
       old={report.old}
       loading={loading}
       notes={notes}
-      charted={['Metode pembayaran', 'Kategori']}
+      charted={['Metode pembayaran', 'Kategori', 'Outlet']}
     >
       <SectionCard
         title={chart.title}
@@ -279,9 +298,18 @@ function Sales({ range, outletId, place, outlets }: View) {
           start={days === 1 ? 'batang' : 'garis'}
         />
       </SectionCard>
-      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <SectionCard
+          title="Dari penjualan menjadi laba"
+          note="Pajak dan biaya layanan tidak ikut dihitung"
+        >
+          <ProfitFlow
+            steps={steps}
+            empty="Belum ada penjualan atau pengeluaran."
+          />
+        </SectionCard>
         <SectionCard title="Metode pembayaran">
-          <ShareBar
+          <DonutChart
             rows={ranksFrom(report.doc, 'Metode pembayaran')}
             label="Metode pembayaran"
             empty="Belum ada penjualan."
@@ -294,9 +322,30 @@ function Sales({ range, outletId, place, outlets }: View) {
             empty="Belum ada penjualan."
           />
         </SectionCard>
-        <SectionCard title="Jam ramai" className="md:col-span-2 xl:col-span-1">
+        <SectionCard title="Jam ramai">
           <HourHeatmap busy={busy} empty="Belum ada penjualan." />
         </SectionCard>
+        {byOutlet.length > 1 && (
+          <SectionCard title="Perbandingan outlet">
+            <ShareBar
+              rows={byOutlet}
+              label="Penjualan tiap outlet"
+              empty="Belum ada penjualan."
+            />
+          </SectionCard>
+        )}
+        {flow && (
+          <SectionCard
+            title={flow.title}
+            className={cn(byOutlet.length > 1 && 'lg:col-span-2')}
+          >
+            <TrendChart
+              chart={flow}
+              loading={loading}
+              start={days === 1 ? 'batang' : 'garis'}
+            />
+          </SectionCard>
+        )}
       </div>
     </ReportView>
   );

@@ -1,15 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
-import { Crosshair, Loader2, MapPin, MapPinned, Search, X } from 'lucide-react';
+import { Crosshair, Loader2, MapPinned, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { SearchField } from '@/components/ui/search-field';
-import { parsePoint, type Point } from '@/domain/geo';
-import {
-  addressOf,
-  currentLocation,
-  findPlaces,
-  type Place,
-} from '@/lib/location';
+import PlaceSearch from '@/components/map/PlaceSearch';
+import type { Point } from '@/domain/geo';
+import { addressOf, currentLocation } from '@/lib/location';
 
 const MapView = lazy(() => import('@/components/map/MapView'));
 const round = (point: Point): Point => ({
@@ -32,9 +27,7 @@ export default function LocationField({
   onChange,
   onAddress,
 }: Props) {
-  const [text, setText] = useState('');
-  const [places, setPlaces] = useState<Place[] | null>(null);
-  const [busy, setBusy] = useState<'lokasi' | 'cari' | 'alamat' | null>(null);
+  const [busy, setBusy] = useState<'lokasi' | 'alamat' | null>(null);
 
   const run = async (
     kind: NonNullable<typeof busy>,
@@ -49,57 +42,16 @@ export default function LocationField({
       setBusy(null);
     }
   };
-  const type = (next: string) => {
-    setText(next);
-    setPlaces(null);
-    // Koordinat dan tautan Google Maps langsung dipakai tanpa menekan cari.
-    const point = parsePoint(next);
-    if (point) {
-      onChange(point);
-      setText('');
-    }
-  };
-  const search = () => {
-    if (text.trim().length > 2)
-      void run('cari', async () => setPlaces(await findPlaces(text.trim())));
-  };
-  const choose = (place: Place) => {
-    onChange(round(place.point));
-    setPlaces(null);
-    setText('');
-  };
-
   return (
     <fieldset className="min-w-0 space-y-2.5">
       <legend className="mb-1.5 text-sm font-medium">Lokasi di peta</legend>
       <div className="flex gap-2">
-        <SearchField
-          label="Cari alamat, koordinat, atau tautan Google Maps"
-          placeholder="Cari alamat atau tempel tautan Maps"
+        <PlaceSearch
+          label="Cari tempat, alamat, koordinat, atau tautan Google Maps"
+          placeholder="Cari tempat atau alamat"
           className="flex-1"
-          value={text}
-          onChange={type}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              search();
-            }
-          }}
-          end={
-            <button
-              type="button"
-              aria-label="Cari alamat"
-              disabled={!!busy}
-              className="grid size-10 place-items-center rounded-lg text-primary hover:bg-primary/10"
-              onClick={search}
-            >
-              {busy === 'cari' ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Search className="size-5" />
-              )}
-            </button>
-          }
+          near={value}
+          onChoose={(place) => onChange(round(place.point))}
         />
         <Button
           type="button"
@@ -121,40 +73,6 @@ export default function LocationField({
           )}
         </Button>
       </div>
-      {places && (
-        <ul
-          aria-label="Hasil pencarian alamat"
-          className="max-h-56 divide-y overflow-y-auto rounded-xl border bg-card"
-        >
-          {places.map((place) => (
-            <li key={`${place.point.latitude},${place.point.longitude}`}>
-              <button
-                type="button"
-                className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-accent"
-                onClick={() => choose(place)}
-              >
-                <MapPin
-                  aria-hidden="true"
-                  className="size-[18px] shrink-0 text-primary"
-                />
-                <span className="min-w-0">
-                  <b className="block truncate text-sm font-medium">
-                    {place.name}
-                  </b>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {place.detail}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-          {!places.length && (
-            <li className="p-4 text-center text-sm text-muted-foreground">
-              Alamat tidak ditemukan. Coba nama jalan atau kelurahan.
-            </li>
-          )}
-        </ul>
-      )}
       <Suspense
         fallback={<div className="h-72 animate-pulse rounded-2xl bg-muted" />}
       >

@@ -21,6 +21,7 @@ const TransactionHistory = lazy(
   () => import('@/features/sales/TransactionHistory'),
 );
 const ActiveOrders = lazy(() => import('@/features/sales/ActiveOrders'));
+const OutletRoute = lazy(() => import('@/features/outlets/OutletRoute'));
 const OutletsPage = lazy(() => import('@/features/outlets/OutletsPage'));
 const Shifts = lazy(() => import('@/features/sales/Shifts'));
 const AccountsPage = lazy(() => import('@/features/outlets/AccountsPage'));
@@ -146,6 +147,10 @@ export default function AdminApp() {
         <Route path="ingredients" element={page('stockIn', <Ingredients />)} />
         <Route path="barcode" element={page('tools', <BarcodePrint />)} />
         <Route path="outlets" element={page('outlets', <OutletsPage />)} />
+        <Route
+          path="outlets/:id/rute"
+          element={page('outlets', <OutletRoute />)}
+        />
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />
         <Route path="expenses" element={page('expenses', <Expenses />)} />
         <Route path="reports" element={page('reports', <Reports />)} />

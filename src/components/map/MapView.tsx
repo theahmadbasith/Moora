@@ -11,8 +11,10 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { WifiOff } from 'lucide-react';
 import type { Point } from '@/domain/geo';
+import { useThemeHex } from '@/hooks/use-theme-color';
 import { useAppConfig } from '@/lib/app-config';
 import { cn } from '@/lib/utils';
+import { drawRoutes } from './route-layer';
 import { localize, styleUrl } from './map-style';
 import './map.css';
 
@@ -28,8 +30,14 @@ export interface MapPin {
 
 interface Props {
   pins: MapPin[];
-  /** Posisi perangkat, ditampilkan sebagai titik biru. */
-  me?: Point | null;
+  /** Posisi perangkat. Arahnya digambar sebagai panah bila diketahui. */
+  me?: (Point & { heading?: number | null }) | null;
+  /** Garis rute. Yang pertama digambar tebal, sisanya sebagai pilihan lain. */
+  routes?: Point[][];
+  /** Peta mengikuti posisi perangkat dari dekat. */
+  follow?: boolean;
+  /** Pengguna menggeser peta sendiri, jadi peta berhenti mengikuti. */
+  onDrag?: () => void;
   /** Bila diisi, peta bisa diketuk dan penanda bisa digeser. */
   onPick?: (point: Point) => void;
   onOpen?: (id: string) => void;
@@ -37,6 +45,7 @@ interface Props {
 }
 
 const INDONESIA: [number, number] = [118, -2.5];
+const FOLLOW_ZOOM = 16.5;
 const PIN_COLOR = 'hsl(var(--primary))';
 const at = (point: Point): [number, number] => [
   point.longitude,
@@ -69,15 +78,20 @@ function pinElement(pin: MapPin, label: boolean): HTMLElement {
 export default function MapView({
   pins,
   me,
+  routes,
+  follow,
   onPick,
   onOpen,
+  onDrag,
   className,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const dark = useAppConfig().theme === 'dark';
-  const handlers = useRef({ onPick, onOpen });
-  handlers.current = { onPick, onOpen };
+  const handlers = useRef({ onPick, onOpen, onDrag });
+  handlers.current = { onPick, onOpen, onDrag };
+  const meMarker = useRef<Marker | null>(null);
+  const hue = useThemeHex(true);
   const moved = useRef(false);
   const [failed, setFailed] = useState(false);
   const picking = !!onPick;
@@ -112,6 +126,7 @@ export default function MapView({
         longitude: event.lngLat.lng,
       });
     });
+    view.on('dragstart', () => handlers.current.onDrag?.());
     view.on('load', () => setFailed(false));
     view.on('error', (event) => {
       if (!view.isStyleLoaded()) {
@@ -199,11 +214,52 @@ export default function MapView({
     if (!view || !me) return;
     const element = document.createElement('div');
     element.className = 'moora-me';
-    const marker = new Marker({ element }).setLngLat(at(me)).addTo(view);
+    const marker = new Marker({ element, rotationAlignment: 'map' })
+      .setLngLat(at(me))
+      .addTo(view);
+    meMarker.current = marker;
     return () => {
       marker.remove();
+      meMarker.current = null;
     };
-  }, [me?.latitude, me?.longitude]);
+    // Penandanya dibuat sekali; posisinya digeser di bawah supaya tidak berkedip tiap detik.
+  }, [!me]);
+  useEffect(() => {
+    const marker = meMarker.current;
+    if (!marker || !me) return;
+    marker.setLngLat(at(me));
+    const heading = me.heading ?? null;
+    marker.getElement().toggleAttribute('data-arah', heading !== null);
+    if (heading !== null) marker.setRotation(heading);
+    if (follow)
+      map.current?.easeTo({ center: at(me), zoom: FOLLOW_ZOOM, duration: 700 });
+  }, [me, follow]);
+
+  const routeKey = (routes ?? [])
+    .map((line) => `${line.length}:${at(line[0])}:${at(line[line.length - 1])}`)
+    .join('|');
+  const lines = useRef(routes);
+  lines.current = routes;
+  useEffect(() => {
+    const view = map.current;
+    if (!view) return;
+    const draw = () => drawRoutes(view, lines.current ?? []);
+    if (view.isStyleLoaded()) draw();
+    // Ganti tema menghapus semua lapisan, jadi garisnya digambar ulang setelah gaya baru siap.
+    view.on('style.load', draw);
+    const [main] = lines.current ?? [];
+    if (main?.length && !follow)
+      view.fitBounds(
+        main.reduce(
+          (area, point) => area.extend(at(point)),
+          new LngLatBounds(),
+        ),
+        { padding: 56, maxZoom: 16, duration: 500 },
+      );
+    return () => {
+      view.off('style.load', draw);
+    };
+  }, [routeKey, hue, dark]);
 
   return (
     <div

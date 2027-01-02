@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ticketLines } from './kitchen';
+import { ticketLines, cookTotals, urgencyOf } from './kitchen';
 
 const line = (productId: string, quantity: number, notes = '') => ({
   productId,
@@ -39,5 +39,46 @@ describe('tiket dapur otomatis', () => {
         (l) => l.quantity,
       ),
     ).toEqual([1]);
+  });
+});
+
+describe('ringkasan masak', () => {
+  const line = (
+    transactionId: string,
+    productName: string,
+    quantity: number,
+    optionName?: string,
+  ) => ({
+    transactionId,
+    productName,
+    quantity,
+    selectedVariants: optionName ? [{ optionName }] : [],
+  });
+  it('menjumlahkan menu yang sama dari banyak pesanan', () => {
+    expect(
+      cookTotals([
+        line('a', 'Mi Goreng', 1),
+        line('b', 'Mi Goreng', 2),
+        line('b', 'Teh', 1),
+      ]),
+    ).toEqual([
+      { name: 'Mi Goreng', variant: '', quantity: 3, orders: 2 },
+      { name: 'Teh', variant: '', quantity: 1, orders: 1 },
+    ]);
+  });
+  it('memisahkan varian yang cara masaknya berbeda', () => {
+    expect(
+      cookTotals([line('a', 'Mi', 1, 'Pedas'), line('a', 'Mi', 1, 'Biasa')]),
+    ).toHaveLength(2);
+  });
+  it('menandai tiket yang terlalu lama menunggu', () => {
+    expect([0, 9, 10, 19, 20, 90].map(urgencyOf)).toEqual([
+      'baru',
+      'baru',
+      'perlu-cepat',
+      'perlu-cepat',
+      'terlambat',
+      'terlambat',
+    ]);
   });
 });

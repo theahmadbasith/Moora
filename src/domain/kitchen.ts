@@ -110,3 +110,52 @@ export function ticketLines<T extends TicketLine>(
     total[key] = Math.max(total[key] ?? 0, n);
   return { lines: fresh, printed: total, extra: !!printed };
 }
+
+interface CookLine {
+  transactionId?: string | number;
+  productName: string;
+  quantity: number;
+  selectedVariants?: { optionName: string }[] | null;
+  notes?: string | null;
+}
+export interface CookTotal {
+  name: string;
+  variant: string;
+  quantity: number;
+  orders: number;
+}
+
+/** Jumlah tiap menu dari semua pesanan yang belum selesai dimasak, supaya bisa dimasak sekaligus. */
+export function cookTotals(lines: CookLine[]): CookTotal[] {
+  const totals = new Map<string, CookTotal & { ids: Set<string> }>();
+  for (const line of lines) {
+    const variant = (line.selectedVariants ?? [])
+      .map((v) => v.optionName)
+      .join(', ');
+    const key = `${line.productName}|${variant}`;
+    const row = totals.get(key) ?? {
+      name: line.productName,
+      variant,
+      quantity: 0,
+      orders: 0,
+      ids: new Set<string>(),
+    };
+    row.quantity += line.quantity;
+    row.ids.add(String(line.transactionId));
+    totals.set(key, row);
+  }
+  return [...totals.values()]
+    .map(({ ids, ...row }) => ({ ...row, orders: ids.size }))
+    .sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name));
+}
+
+export type Urgency = 'baru' | 'perlu-cepat' | 'terlambat';
+/** Menit tunggu sebelum tiket berubah warna. */
+export const SOON_MINUTES = 10;
+export const LATE_MINUTES = 20;
+export const urgencyOf = (minutes: number): Urgency =>
+  minutes >= LATE_MINUTES
+    ? 'terlambat'
+    : minutes >= SOON_MINUTES
+      ? 'perlu-cepat'
+      : 'baru';

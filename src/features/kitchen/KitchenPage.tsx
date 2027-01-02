@@ -8,11 +8,12 @@ import { advanceOrder } from '@/data/order-service';
 import { useOutletFeatures } from '@/data/features';
 import { useOutletScope } from '@/data/scope';
 import { useOrderItems, useOrders } from '@/data/use-orders';
-import { nextStage, STAGE_LABEL } from '@/domain/kitchen';
+import { cookTotals, nextStage, STAGE_LABEL } from '@/domain/kitchen';
 import { serviceMode } from '@/domain/service-mode';
 import KitchenReceipt from '@/features/kitchen/components/KitchenReceipt';
 import type { Transaction, TransactionItemRecord } from '@/hooks/db-hooks';
 import { cn } from '@/lib/utils';
+import CookSummary from './components/CookSummary';
 import DoneList from './components/DoneList';
 import OrderCard from './components/OrderCard';
 import { stagesFor, STEP_ORDER, type Step } from './constants';
@@ -99,6 +100,15 @@ export default function KitchenPage() {
       shown.filter((o) => o.kitchenStatus === 'diantarkan' && time(o) >= today),
     [shown, today],
   );
+  const totals = useMemo(
+    () =>
+      cookTotals(
+        [...byStep.diproses, ...byStep.dimasak].flatMap(
+          (o) => byOrder.get(String(o.id)) ?? NO_ITEMS,
+        ),
+      ),
+    [byStep, byOrder],
+  );
   const active = STEP_ORDER.reduce((sum, key) => sum + byStep[key].length, 0);
 
   const advance = async (
@@ -177,17 +187,17 @@ export default function KitchenPage() {
     <div
       ref={board}
       className={cn(
-        'flex min-h-0 flex-col gap-4',
+        'flex min-h-0 flex-col gap-3',
         full ? 'h-screen bg-background p-4' : 'h-[calc(100dvh-10rem)]',
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Segmented
           label="Tampilan dapur"
           as="tab"
           value={tab}
           onChange={setTab}
-          className="max-sm:flex-1"
+          className="min-w-0 max-sm:flex-1 sm:w-80"
           fill
           options={[
             {
@@ -210,10 +220,11 @@ export default function KitchenPage() {
             value={String(outlet?.id ?? '')}
             onChange={(value) => setChosen(value)}
             options={optionsOf(kitchens)}
+            className="w-40 sm:w-56"
           />
         )}
         {loading && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground max-sm:sr-only">
             Memuat pesanan...
           </span>
         )}
@@ -221,7 +232,7 @@ export default function KitchenPage() {
           <button
             type="button"
             aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'}
-            className="ml-auto grid size-11 place-items-center rounded-xl border bg-card hover:bg-muted"
+            className="ml-auto grid size-12 shrink-0 place-items-center rounded-xl border bg-card hover:bg-muted"
             onClick={() =>
               void (
                 full
@@ -248,6 +259,7 @@ export default function KitchenPage() {
         />
       ) : (
         <>
+          <CookSummary totals={totals} />
           <div className="hidden min-h-0 flex-1 gap-3 md:grid md:grid-cols-4">
             {STEP_ORDER.map(column)}
           </div>
