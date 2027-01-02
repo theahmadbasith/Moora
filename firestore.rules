@@ -135,6 +135,56 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Harga berdasarkan waktu. Dibaca kasir untuk menghitung harga menu.
+    match /price_rules/{id} { allow read: if signedIn(); allow write: if granted(['marketing:edit']); }
+
+    // Piutang. Pembayaran yang sudah tercatat tidak bisa diubah atau dihapus kasir.
+    match /receivables/{id} {
+      allow read: if reads(['receivables:view']);
+      allow create: if edits('receivables', request.resource.data.outlet_id)
+        && request.resource.data.total is int && request.resource.data.total > 0;
+      allow update: if edits('receivables', resource.data.outlet_id) && request.resource.data.outlet_id == resource.data.outlet_id
+        && request.resource.data.total is int && request.resource.data.total > 0
+        && (isAdmin() || (!changed().hasAny(['total', 'lines', 'number', 'is_void'])
+          && request.resource.data.get('payments', []).hasAll(resource.data.get('payments', []))));
+      allow delete: if isAdmin();
+    }
+
+    // Karyawan. Gajinya di dokumen terpisah supaya pencatat absensi tidak bisa membacanya.
+    match /employees/{id} {
+      allow read: if reads(['attendance:view', 'staff:view']);
+      allow write: if isAdmin() || (isOwner() && granted(['staff:edit']));
+    }
+    match /employee_pay/{id} {
+      allow read: if isAdmin() || (isOwner() && granted(['staff:view']));
+      allow write: if isAdmin() || (isOwner() && granted(['staff:edit']));
+    }
+    match /attendances/{id} {
+      function valid() {
+        let d = request.resource.data;
+        return id == d.employee_id + '_' + d.date && d.status in ['hadir', 'izin', 'sakit', 'alpa']
+          && edits('attendance', d.outlet_id);
+      }
+      allow read: if reads(['attendance:view', 'staff:view']);
+      allow create: if valid();
+      // Jam masuk yang sudah tercatat hanya bisa dikoreksi admin.
+      allow update: if valid() && edits('attendance', resource.data.outlet_id)
+        && (isAdmin() || resource.data.get('in_at', null) == null || !changed().hasAny(['in_at', 'outlet_id']));
+      allow delete: if isAdmin();
+    }
+
+    // Mutasi mengubah stok dua outlet, jadi hanya untuk akun yang mengelola semua outlet.
+    match /stock_transfers/{id} {
+      allow read: if signedIn() && me().role in ['admin', 'owner'] && granted(['stockIn:view']);
+      allow create: if (isAdmin() || (isOwner() && granted(['stockIn:edit'])))
+        && request.resource.data.from_outlet_id != request.resource.data.to_outlet_id;
+      allow update, delete: if false;
+    }
+    match /recurring_bills/{id} {
+      allow read: if signedIn() && me().role in ['admin', 'owner'] && granted(['expenses:view']);
+      allow write: if isAdmin() || (isOwner() && granted(['expenses:edit']));
+    }
+
     match /shifts/{id} {
       allow read: if reads(['shifts:view']);
       allow create: if edits('shifts', request.resource.data.outlet_id);

@@ -24,6 +24,7 @@ import {
 } from '@/hooks/db-hooks';
 import { CART_DRAFT_KEY, usePermissions } from '@/hooks/use-permissions';
 import { useOrderItems, useOrders } from '@/data/use-orders';
+import { useTimedMenu } from '@/data/use-timed-menu';
 import { useOutletMenu } from '@/data/outlet-menu';
 import { cancelOrder, createOrder, updateOrder } from '@/data/order-service';
 import { useOutletScope } from '@/data/scope';
@@ -144,7 +145,8 @@ function useCashierState() {
   const methods = useDbQuery<PaymentMethod>('paymentMethods');
   const store = useDbQuery<StoreSettings>('storeSettings')[0];
   const vouchers = useDbQuery<Voucher>('vouchers');
-  const { menu, loading: menuLoading } = useOutletMenu(outlet);
+  const { menu: plainMenu, loading: menuLoading } = useOutletMenu(outlet);
+  const menu = useTimedMenu(plainMenu, outletId);
   const today = useMemo(() => startOfDay(new Date()), []);
   const { orders } = useOrders({ since: today, outletId: outletId || '-' });
   const bills = useMemo(

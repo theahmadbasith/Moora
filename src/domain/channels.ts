@@ -77,11 +77,19 @@ export const priceList = (
     : NORMAL_PRICES;
 
 export const menuPrice = (
-  product: { id?: string | number; price: number },
+  product: { id?: string | number; price: number; normalPrice?: number },
   list: PriceList,
 ): number =>
   list.items.get(String(product.id))?.price ||
-  markedUp(Number(product.price) || 0, list.markup);
+  // Harga berdasarkan waktu hanya untuk pembeli di outlet, bukan di aplikasi ojek.
+  markedUp(
+    Number(
+      list === NORMAL_PRICES
+        ? product.price
+        : (product.normalPrice ?? product.price),
+    ) || 0,
+    list.markup,
+  );
 export const extraPrice = (
   productId: string | number | undefined,
   extra: { groupName: string; optionName: string; price: number },

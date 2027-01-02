@@ -50,7 +50,7 @@ export interface Category {
   createdAt?: string;
   needsKitchen?: boolean;
 }
-export interface Product {
+export interface Product extends TimedPrice {
   id?: string | number;
   name: string;
   description?: string | null;
@@ -66,6 +66,11 @@ export interface Product {
   barcode?: string;
   brandId?: string | null;
   outletIds?: (string | number)[];
+}
+/** Terisi saat harga berdasarkan waktu sedang berlaku. */
+export interface TimedPrice {
+  normalPrice?: number;
+  priceRule?: string;
 }
 export interface ExpenseCategory {
   id?: string | number;
@@ -286,6 +291,12 @@ const TABLE_MAP: Record<string, string> = {
   ingredients: 'ingredients',
   ingredientMoves: 'ingredient_moves',
   recipes: 'recipes',
+  priceRules: 'price_rules',
+  stockTransfers: 'stock_transfers',
+  receivables: 'receivables',
+  employees: 'employees',
+  employeePay: 'employee_pay',
+  recurringBills: 'recurring_bills',
 };
 
 /** Data milik outlet: akun kasir hanya memuat outlet yang sedang dibuka. */
@@ -295,6 +306,8 @@ const OUTLET_TABLES = new Set([
   'stock_outs',
   'stock_opnames',
   'ingredient_moves',
+  'receivables',
+  'employees',
 ]);
 
 const tableOf = (name: string) => TABLE_MAP[name] ?? name;

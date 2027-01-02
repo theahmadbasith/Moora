@@ -11,6 +11,18 @@ export const EN: Record<string, string> = {
   'Riwayat Transaksi': 'Transaction History',
   Pelanggan: 'Customers',
   'Voucher Diskon': 'Discount Vouchers',
+  'Harga Terjadwal': 'Scheduled Prices',
+  'Harga khusus pada tanggal, hari, dan jam tertentu':
+    'Special prices on chosen dates, days, and hours',
+  'Nota belum lunas, jatuh tempo, dan pembayarannya':
+    'Unpaid notes, due dates, and payments',
+  'Absensi, gaji, dan komisi': 'Attendance, pay, and commission',
+  'Sewa, listrik, dan biaya lain yang berulang':
+    'Rent, electricity, and other repeating costs',
+  Piutang: 'Receivables',
+  Karyawan: 'Staff',
+  'Tagihan Rutin': 'Recurring Bills',
+  'Mutasi Outlet': 'Outlet Transfer',
   Inventori: 'Inventory',
   'Daftar Produk': 'Products',
   'Manajemen Stok': 'Stock Management',

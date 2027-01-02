@@ -27,6 +27,11 @@ const MASTER = [
   'ingredients',
   'recipes',
   'ingredient_moves',
+  'price_rules',
+  'receivables',
+  'employees',
+  'employee_pay',
+  'recurring_bills',
 ];
 /** Riwayat penjualan ikut dicadangkan, tetapi tidak pernah ditimpa. Akun tidak ikut karena berisi kata sandi. */
 const HISTORY = [
@@ -35,6 +40,8 @@ const HISTORY = [
   'daily_stats',
   'sales_archive',
   'shifts',
+  'stock_transfers',
+  'attendances',
 ];
 
 export async function exportAllDataToJSON(): Promise<Blob> {

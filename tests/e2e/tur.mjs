@@ -24,6 +24,7 @@ try {
         '/admin/shifts',
         '/admin/history',
         '/admin/customers',
+        '/admin/staff',
         '/admin/qris',
       ],
       { viewport: TEGAK, prefix: 'kasir-tegak' },

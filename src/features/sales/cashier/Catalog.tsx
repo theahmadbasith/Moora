@@ -32,6 +32,7 @@ const play = () => {
 const Tile = memo(function Tile({
   product,
   price,
+  before,
   category,
   left,
   qty,
@@ -39,6 +40,8 @@ const Tile = memo(function Tile({
 }: {
   product: Product;
   price: number;
+  /** Harga biasa, diisi saat harga terjadwal berlaku. */
+  before?: number;
   category?: Category;
   left: number;
   qty: number;
@@ -67,7 +70,14 @@ const Tile = memo(function Tile({
           {product.name}
         </span>
         <span className="mt-auto flex items-baseline justify-between gap-2">
-          <span className="text-sm font-bold text-primary">{rp(price)}</span>
+          <span className="min-w-0">
+            {before !== undefined && before > price && (
+              <s className="block text-xs text-muted-foreground">
+                {rp(before)}
+              </s>
+            )}
+            <span className="text-sm font-bold text-primary">{rp(price)}</span>
+          </span>
           {left !== Infinity && (
             <span
               className={cn(
@@ -278,6 +288,7 @@ export default function Catalog({
                 key={p.id}
                 product={p}
                 price={menuPrice(p, prices)}
+                before={draft.channel ? undefined : p.normalPrice}
                 category={byId.get(String(p.categoryId))}
                 left={leftOf(p.id!)}
                 qty={draft.lines

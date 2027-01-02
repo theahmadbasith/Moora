@@ -515,6 +515,120 @@ await step('voucher, pengeluaran, dan riwayat', async () => {
   await page.keyboard.press('Escape');
 });
 
+await step('harga terjadwal berlaku di kasir', async () => {
+  await go('/admin/price-rules');
+  await button('Buat harga terjadwal').click();
+  await page.getByLabel('Nama', { exact: true }).fill('Jam tenang');
+  await page.getByLabel('Besar potongan (%)').fill('50');
+  await page.getByLabel('Cari produk').fill('es teh');
+  await page.getByRole('checkbox', { name: /Es Teh/ }).click();
+  await shot('harga-terjadwal-isi');
+  await button('Simpan', dialog()).click();
+  await page.getByText('Sedang berlaku').waitFor();
+  await shot('harga-terjadwal');
+  await go('/admin/cashier');
+  const tile = page.locator('[data-product="esteh"]');
+  await tile.getByText('Rp 4.000').waitFor();
+  await tile.getByText('Rp 8.000').waitFor();
+  await shot('harga-terjadwal-kasir');
+});
+
+await step('mutasi antar outlet', async () => {
+  const stock = async (outlet) =>
+    (await row('outlet_products', `${outlet}_esteh`)).stock;
+  const before = [await stock('pusat'), await stock('gerobak')];
+  await go('/admin/inventory?tab=mutasi');
+  await button('Pindahkan stok').click();
+  await pick('Outlet asal', /Pusat/);
+  await pick('Outlet tujuan', /Gerobak/);
+  await dialog().getByRole('textbox').first().fill('es teh');
+  await dialog().getByText('Es Teh Manis').first().click();
+  await shot('mutasi-isi');
+  await button('Pindahkan', dialog()).click();
+  await until(
+    'mutasi',
+    async () =>
+      (await stock('pusat')) === before[0] - 1 &&
+      (await stock('gerobak')) === before[1] + 1,
+  );
+  await shot('mutasi');
+});
+
+await step('piutang dicicil sampai lunas', async () => {
+  await go('/admin/receivables');
+  await button('Catat piutang').click();
+  await page.getByLabel('Nama pelanggan').fill('Warung Bu Tini');
+  await page.getByLabel('Jumlah (Rp)').fill('50000');
+  await pick('Outlet', /Pusat/);
+  await shot('piutang-isi');
+  await button('Simpan', dialog()).click();
+  await button(/Warung Bu Tini/).click();
+  const pay = async (amount) => {
+    await page.getByLabel('Diterima (Rp)').fill(amount);
+    await button('Terima pembayaran').click();
+  };
+  await pay('60000');
+  await page.getByText('Jumlah bayar melebihi sisa tagihan.').waitFor();
+  await pay('20000');
+  await page.getByText('Pembayaran dicatat.').waitFor();
+  await shot('piutang-cicil');
+  await pay('30000');
+  const paid = await until('piutang', async () => {
+    const [found] = await allDocs('receivables');
+    return found?.payments?.length === 2 && found;
+  });
+  assert.equal(
+    paid.payments.reduce((n, p) => n + p.amount, 0),
+    50_000,
+  );
+  await shot('piutang-lunas');
+});
+
+await step('karyawan, absensi, dan gaji', async () => {
+  await go('/admin/staff?tab=karyawan');
+  await button('Tambah karyawan').click();
+  await page.getByLabel('Nama', { exact: true }).fill('Ani');
+  await page.getByLabel('Jabatan').fill('Barista');
+  await pick('Outlet', /Pusat/);
+  await page.getByLabel('Gaji pokok (Rp)').fill('75000');
+  await page.getByLabel('Uang makan per hari (Rp)').fill('10000');
+  await shot('karyawan-isi');
+  await button('Simpan', dialog()).click();
+  await page.getByRole('heading', { name: 'Ani' }).waitFor();
+  await page.getByRole('tab', { name: 'Absensi' }).click();
+  await button('Masuk', page.locator('#main-content')).click();
+  await page.getByText(/^Masuk \d\d/).waitFor();
+  await shot('absensi');
+  await page.getByRole('tab', { name: 'Gaji & Komisi' }).click();
+  await page.getByText('Rp 85.000').first().waitFor();
+  await shot('gaji');
+  await button('Bayar gaji').click();
+  await button('Catat pembayaran').click();
+  const spent = await until('gaji', async () =>
+    (await allDocs('expenses')).find((e) => e.id.startsWith('gaji_')),
+  );
+  assert.equal(spent.amount, 85_000);
+  await page.getByText('Sudah dibayar').waitFor();
+});
+
+await step('tagihan rutin', async () => {
+  await go('/admin/bills');
+  await button('Tambah tagihan').click();
+  await page.getByLabel('Nama tagihan').fill('Sewa ruko');
+  await page.getByLabel('Jumlah (Rp)').fill('2500000');
+  await shot('tagihan-isi');
+  await button('Simpan', dialog()).click();
+  await button('Catat bayar').click();
+  await button('Catat bayar', dialog()).click();
+  const spent = await until('tagihan', async () =>
+    (await allDocs('expenses')).find((e) => e.id.startsWith('tagihan_')),
+  );
+  assert.equal(spent.amount, 2_500_000);
+  const [bill] = await allDocs('recurring_bills');
+  assert.ok(bill.next_date > spent.date);
+  await shot('tagihan');
+});
+
 await step('tampilan struk', async () => {
   await go('/admin/settings?tab=struk');
   await page.getByRole('radio', { name: '80 mm' }).click();

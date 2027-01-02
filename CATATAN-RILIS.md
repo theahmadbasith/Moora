@@ -6,6 +6,11 @@ Setiap bagian ditampilkan di aplikasi pada Pengaturan, Tentang. Tulis untuk pemi
 
 - PIN enam angka untuk setiap kasir, diatur admin, dipakai saat masuk, buka dan tutup shift, kas kecil, dan membatalkan transaksi
 - Penjualan dari aplikasi kasir sebelumnya tampil di beranda, laporan, analisa, dan riwayat
+- Harga Terjadwal: harga khusus pada tanggal, hari, dan jam tertentu, berganti sendiri di kasir
+- Mutasi Outlet: memindahkan stok antar outlet dalam satu langkah
+- Piutang: nota belum lunas, cicilan, jatuh tempo, umur piutang, dan pengingat WhatsApp
+- Karyawan: absensi, gaji harian atau bulanan, uang makan, dan komisi penjualan
+- Tagihan Rutin: sewa, listrik, dan biaya berulang yang tercatat sendiri saat dibayar
 - Menu samping, jendela, dan isi halaman berhenti di antara status bar dan navbar perangkat
 - Ikon transaksi bertulisan Rp
 - Semua warna di aplikasi mengikuti tema toko yang dipilih

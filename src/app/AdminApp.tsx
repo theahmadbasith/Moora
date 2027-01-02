@@ -31,6 +31,10 @@ const Shifts = lazy(() => import('@/features/sales/Shifts'));
 const AccountsPage = lazy(() => import('@/features/outlets/AccountsPage'));
 const Vouchers = lazy(() => import('@/features/sales/vouchers/Vouchers'));
 const BarcodePrint = lazy(() => import('@/features/inventory/BarcodePrint'));
+const RecurringBills = lazy(() => import('@/features/finance/RecurringBills'));
+const PriceRules = lazy(() => import('@/features/price-rules/PriceRules'));
+const Receivables = lazy(() => import('@/features/receivables/Receivables'));
+const StaffPage = lazy(() => import('@/features/staff/StaffPage'));
 const Expenses = lazy(() => import('@/features/finance/Expenses'));
 const KitchenPage = lazy(() => import('@/features/kitchen/KitchenPage'));
 const QrisDinamisMenu = lazy(() => import('@/features/sales/QrisDinamisMenu'));
@@ -156,6 +160,16 @@ export default function AdminApp() {
           element={page('outlets', <OutletRoute />)}
         />
         <Route path="accounts" element={page('accounts', <AccountsPage />)} />
+        <Route path="bills" element={page('expenses', <RecurringBills />)} />
+        <Route path="price-rules" element={page('marketing', <PriceRules />)} />
+        <Route
+          path="receivables"
+          element={page('receivables', <Receivables />)}
+        />
+        <Route
+          path="staff"
+          element={page(['attendance', 'staff'], <StaffPage />)}
+        />
         <Route path="expenses" element={page('expenses', <Expenses />)} />
         <Route path="reports" element={page('reports', <Reports />)} />
         <Route

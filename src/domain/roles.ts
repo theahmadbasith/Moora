@@ -25,6 +25,9 @@ const MODULES = [
   'outlets',
   'accounts',
   'shifts',
+  'receivables',
+  'attendance',
+  'staff',
 ] as const;
 export type Module = (typeof MODULES)[number];
 
@@ -106,6 +109,14 @@ export const FEATURES: Record<'owner' | 'kasir', Feature[]> = {
       'view',
     ),
     feature(
+      'receivables',
+      'Piutang',
+      'Nota belum lunas dan pembayarannya',
+      ['receivables'],
+      BOTH,
+      'view',
+    ),
+    feature(
       'marketing',
       'Voucher diskon',
       'Atur diskon',
@@ -154,6 +165,22 @@ export const FEATURES: Record<'owner' | 'kasir', Feature[]> = {
       'view',
     ),
     feature('accounts', 'Akun', 'Daftar akun', ['accounts'], ['view'], 'view'),
+    feature(
+      'attendance',
+      'Absensi karyawan',
+      'Kehadiran semua outlet',
+      ['attendance'],
+      BOTH,
+      'view',
+    ),
+    feature(
+      'staff',
+      'Karyawan & gaji',
+      'Data karyawan, gaji, dan komisi',
+      ['staff'],
+      BOTH,
+      'view',
+    ),
     feature(
       'expenses',
       'Pengeluaran',
@@ -225,6 +252,22 @@ export const FEATURES: Record<'owner' | 'kasir', Feature[]> = {
       'Pelanggan',
       'Riwayat belanja pelanggan',
       ['customers'],
+      BOTH,
+      'edit',
+    ),
+    feature(
+      'receivables',
+      'Piutang',
+      'Nota belum lunas outlet ini',
+      ['receivables'],
+      BOTH,
+      null,
+    ),
+    feature(
+      'attendance',
+      'Absensi karyawan',
+      'Mencatat masuk dan pulang',
+      ['attendance'],
       BOTH,
       'edit',
     ),
@@ -403,6 +446,8 @@ const HOMES: [Module, string][] = [
   ['expenses', '/admin/expenses'],
   ['shifts', '/admin/shifts'],
   ['customers', '/admin/customers'],
+  ['receivables', '/admin/receivables'],
+  ['attendance', '/admin/staff'],
 ];
 
 export function homePath(who: Who): string {
