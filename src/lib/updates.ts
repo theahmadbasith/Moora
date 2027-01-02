@@ -163,7 +163,7 @@ async function installAndroid(file: { url: string; sha256: string }) {
   };
   set({ step: 'mengunduh', percent: 0, error: '' });
   await callNative('update.install', file, 0);
-  set({ step: 'memasang' });
+  set({ step: 'memasang', percent: 100 });
 }
 
 async function installWindows(file: { url: string; sha256: string }) {

@@ -177,7 +177,7 @@ async function drawer({ page, errors }) {
     };
     requestAnimationFrame(look);
   });
-  await page.getByRole('button', { name: /menu/i }).first().click();
+  await page.getByRole('button', { name: 'Buka atau tutup menu' }).click();
   await page.waitForTimeout(950);
   const frames = await page.evaluate(() => window.__laci);
   const last = frames.at(-1);
@@ -216,7 +216,7 @@ async function modals(prefix, viewport, dark) {
     await close(session);
     // Laci dibuka tutup cepat berkali-kali seperti jari yang tidak sabar.
     for (let i = 0; i < 4; i++) {
-      await page.getByRole('button', { name: /menu/i }).first().click();
+      await page.getByRole('button', { name: 'Buka atau tutup menu' }).click();
       await page.waitForTimeout(90);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(90);

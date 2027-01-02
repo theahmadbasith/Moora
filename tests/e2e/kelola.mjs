@@ -207,20 +207,22 @@ await step('analisa laporan', async () => {
   await fits();
   const tab = (name) => page.getByRole('tab', { name }).click();
   await tab('Waktu ramai');
-  await page.getByText('Waktu teramai tiap menu').waitFor();
+  await page
+    .getByRole('heading', { name: 'Waktu teramai tiap menu' })
+    .waitFor();
   await page
     .getByRole('group', { name: 'Yang dihitung' })
     .getByRole('button', { name: 'Porsi' })
     .click();
-  await page.getByText('Porsi terjual per jam').waitFor();
+  await page.getByRole('heading', { name: 'Porsi terjual per jam' }).waitFor();
   await shot('analisa-waktu');
   await fits();
   await tab('Outlet');
-  await page.getByText('Kinerja tiap outlet').waitFor();
+  await page.getByRole('heading', { name: 'Kinerja tiap outlet' }).waitFor();
   await shot('analisa-outlet');
   await fits();
   await tab('Perputaran stok');
-  await page.getByText('Perputaran tiap barang').waitFor();
+  await page.getByRole('heading', { name: 'Perputaran tiap barang' }).waitFor();
   await shot('analisa-stok');
   await fits();
   await tab('Kasir');
