@@ -520,7 +520,7 @@ await step('harga terjadwal berlaku di kasir', async () => {
   await button('Buat harga terjadwal').click();
   await page.getByLabel('Nama', { exact: true }).fill('Jam tenang');
   await page.getByLabel('Besar potongan (%)').fill('50');
-  await page.getByLabel('Cari produk').fill('es teh');
+  await dialog().getByRole('textbox', { name: 'Cari produk' }).fill('es teh');
   await page.getByRole('checkbox', { name: /Es Teh/ }).click();
   await shot('harga-terjadwal-isi');
   await button('Simpan', dialog()).click();

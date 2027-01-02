@@ -40,7 +40,7 @@ export default function ProductPicker({
       )}
       <div
         role="group"
-        aria-label={label}
+        aria-label="Pilihan"
         className="max-h-64 divide-y overflow-y-auto overscroll-contain"
       >
         {list.map((choice) => {
