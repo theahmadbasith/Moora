@@ -3,6 +3,7 @@ package com.moora.pos
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,10 +16,14 @@ import android.content.pm.ShortcutManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Base64
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Isi widget disimpan di perangkat oleh halaman Pengaturan. Widget tidak pernah menghubungi server sendiri:
@@ -28,8 +33,9 @@ object WidgetStore {
   private const val FILE = "moora_widget"
   private const val MAX_ITEMS = 8
 
-  class Item(val label: String, val url: String, val icon: Bitmap?)
-  class Look(val background: Int, val chip: Int, val text: Int, val soft: Int)
+  /** `drawing` dipakai pilihan bawaan, `icon` dikirim halaman Pengaturan. */
+  class Item(val label: String, val url: String, val icon: Bitmap?, val drawing: Int = 0)
+  class Look(val background: Int, val chip: Int, val icon: Int, val text: Int, val soft: Int)
 
   private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -37,6 +43,7 @@ object WidgetStore {
     prefs(context).edit().putString("config", config.toString()).apply()
     updateAll(context)
     updateShortcuts(context)
+    WidgetPreviews.publish(context)
   }
 
   fun saveSales(context: Context, sales: JSONObject) {
@@ -56,11 +63,21 @@ object WidgetStore {
   private fun read(context: Context, key: String): JSONObject =
     runCatching { JSONObject(prefs(context).getString(key, "{}") ?: "{}") }.getOrDefault(JSONObject())
 
+  /** Halaman Pengaturan sudah pernah mengirim pilihannya. */
+  fun ready(context: Context): Boolean = prefs(context).contains("config")
   fun sales(context: Context): JSONObject = read(context, "sales")
   fun showsSales(context: Context): Boolean = read(context, "config").optBoolean("showSales")
 
+  /** Sebelum aplikasi dibuka pertama kali, widget tetap berisi menu umum, bukan kotak kosong. */
+  private fun standard(context: Context) = listOf(
+    Item(context.getString(R.string.moora_widget_kasir), "/admin/cashier", null, R.drawable.moora_widget_kasir),
+    Item(context.getString(R.string.moora_widget_pesanan), "/admin/orders", null, R.drawable.moora_widget_pesanan),
+    Item(context.getString(R.string.moora_widget_riwayat), "/admin/history", null, R.drawable.moora_widget_riwayat),
+    Item(context.getString(R.string.moora_widget_laporan), "/admin/reports", null, R.drawable.moora_widget_laporan),
+  )
+
   fun items(context: Context): List<Item> {
-    val list = read(context, "config").optJSONArray("items") ?: JSONArray()
+    val list = read(context, "config").optJSONArray("items") ?: return standard(context)
     return (0 until minOf(list.length(), MAX_ITEMS)).mapNotNull { index ->
       val item = list.optJSONObject(index) ?: return@mapNotNull null
       val url = item.optString("url")
@@ -78,7 +95,7 @@ object WidgetStore {
   fun look(context: Context): Look {
     val colors = read(context, "config").optJSONObject("colors") ?: JSONObject()
     fun color(name: String, fallback: String) = runCatching { Color.parseColor(colors.optString(name, fallback)) }.getOrDefault(Color.parseColor(fallback))
-    return Look(color("background", "#FFFFFF"), color("chip", "#E8EFFB"), color("text", "#0F172A"), color("soft", "#64748B"))
+    return Look(color("background", "#173778"), color("chip", "#254D9D"), color("icon", "#FFFFFF"), color("text", "#FFFFFF"), color("soft", "#E5EAF5"))
   }
 
   fun open(context: Context, url: String, code: Int): PendingIntent {
@@ -136,64 +153,176 @@ object WidgetStore {
   }
 }
 
-/** Kisi menu cepat. Barisnya menyesuaikan tinggi widget yang ditarik pengguna. */
-class ShortcutWidget : AppWidgetProvider() {
-  private companion object {
-    val CELLS = intArrayOf(R.id.cell_0, R.id.cell_1, R.id.cell_2, R.id.cell_3, R.id.cell_4, R.id.cell_5, R.id.cell_6, R.id.cell_7)
-    val CHIPS = intArrayOf(R.id.chip_0, R.id.chip_1, R.id.chip_2, R.id.chip_3, R.id.chip_4, R.id.chip_5, R.id.chip_6, R.id.chip_7)
-    val ICONS = intArrayOf(R.id.icon_0, R.id.icon_1, R.id.icon_2, R.id.icon_3, R.id.icon_4, R.id.icon_5, R.id.icon_6, R.id.icon_7)
-    val LABELS = intArrayOf(R.id.label_0, R.id.label_1, R.id.label_2, R.id.label_3, R.id.label_4, R.id.label_5, R.id.label_6, R.id.label_7)
-    const val TWO_ROWS_DP = 130
+/** Menggambar widget untuk setiap ukuran yang dipakai peluncur, termasuk saat layar diputar. */
+private fun show(context: Context, manager: AppWidgetManager, id: Int, draw: (Float, Float) -> RemoteViews) {
+  val options = manager.getAppWidgetOptions(id)
+  fun size(key: String, fallback: Int) = options.getInt(key, 0).let { if (it > 0) it else fallback }.toFloat()
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    @Suppress("DEPRECATION")
+    val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty().distinct().take(8)
+    if (sizes.isNotEmpty()) return manager.updateAppWidget(id, RemoteViews(sizes.associateWith { draw(it.width, it.height) }))
   }
+  val info = manager.getAppWidgetInfo(id)
+  val density = context.resources.displayMetrics.density
+  val wide = ((info?.minWidth ?: 0) / density).toInt().coerceAtLeast(110)
+  val tall = ((info?.minHeight ?: 0) / density).toInt().coerceAtLeast(56)
+  val upright = draw(size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wide), size(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, tall))
+  val sideways = draw(size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wide), size(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, tall))
+  manager.updateAppWidget(id, RemoteViews(sideways, upright))
+}
 
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { draw(context, manager, it) }
-  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw(context, manager, id)
+/** Kisi menu cepat. Jumlah kolom, baris, dan besar ikonnya mengikuti ukuran yang ditarik pengguna. */
+class ShortcutWidget : AppWidgetProvider() {
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+    ids.forEach { id -> show(context, manager, id) { w, h -> views(context, w, h) } }
 
-  private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
-    val views = RemoteViews(context.packageName, R.layout.moora_widget_menu)
-    val look = WidgetStore.look(context)
-    val items = WidgetStore.items(context)
-    val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-    val shown = if (height in 1 until TWO_ROWS_DP) items.take(4) else items
-    views.setInt(R.id.background, "setColorFilter", look.background)
-    views.setViewVisibility(R.id.empty, if (items.isEmpty()) View.VISIBLE else View.GONE)
-    views.setViewVisibility(R.id.row_0, if (items.isEmpty()) View.GONE else View.VISIBLE)
-    views.setViewVisibility(R.id.row_1, if (shown.size > 4) View.VISIBLE else View.GONE)
-    views.setTextColor(R.id.empty, look.soft)
-    views.setOnClickPendingIntent(R.id.empty, WidgetStore.open(context, "/admin", 7000))
-    for (index in CELLS.indices) {
-      val item = shown.getOrNull(index)
-      // Sel kosong tetap memakan tempat supaya ikon di baris yang sama tidak melebar.
-      views.setViewVisibility(CELLS[index], if (item == null) View.INVISIBLE else View.VISIBLE)
-      if (item == null) continue
-      views.setInt(CHIPS[index], "setColorFilter", look.chip)
-      if (item.icon != null) views.setImageViewBitmap(ICONS[index], item.icon)
-      views.setTextViewText(LABELS[index], item.label)
-      views.setTextColor(LABELS[index], look.text)
-      views.setContentDescription(CELLS[index], item.label)
-      views.setOnClickPendingIntent(CELLS[index], WidgetStore.open(context, item.url, 7100 + index))
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+    onUpdate(context, manager, intArrayOf(id))
+
+  companion object {
+    private const val PADDING_DP = 16f
+    /** Ruang terkecil untuk satu ikon yang masih nyaman ditekan. */
+    private const val CELL_DP = 48f
+
+    /** Jumlah kolom yang membuat tiap ikon mendapat ruang paling lega. */
+    fun columns(width: Float, height: Float, count: Int): Int {
+      val maxColumns = (width / CELL_DP).toInt().coerceIn(1, count)
+      return (1..maxColumns).maxByOrNull { columns ->
+        val rows = (count + columns - 1) / columns
+        // Label butuh ruang ke bawah, jadi tinggi dihitung sedikit lebih kecil.
+        minOf(width / columns, height / rows * 0.85f)
+      } ?: 1
     }
-    manager.updateAppWidget(id, views)
+
+    fun views(context: Context, width: Float, height: Float): RemoteViews {
+      val views = RemoteViews(context.packageName, R.layout.moora_widget_menu)
+      val look = WidgetStore.look(context)
+      val all = WidgetStore.items(context)
+      views.setInt(R.id.background, "setColorFilter", look.background)
+      views.setTextColor(R.id.empty, look.soft)
+      views.setViewVisibility(R.id.empty, if (all.isEmpty()) View.VISIBLE else View.GONE)
+      views.setOnClickPendingIntent(R.id.empty, WidgetStore.open(context, "/admin/settings?tab=widget", 7000))
+      views.removeAllViews(R.id.rows)
+      if (all.isEmpty()) return views
+
+      val roomWide = (width - PADDING_DP).coerceAtLeast(CELL_DP)
+      val roomTall = (height - PADDING_DP).coerceAtLeast(CELL_DP)
+      val fits = (roomWide / CELL_DP).toInt().coerceAtLeast(1) * (roomTall / CELL_DP).toInt().coerceAtLeast(1)
+      val items = all.take(fits)
+      val columns = columns(roomWide, roomTall, items.size)
+      val rows = items.chunked(columns)
+      val cellWide = roomWide / columns
+      val cellTall = roomTall / rows.size
+      val layout = when {
+        cellWide >= 92 && cellTall >= 100 -> R.layout.moora_widget_cell_large
+        cellWide >= 58 && cellTall >= 66 -> R.layout.moora_widget_cell_normal
+        else -> R.layout.moora_widget_cell_small
+      }
+      rows.forEachIndexed { line, part ->
+        val row = RemoteViews(context.packageName, R.layout.moora_widget_row)
+        part.forEachIndexed { index, item -> row.addView(R.id.row, cell(context, layout, item, look, 7100 + line * columns + index)) }
+        // Baris terakhir yang tidak penuh tetap sejajar dengan baris di atasnya.
+        repeat(columns - part.size) { row.addView(R.id.row, RemoteViews(context.packageName, R.layout.moora_widget_blank)) }
+        views.addView(R.id.rows, row)
+      }
+      return views
+    }
+
+    private fun cell(context: Context, layout: Int, item: WidgetStore.Item, look: WidgetStore.Look, code: Int): RemoteViews {
+      val views = RemoteViews(context.packageName, layout)
+      views.setInt(R.id.chip, "setColorFilter", look.chip)
+      if (item.icon != null) views.setImageViewBitmap(R.id.icon, item.icon)
+      else if (item.drawing != 0) {
+        views.setImageViewResource(R.id.icon, item.drawing)
+        views.setInt(R.id.icon, "setColorFilter", look.icon)
+      }
+      if (layout != R.layout.moora_widget_cell_small) {
+        views.setTextViewText(R.id.label, item.label)
+        views.setTextColor(R.id.label, look.text)
+      }
+      views.setContentDescription(R.id.cell, item.label)
+      views.setOnClickPendingIntent(R.id.cell, WidgetStore.open(context, item.url, code))
+      return views
+    }
   }
 }
 
-/** Penjualan hari ini menurut aplikasi terakhir kali dibuka. Jam pembaruannya selalu ditulis supaya tidak menyesatkan. */
+/**
+ * Penjualan hari ini menurut aplikasi terakhir kali dibuka. Jam pembaruannya selalu ditulis, dan angka kemarin
+ * tidak pernah tampil sebagai angka hari ini.
+ */
 class SalesWidget : AppWidgetProvider() {
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { id ->
-    val views = RemoteViews(context.packageName, R.layout.moora_widget_sales)
-    val look = WidgetStore.look(context)
-    val sales = WidgetStore.sales(context)
-    val visible = WidgetStore.showsSales(context) && sales.has("total")
-    views.setInt(R.id.background, "setColorFilter", look.background)
-    views.setTextViewText(R.id.title, if (visible) sales.optString("title", "Penjualan hari ini") else "Penjualan hari ini")
-    views.setTextViewText(R.id.total, if (visible) sales.optString("total") else "Disembunyikan")
-    views.setTextViewText(R.id.note, if (visible) sales.optString("note") else "Nyalakan di Pengaturan, Widget")
-    views.setTextViewText(R.id.updated, if (visible) sales.optString("updated") else "")
-    views.setTextColor(R.id.title, look.soft)
-    views.setTextColor(R.id.total, look.text)
-    views.setTextColor(R.id.note, look.soft)
-    views.setTextColor(R.id.updated, look.soft)
-    views.setOnClickPendingIntent(R.id.root, WidgetStore.open(context, if (visible) "/admin/reports" else "/admin/settings?tab=widget", 7200))
-    manager.updateAppWidget(id, views)
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+    ids.forEach { id -> show(context, manager, id) { w, h -> views(context, w, h) } }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+    onUpdate(context, manager, intArrayOf(id))
+
+  companion object {
+    private fun today(): String =
+      SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("Asia/Jakarta") }.format(Date())
+
+    fun views(context: Context, width: Float, height: Float): RemoteViews {
+      val views = RemoteViews(context.packageName, R.layout.moora_widget_sales)
+      val sales = WidgetStore.sales(context)
+      val known = sales.has("total")
+      val visible = known && WidgetStore.showsSales(context)
+      val fresh = visible && sales.optString("day") == today()
+      val title = if (visible) sales.optString("title") else context.getString(R.string.moora_widget_sales)
+      val total = when {
+        fresh -> sales.optString("total")
+        visible || !WidgetStore.ready(context) -> context.getString(R.string.moora_widget_open)
+        else -> context.getString(R.string.moora_widget_hidden)
+      }
+      val note = when {
+        fresh -> sales.optString("note")
+        visible -> context.getString(R.string.moora_widget_stale)
+        !WidgetStore.ready(context) -> context.getString(R.string.moora_widget_open_note)
+        else -> context.getString(R.string.moora_widget_hidden_note)
+      }
+      views.setTextViewText(R.id.title, title)
+      views.setTextViewText(R.id.total, total)
+      views.setTextViewText(R.id.note, note)
+      views.setTextViewText(R.id.updated, sales.optString("updated"))
+      views.setTextViewText(R.id.count, sales.optString("count"))
+      views.setTextViewText(R.id.average, sales.optString("average"))
+      paint(context, views)
+      // Yang paling penting tetap muat di ukuran terkecil: judul dan totalnya.
+      val stats = fresh && height >= 150 && width >= 170
+      fun shown(id: Int, on: Boolean) = views.setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
+      shown(R.id.title, height >= 64)
+      shown(R.id.note, height >= 92 && !stats)
+      shown(R.id.stats, stats)
+      shown(R.id.updated, fresh && height >= 112)
+      val side = (if (height < 92 || width < 140) 10 else if (height >= 150 && width >= 220) 18 else 14) * context.resources.displayMetrics.density
+      views.setViewPadding(R.id.content, side.toInt(), (side * 0.7f).toInt(), side.toInt(), (side * 0.7f).toInt())
+      val page = if (visible) "/admin/reports" else if (WidgetStore.ready(context)) "/admin/settings?tab=widget" else "/admin"
+      views.setOnClickPendingIntent(R.id.root, WidgetStore.open(context, page, 7200))
+      return views
+    }
+
+    fun paint(context: Context, views: RemoteViews) {
+      val look = WidgetStore.look(context)
+      views.setInt(R.id.background, "setColorFilter", look.background)
+      for (id in intArrayOf(R.id.total, R.id.count, R.id.average)) views.setTextColor(id, look.text)
+      for (id in intArrayOf(R.id.title, R.id.note, R.id.updated, R.id.count_label, R.id.average_label)) views.setTextColor(id, look.soft)
+    }
+  }
+}
+
+/** Android 15 ke atas: pratinjau di daftar widget memakai menu dan warna toko yang sebenarnya. */
+object WidgetPreviews {
+  fun publish(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+    // Android membatasi seberapa sering pratinjau boleh diganti; yang lama tetap dipakai bila ditolak.
+    runCatching {
+      val manager = AppWidgetManager.getInstance(context) ?: return
+      val home = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+      if (WidgetStore.items(context).isNotEmpty())
+        manager.setWidgetPreview(ComponentName(context, ShortcutWidget::class.java), home, ShortcutWidget.views(context, 320f, 180f))
+      // Selalu angka contoh: daftar widget bisa dilihat siapa pun.
+      val sample = RemoteViews(context.packageName, R.layout.moora_widget_sales_preview).also { SalesWidget.paint(context, it) }
+      manager.setWidgetPreview(ComponentName(context, SalesWidget::class.java), home, sample)
+    }
   }
 }

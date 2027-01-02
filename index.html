@@ -42,15 +42,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="application-name" content="Moora POS" />
   <meta name="msapplication-TileColor" content="#1668DC" />
-  <!-- Layar pembuka hanya untuk aplikasi Android dan Windows. Di web halamannya langsung tampil. -->
+  <!-- Layar pembuka ini untuk aplikasi Windows. Android menggambarnya sendiri (SplashView.kt), dan di web halamannya langsung tampil. -->
   <style>
     html, body { margin: 0; background: #f6faff; }
     html.dark, html.dark body { background: #0b1424; }
-    #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: #1668dc; transition: opacity .25s; }
+    #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: #2355b8; transition: opacity .22s; }
     #boot.tutup { opacity: 0; pointer-events: none; }
-    /* Lebar ini sama dengan huruf m di splash Android (drawable-xxxhdpi/moora_splash.png), jadi sambungannya tidak terlihat. */
-    #boot img { width: 400px; max-width: none; height: auto; }
-    #boot i { position: absolute; top: calc(50% + 116px); width: 26px; height: 26px; border: 3px solid rgb(255 255 255 / .3); border-top-color: #fff; border-radius: 50%; opacity: 0; animation: putar .8s linear infinite, muncul .3s 3.2s forwards; }
+    #boot img { width: 210px; height: auto; }
+    #boot i { position: absolute; top: calc(50% + 61px); width: 22px; height: 22px; box-sizing: border-box; border: 2.5px solid rgb(255 255 255 / .3); border-top-color: #fff; border-radius: 50%; opacity: 0; animation: putar .9s linear infinite, muncul .3s 3.5s forwards; }
     @keyframes putar { to { transform: rotate(360deg); } }
     @keyframes muncul { to { opacity: 1; } }
   </style>
@@ -64,7 +63,7 @@
       var config = JSON.parse(localStorage.getItem('moora-config') || '{}');
       var theme = config.theme || localStorage.getItem('moora-theme');
       document.documentElement.classList.toggle('dark', theme === 'dark');
-      var warna = JSON.parse(localStorage.getItem('moora-tema') || '{}')[theme === 'dark' ? 'dark' : 'light'] || {};
+      var tema = JSON.parse(localStorage.getItem('moora-tema') || '{}'), warna = tema[theme === 'dark' ? 'dark' : 'light'] || {};
       for (var nama in warna) document.documentElement.style.setProperty(nama, warna[nama]);
       document.documentElement.lang = config.language === 'en' ? 'en' : 'id';
     } catch (e) {}
@@ -89,11 +88,16 @@
   <noscript>Aktifkan JavaScript untuk memakai Moora POS.</noscript>
   <script>
     if ('__TAURI_INTERNALS__' in window) (function () {
-      var boot = document.createElement('div'), image = new Image(), native = window.MooraNative;
+      if (window.MooraNative) return window.MooraNative.playSplash();
+      // Warna tema terakhir disimpan di perangkat, jadi tidak menunggu server.
+      var color = '#2355b8';
+      try { color = JSON.parse(localStorage.getItem('moora-tema') || '{}').splash || color; } catch (e) {}
+      var boot = document.createElement('div'), image = new Image();
       boot.id = 'boot';
+      boot.style.background = color;
       image.alt = 'Moora POS';
-      // Splash Android ditutup setelah huruf m di animasi muncul penuh, tepat di tempat yang sama.
-      image.onload = image.onerror = function () { setTimeout(function () { if (native) native.hideSplash(); }, 800); };
+      // Jendela Windows dibuka tersembunyi, lalu ditampilkan setelah warnanya siap supaya tidak berkedip putih.
+      image.onload = image.onerror = function () { window.__TAURI_INTERNALS__.invoke('paint_window', { color: color }).catch(function () {}); };
       image.src = '/splash.svg';
       boot.append(image, document.createElement('i'));
       document.body.append(boot);

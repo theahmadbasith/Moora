@@ -1,16 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="moora_background">#F6FAFF</color>
-    <color name="moora_splash_background">#1668DC</color>
-    <style name="Theme.Moora.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/moora_splash_background</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/moora_splash</item>
-        <item name="postSplashScreenTheme">@style/Theme.Moora</item>
-    </style>
+
+    <!-- Latar layar pembuka tiap tema. Sama dengan warna utama di src/domain/theme.ts, diperiksa di splash.test.ts. -->
+    <color name="moora_splash_217">#2355B8</color>
+    <color name="moora_splash_25">#C74C0A</color>
+    <color name="moora_splash_142">#15843E</color>
+    <color name="moora_splash_262">#6C29E0</color>
+    <color name="moora_splash_0">#D52020</color>
+    <color name="moora_splash_330">#C4216B</color>
+    <color name="moora_splash_172">#0F756D</color>
+    <color name="moora_splash_45">#A26107</color>
+
     <style name="Theme.Moora" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/moora_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- Android 11 ke bawah tidak bisa mengganti warna jendela awal, jadi jendela itu dilewati dan SplashView langsung tampil. -->
+    <style name="Theme.Moora.Launch">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+    <style name="Theme.Moora.Launch.H217" />
+    <style name="Theme.Moora.Launch.H25" />
+    <style name="Theme.Moora.Launch.H142" />
+    <style name="Theme.Moora.Launch.H262" />
+    <style name="Theme.Moora.Launch.H0" />
+    <style name="Theme.Moora.Launch.H330" />
+    <style name="Theme.Moora.Launch.H172" />
+    <style name="Theme.Moora.Launch.H45" />
 </resources>

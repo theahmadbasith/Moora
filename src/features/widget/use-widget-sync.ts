@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useNavGroups } from '@/app/layout/nav';
 import { useOutletFeatures } from '@/data/features';
+import { jakartaDate } from '@/domain/dates';
 import { salesToday } from '@/domain/widget';
 import { useThemeHue } from '@/hooks/use-theme-color';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -74,8 +75,11 @@ export function useWidgetSync(orders: Orders): void {
           ? {
               title: outlet ? `Penjualan ${outlet}` : 'Penjualan hari ini',
               total: rp(sold.total),
-              note: `${sold.count} transaksi lunas hari ini`,
+              note: `${sold.count} transaksi lunas`,
               updated: `Diperbarui pukul ${time}`,
+              day: jakartaDate(),
+              count: sold.count.toLocaleString('id-ID'),
+              average: rp(sold.count ? Math.round(sold.total / sold.count) : 0),
             }
           : {},
       ).catch(warn);

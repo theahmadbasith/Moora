@@ -61,7 +61,8 @@ const SHORT: Record<string, string> = {
 export const shortLabel = (item: Pick<NavItem, 'path' | 'label'>): string =>
   SHORT[item.path] ?? item.label;
 
-const ICON_PX = 72;
+/** Cukup tajam untuk ikon besar saat widget ditarik lebar. */
+const ICON_PX = 108;
 
 /** Ikon menu digambar menjadi PNG karena widget Android tidak bisa menampilkan SVG dari halaman. */
 async function iconPng(icon: NavItem['icon'], color: string): Promise<string> {
@@ -81,9 +82,10 @@ async function iconPng(icon: NavItem['icon'], color: string): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-const argb = ({ background, chip, text, soft }: WidgetColors) => ({
+const argb = ({ background, chip, icon, text, soft }: WidgetColors) => ({
   background,
   chip,
+  icon,
   text,
   soft,
 });
@@ -118,6 +120,10 @@ export interface WidgetSales {
   total: string;
   note: string;
   updated: string;
+  /** Tanggal angkanya, supaya penjualan kemarin tidak tampil sebagai hari ini. */
+  day: string;
+  count: string;
+  average: string;
 }
 export const sendWidgetSales = async (
   sales: WidgetSales | Record<string, never>,

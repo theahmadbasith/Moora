@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import {
   DEFAULT_HUE,
   primaryHex,
+  splashHex,
   themeOf,
   themeVariables,
 } from '@/domain/theme';
@@ -24,16 +25,21 @@ function saved(): string {
 }
 let hue = saved();
 
+// Perangkat yang sudah menyimpan temanya sebelum versi ini ikut mendapat layar pembuka berwarna sama.
+if (globalThis.localStorage?.getItem(KEY)) window.MooraNative?.setSplash?.(hue);
+
 /** Warna tema yang sedang dipakai, untuk kode di luar komponen seperti kertas laporan. */
 export const currentHue = (): string => hue;
 
 /** Menyimpan warna tema di perangkat ini dan langsung memakainya. */
 export function rememberHue(next: string) {
   const known = themeOf(next).hue;
+  window.MooraNative?.setSplash?.(known);
   localStorage.setItem(
     KEY,
     JSON.stringify({
       hue: known,
+      splash: splashHex(known),
       light: themeVariables(known, false),
       dark: themeVariables(known, true),
     }),

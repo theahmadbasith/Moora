@@ -165,17 +165,17 @@ manifest = manifest.replace(
   /android:theme="@style\/Theme\.moora_pos"/,
   'android:theme="@style/Theme.Moora"',
 );
-if (!manifest.includes('Theme.Moora.Splash')) {
+if (!manifest.includes('Theme.Moora.Launch')) {
   manifest = manifest.replace(
     'android:name=".MainActivity"',
     `android:name=".MainActivity"
-            android:theme="@style/Theme.Moora.Splash"
+            android:theme="@style/Theme.Moora.Launch"
             android:windowSoftInputMode="adjustResize"`,
   );
 }
 if (
   !manifest.includes('"@style/Theme.Moora"') ||
-  !manifest.includes('Theme.Moora.Splash')
+  !manifest.includes('Theme.Moora.Launch')
 )
   fail('tema aplikasi tidak bisa dipasang di AndroidManifest.xml.');
 writeFileSync(manifestPath, manifest);
@@ -219,12 +219,6 @@ if (!gradle.includes('moora-native')) {
             // Tanpa kunci rilis, APK ditandatangani kunci debug agar tetap bisa dipasang untuk uji coba.
             signingConfig = signingConfigs.getByName(if (System.getenv("MOORA_KEYSTORE_FILE") != null) "moora" else "debug")`,
     );
-}
-if (!gradle.includes('core-splashscreen')) {
-  gradle = gradle.replace(
-    '// moora-native',
-    '// moora-native\n    implementation("androidx.core:core-splashscreen:1.2.0")',
-  );
 }
 writeFileSync(gradlePath, gradle);
 console.log(

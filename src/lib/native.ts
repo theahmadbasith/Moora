@@ -86,9 +86,16 @@ export function initNativeShell(onBack: () => boolean) {
 
 /** Warna ikon status bar dan navbar mengikuti tema aplikasi. */
 export function applyNativeTheme(dark: boolean) {
-  // Layar pembuka berlatar biru, jadi ikon bilah sistem tetap terang sampai ditutup.
-  const booting = !!document.getElementById('boot');
-  android()?.setSystemBars?.(JSON.stringify({ dark: dark || booting }));
+  android()?.setSystemBars?.(JSON.stringify({ dark }));
+  if (!document.getElementById('boot')) windowBackground(dark);
+}
+
+/** Warna jendela Windows yang terlihat sesaat ketika ukurannya ditarik. */
+export function windowBackground(dark: boolean) {
+  if (isAndroid()) return;
+  void window.__TAURI_INTERNALS__
+    ?.invoke('paint_window', { color: dark ? '#0b1424' : '#f6faff' })
+    .catch(() => undefined);
 }
 
 // ---- Haptics ----

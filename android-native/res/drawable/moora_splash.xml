@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Huruf m di layar pembuka. Ukuran dan letaknya harus sama dengan gambar pertama SplashView. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="0.188235"
+        android:scaleY="0.188235"
+        android:translateX="105.0353"
+        android:translateY="109.6471">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M37 135C37 80 81 35 138 35C165 35 189 43 207 57C225 43 249 35 276 35C333 35 377 80 377 135V291C377 313 360 330 338 330C316 330 299 313 299 291V140C299 125 287 114 272.5 114C258 114 246 125 246 140V292C246 313 229 330 208 330C187 330 169 313 169 292V140C169 125 157 114 142.5 114C128 114 116 125 116 140V291C116 313 98 330 76 330C54 330 37 313 37 291V135Z" />
+    </group>
+</vector>

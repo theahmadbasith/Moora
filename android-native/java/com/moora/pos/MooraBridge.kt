@@ -216,7 +216,14 @@ class MooraBridge(private val activity: MainActivity, private val webView: WebVi
   fun getInsets(): String = activity.insets
 
   @JavascriptInterface
+  fun playSplash() = activity.playSplash()
+
+  @JavascriptInterface
   fun hideSplash() = activity.hideSplash()
+
+  /** Warna tema untuk layar pembuka berikutnya. */
+  @JavascriptInterface
+  fun setSplash(hue: String) = activity.runOnUiThread { SplashTheme.save(activity, hue) }
 
   @JavascriptInterface
   fun keepAwake(on: Boolean) = activity.runOnUiThread {

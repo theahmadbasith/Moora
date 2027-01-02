@@ -10,7 +10,9 @@ interface MooraNativeBridge {
   shareFile?: (payloadJson: string) => string;
   getInsets?: () => string;
   setSystemBars?: (payloadJson: string) => void;
+  playSplash?: () => void;
   hideSplash?: () => void;
+  setSplash?: (hue: string) => void;
   keepAwake?: (on: boolean) => void;
   vibrate?: (durationMs: number) => void;
 }

@@ -3,7 +3,7 @@ name: Uji kamera Android
 # Membangun APK rilis untuk emulator lalu memindai QR sungguhan lewat kamera tiruan.
 on:
   push:
-    paths: ['android-native/**', 'tools/patch-android-native.mjs', 'tools/uji-kamera-android.sh', '.github/workflows/uji-android.yml']
+    paths: ['android-native/**', 'tools/patch-android-native.mjs', 'tools/uji-kamera-android.sh', 'tools/uji-android/**', '.github/workflows/uji-android.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: Gambar QR
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg qrencode v4l-utils
+          sudo apt-get install -y -qq ffmpeg qrencode v4l-utils python3-pil
           qrencode -o qr.png -s 14 -m 4 'https://contoh.moora.test/?meja=A7'
       # Kernel runner kadang belum didukung modul kamera tiruan. Tanpa kamera ini, pembacaan tetap diuji lewat galeri.
       - name: Kamera tiruan berisi QR
@@ -75,6 +75,7 @@ jobs:
       - run: npm ci
       - run: npx tauri android init
       - run: node tools/patch-android-native.mjs
+      - run: node tools/uji-android/pasang.mjs
       - run: npx tauri android build --apk --target x86_64
       - name: Izinkan KVM
         run: |
@@ -86,7 +87,9 @@ jobs:
           arch: x86_64
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ env.KAMERA || 'virtualscene' }} -camera-front none
-          script: bash tools/uji-kamera-android.sh "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          script: |
+            bash tools/uji-android/tampilan.sh "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+            bash tools/uji-kamera-android.sh "$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: hasil-uji-kamera, path: hasil-uji }

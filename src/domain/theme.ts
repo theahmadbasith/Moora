@@ -125,6 +125,10 @@ export const seriesOf = (
   ];
 };
 
+/** Latar layar pembuka. Sama di mode terang dan gelap, dan cukup gelap untuk logo putih. */
+export const splashHex = (hue: string | null | undefined): string =>
+  hslToHex(readable(themeOf(hue).light, '#ffffff', -1));
+
 /** Campuran dua warna, sama seperti `bg-primary/15` di atas sebuah permukaan. */
 function blend(top: string, under: string, amount: number): string {
   const [a, b] = [hexToRgb(top), hexToRgb(under)];

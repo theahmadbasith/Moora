@@ -15,6 +15,27 @@ fn app_info() -> serde_json::Value {
     })
 }
 
+/// Menampilkan jendela desktop dengan latar yang sama dengan isinya, supaya tidak ada kedipan putih saat dibuka.
+#[tauri::command]
+#[allow(unused_variables)]
+fn paint_window(window: tauri::WebviewWindow, color: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        let part = |at: usize| {
+            color
+                .get(at..at + 2)
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok())
+        };
+        if let (Some(r), Some(g), Some(b)) = (part(1), part(3), part(5)) {
+            window
+                .set_background_color(Some(tauri::window::Color(r, g, b, 255)))
+                .map_err(|e| e.to_string())?;
+        }
+        window.show().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused_mut)]
@@ -35,9 +56,24 @@ pub fn run() {
         }));
     }
 
+    #[cfg(desktop)]
+    {
+        builder = builder.setup(|app| {
+            // Jendela tetap muncul walau halamannya gagal dimuat.
+            if let Some(window) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(5));
+                    let _ = window.show();
+                });
+            }
+            Ok(())
+        });
+    }
+
     builder
         .invoke_handler(tauri::generate_handler![
             app_info,
+            paint_window,
             midtrans::create_snap_token,
             network_printer::print_network,
             system_printer::list_system_printers,

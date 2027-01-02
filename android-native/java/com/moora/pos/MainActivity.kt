@@ -5,15 +5,14 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,7 +22,9 @@ import java.lang.ref.WeakReference
 class MainActivity : TauriActivity() {
   companion object {
     /** Splash tetap dilepas walau halaman gagal dimuat, agar pesan kesalahannya terlihat. */
-    private const val SPLASH_LIMIT_MS = 6_000L
+    private const val SPLASH_LIMIT_MS = 8_000L
+    /** Tulisannya tetap muncul walau halaman lambat memberi kabar. */
+    private const val SPLASH_PLAY_MS = 1_500L
 
     /** Aplikasi sedang dilihat pengguna, jadi kabar dari server tidak perlu muncul dua kali. */
     @Volatile var visible = false
@@ -48,7 +49,8 @@ class MainActivity : TauriActivity() {
   private lateinit var bridge: MooraBridge
   private var webView: WebView? = null
 
-  @Volatile private var pageReady = false
+  private var splash: SplashView? = null
+  private var darkBars = false
 
   /** Jarak aman dalam dp (sama dengan px CSS). Dibaca juga dari thread JavaScript. */
   @Volatile var insets: String = """{"top":0,"bottom":0,"left":0,"right":0}"""
@@ -64,12 +66,13 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    val splash = installSplashScreen()
-    val limit = SystemClock.uptimeMillis() + SPLASH_LIMIT_MS
-    splash.setKeepOnScreenCondition { !pageReady && SystemClock.uptimeMillis() < limit }
+    setTheme(R.style.Theme_Moora)
+    // Tanpa ini Android memudarkan ikonnya sendiri, sehingga logo terlihat berkedip sebelum SplashView tampak.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
     val transparent = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
     enableEdgeToEdge(transparent, transparent)
     super.onCreate(savedInstanceState)
+    openSplash()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     setSystemBars(night)
@@ -145,14 +148,34 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  fun hideSplash() { pageReady = true }
+  private fun openSplash() {
+    SplashTheme.apply(this)
+    val cover = SplashView(this, getColor(SplashTheme.color(this)))
+    splash = cover
+    (window.decorView as ViewGroup).addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    cover.postDelayed({ cover.play() }, SPLASH_PLAY_MS)
+    cover.postDelayed({ hideSplash() }, SPLASH_LIMIT_MS)
+  }
+
+  /** Halaman mulai termuat. Animasinya ditunda sampai sini karena menyiapkan WebView membuat gerakannya patah. */
+  fun playSplash() = runOnUiThread { splash?.play() }
+
+  /** Halaman sudah tergambar di belakang layar pembuka. */
+  fun hideSplash() = runOnUiThread {
+    splash?.close {
+      splash = null
+      setSystemBars(darkBars)
+    }
+  }
 
   fun setSystemBars(dark: Boolean) {
+    darkBars = dark
     // Warna ini terlihat sesaat ketika keyboard dibuka atau layar diputar.
     window.decorView.setBackgroundColor(Color.parseColor(if (dark) "#0B1424" else "#F6FAFF"))
     WindowCompat.getInsetsController(window, window.decorView).apply {
-      isAppearanceLightStatusBars = !dark
-      isAppearanceLightNavigationBars = !dark
+      // Layar pembuka selalu berwarna, jadi ikon bilah sistem tetap putih sampai ditutup.
+      isAppearanceLightStatusBars = !dark && splash == null
+      isAppearanceLightNavigationBars = !dark && splash == null
     }
   }
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="moora_widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+
+    <style name="Theme.Moora.Launch">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_217</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/moora_splash</item>
+    </style>
+    <style name="Theme.Moora.Launch.H217">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_217</item>
+    </style>
+    <style name="Theme.Moora.Launch.H25">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_25</item>
+    </style>
+    <style name="Theme.Moora.Launch.H142">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_142</item>
+    </style>
+    <style name="Theme.Moora.Launch.H262">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_262</item>
+    </style>
+    <style name="Theme.Moora.Launch.H0">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_0</item>
+    </style>
+    <style name="Theme.Moora.Launch.H330">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_330</item>
+    </style>
+    <style name="Theme.Moora.Launch.H172">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_172</item>
+    </style>
+    <style name="Theme.Moora.Launch.H45">
+        <item name="android:windowSplashScreenBackground">@color/moora_splash_45</item>
+    </style>
+</resources>
