@@ -90,7 +90,7 @@ export default function AttendanceTab() {
         <DatePicker
           label="Tanggal absensi"
           max={today}
-          className="sm:w-56"
+          className="w-full sm:w-56"
           value={date}
           onChange={setDate}
         />

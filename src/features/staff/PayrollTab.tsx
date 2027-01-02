@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Card, EmptyState, StatusPill } from '@/components/ui/surface';
 import { saveExpenseAs, useAttendance } from '@/data/back-office';
-import { CASH } from '@/data/payment-methods';
+import { usePaymentMethods } from '@/data/use-payment-methods';
 import { useDayStats } from '@/data/use-day-stats';
 import { jakartaDate } from '@/domain/dates';
 import {
@@ -29,7 +29,6 @@ import {
   useDbQuery,
   type Expense,
   type ExpenseCategory,
-  type PaymentMethod,
 } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
@@ -181,8 +180,7 @@ function PayDialog({
   month: string;
   onClose: () => void;
 }) {
-  const saved = useDbQuery<PaymentMethod>('paymentMethods');
-  const methods = saved.length ? saved : [CASH];
+  const methods = usePaymentMethods();
   const categories = useDbQuery<ExpenseCategory>('expenseCategories');
   const [bonus, setBonus] = useState(0);
   const [cut, setCut] = useState(0);

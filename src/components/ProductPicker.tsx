@@ -35,7 +35,12 @@ export default function ProductPicker({
     <div className={cn('overflow-hidden rounded-xl border', className)}>
       {choices.length > 8 && (
         <div className="border-b p-2">
-          <SearchField label={label} value={search} onChange={setSearch} />
+          <SearchField
+            label={label}
+            placeholder={label}
+            value={search}
+            onChange={setSearch}
+          />
         </div>
       )}
       <div

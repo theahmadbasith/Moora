@@ -24,7 +24,7 @@ import { ChoiceTiles } from '@/components/ui/segmented';
 import { optionsOf, SelectBox } from '@/components/ui/select-box';
 import { Card, EmptyState, StatusPill } from '@/components/ui/surface';
 import { payBill } from '@/data/back-office';
-import { CASH } from '@/data/payment-methods';
+import { usePaymentMethods } from '@/data/use-payment-methods';
 import { sortCategories } from '@/domain/categories';
 import { jakartaDate } from '@/domain/dates';
 import {
@@ -41,7 +41,6 @@ import {
   useDbQuery,
   type ExpenseCategory,
   type Outlet,
-  type PaymentMethod,
 } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
@@ -337,8 +336,7 @@ function PayForm({
   bill: RecurringBill;
   onClose: () => void;
 }) {
-  const saved = useDbQuery<PaymentMethod>('paymentMethods');
-  const methods = saved.length ? saved : [CASH];
+  const methods = usePaymentMethods();
   const [amount, setAmount] = useState(bill.amount);
   const [date, setDate] = useState(jakartaDate());
   const [method, setMethod] = useState('');

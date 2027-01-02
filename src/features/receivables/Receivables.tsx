@@ -141,6 +141,7 @@ export default function Receivables() {
         <SearchField
           className="min-w-[12rem] flex-1"
           label="Cari pelanggan atau nomor nota"
+          placeholder="Cari pelanggan atau nomor nota"
           value={search}
           onChange={setSearch}
         />

@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { SelectBox } from '@/components/ui/select-box';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import { addReceivablePayment } from '@/data/back-office';
-import { CASH } from '@/data/payment-methods';
+import { usePaymentMethods } from '@/data/use-payment-methods';
 import {
   owedOf,
   paidOf,
@@ -23,7 +23,7 @@ import {
   type Receivable,
 } from '@/domain/receivable';
 import { phoneKey } from '@/domain/customers';
-import { dbUpdate, useDbQuery, type PaymentMethod } from '@/hooks/db-hooks';
+import { dbUpdate } from '@/hooks/db-hooks';
 import { usePermissions } from '@/hooks/use-permissions';
 import { digits, rp } from '@/lib/money';
 import { shortDay } from './short-day';
@@ -40,10 +40,7 @@ export default function ReceivableDetail({
   onClose: () => void;
 }) {
   const { authData, role } = usePermissions();
-  const saved = useDbQuery<PaymentMethod>('paymentMethods');
-  const methods = [
-    ...new Set((saved.length ? saved : [CASH]).map((m) => m.name)),
-  ];
+  const methods = [...new Set(usePaymentMethods().map((m) => m.name))];
   const owed = owedOf(row);
   const [amount, setAmount] = useState(owed);
   const [method, setMethod] = useState('');
